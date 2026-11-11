@@ -1,0 +1,195 @@
+"""RockyPush-v0: push a block to a target on the table with the SO-101.
+
+Observation (24 floats): joint positions (6), joint velocities (6), gripper tip
+position (3), block position (3), block quaternion (4), target xy (2).
+Action (5 floats in [-1, 1]): per-step deltas for the five arm joints, scaled to
+the safety shim's speed cap and passed through the shim. The gripper stays closed.
+
+Each reset randomizes block size, mass, friction, yaw, start, and target, unless
+`reset(options={"config": {...}})` pins them (used for the held-out set).
+"""
+
+from __future__ import annotations
+
+from typing import Callable
+
+import gymnasium as gym
+import mujoco
+import numpy as np
+from gymnasium import spaces
+
+from rocky.io.safety import SafetyLimits, SafetyShim
+from rocky.sim.ik import Kinematics
+from rocky.sim.rewards import SUCCESS_THRESHOLD_M, manual_push_reward, push_success
+from rocky.sim.scene import (
+    ALL_JOINTS, ARM_JOINTS, EE_SITE, ObjectSpec, SceneSpec, build_scene, joint_ids, joint_limits,
+    set_object_properties,
+)
+
+HOME_ARM = np.array([0.0, -0.80, 0.74, 1.21, 0.0])  # tip 8 cm above the table at x = 0.2, pointing down
+WORKSPACE_LOW = np.array([0.04, -0.28, 0.005])
+WORKSPACE_HIGH = np.array([0.42, 0.28, 0.35])
+
+DEFAULT_RANDOMIZATION = dict(
+    block_half_size=(0.0125, 0.025),  # each half-extent, metres
+    block_mass=(0.02, 0.15),  # kg
+    friction=(0.3, 1.0),
+    block_x=(0.16, 0.30),
+    block_y=(-0.12, 0.12),
+    target_x=(0.14, 0.32),
+    target_y=(-0.14, 0.14),
+    push_distance=(0.05, 0.15),  # start-to-target distance
+    home_noise=0.05,  # rad
+)
+
+
+class RockyPushEnv(gym.Env):
+    metadata = {"render_modes": ["rgb_array"], "render_fps": 20}
+
+    def __init__(
+        self,
+        reward_fn: Callable[[dict], float] = manual_push_reward,
+        control_dt: float = 0.05,
+        max_joint_speed: float = 1.5,
+        success_threshold: float = SUCCESS_THRESHOLD_M,
+        randomization: dict | None = None,
+        render_mode: str | None = None,
+        camera: str = "front",
+    ):
+        self.reward_fn = reward_fn
+        self.success_threshold = success_threshold
+        self.rand = {**DEFAULT_RANDOMIZATION, **(randomization or {})}
+        self.render_mode = render_mode
+        self.camera = camera
+
+        self.model = build_scene(SceneSpec(objects=[ObjectSpec(name="block")]))
+        self.data = mujoco.MjData(self.model)
+        self.n_substeps = max(1, round(control_dt / self.model.opt.timestep))
+        self.control_dt = self.n_substeps * self.model.opt.timestep
+
+        self.qadr, self.dadr, self.act = joint_ids(self.model, ALL_JOINTS)
+        low, high = joint_limits(self.model, ALL_JOINTS)
+        self.gripper_closed = low[-1]
+        self.kin = Kinematics(self.model)
+        self.shim = SafetyShim(
+            SafetyLimits(low, high, WORKSPACE_LOW, WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
+            dt=self.control_dt,
+            fk=self.kin.fk,
+        )
+        self._ee = self.model.site(EE_SITE).id
+        self._target_site = self.model.site("target").id
+        block_joint = self.model.joint("block_joint")
+        self._bq = block_joint.qposadr[0]
+        self._bv = block_joint.dofadr[0]
+        self._block_size = np.full(3, 0.02)
+        self._target = np.zeros(3)
+        self._prev_block = np.zeros(3)
+        self._renderer = None
+
+        self.action_space = spaces.Box(-1.0, 1.0, (len(ARM_JOINTS),), np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, (24,), np.float32)
+
+    # ---- episode setup ---------------------------------------------------------
+    def sample_config(self, rng: np.random.Generator) -> dict:
+        r = self.rand
+        for _ in range(1000):
+            block = np.array([rng.uniform(*r["block_x"]), rng.uniform(*r["block_y"])])
+            target = np.array([rng.uniform(*r["target_x"]), rng.uniform(*r["target_y"])])
+            if r["push_distance"][0] <= np.linalg.norm(target - block) <= r["push_distance"][1]:
+                break
+        else:
+            raise RuntimeError("could not sample a start/target pair; check the randomization ranges")
+        return dict(
+            block_xy=block.tolist(),
+            target_xy=target.tolist(),
+            block_yaw=float(rng.uniform(-np.pi, np.pi)),
+            block_half_size=rng.uniform(*r["block_half_size"], size=3).tolist(),
+            block_mass=float(rng.uniform(*r["block_mass"])),
+            friction=float(rng.uniform(*r["friction"])),
+        )
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        cfg = (options or {}).get("config") or self.sample_config(self.np_random)
+        self.config = cfg
+        size = np.asarray(cfg["block_half_size"], dtype=float)
+        self._block_size = size
+        set_object_properties(self.model, "block", "box", size, cfg["block_mass"], cfg["friction"])
+
+        mujoco.mj_resetData(self.model, self.data)
+        noise = self.np_random.uniform(-1, 1, len(ARM_JOINTS)) * self.rand["home_noise"]
+        if "home_noise" in cfg:  # held-out configs pin the arm's start too
+            noise = np.asarray(cfg["home_noise"], dtype=float)
+        q0 = np.append(HOME_ARM + noise, self.gripper_closed)
+        self.data.qpos[self.qadr] = q0
+        self.data.ctrl[self.act] = q0
+        yaw = cfg.get("block_yaw", 0.0)
+        self.data.qpos[self._bq : self._bq + 7] = [
+            cfg["block_xy"][0], cfg["block_xy"][1], size[2], np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)
+        ]
+        self._target = np.array([cfg["target_xy"][0], cfg["target_xy"][1], size[2]])
+        self.model.site_pos[self._target_site, :2] = self._target[:2]
+        mujoco.mj_forward(self.model, self.data)
+        self.shim.reset(measured=q0)
+        self._prev_block = self._block_pos()
+        return self._obs(), {"config": cfg}
+
+    # ---- stepping ----------------------------------------------------------------
+    def step(self, action):
+        action = np.clip(np.asarray(action, dtype=float), -1.0, 1.0)
+        measured = self.data.qpos[self.qadr].copy()
+        reference = measured if self.shim.last_command is None else self.shim.last_command
+        target = reference.copy()
+        target[: len(ARM_JOINTS)] += action * self.shim.max_step()[: len(ARM_JOINTS)]
+        target[-1] = self.gripper_closed
+        self.data.ctrl[self.act] = self.shim.filter(target, measured)  # the only write to the motors
+
+        self._prev_block = self._block_pos()
+        mujoco.mj_step(self.model, self.data, self.n_substeps)
+
+        state = self.state(action)
+        reward = float(self.reward_fn(state))
+        dist = float(np.linalg.norm(state["block_pos"][:2] - self._target[:2]))
+        info = {
+            "is_success": push_success(state["block_pos"], self._target, self.success_threshold),
+            "block_target_dist": dist,
+            "shim_rejected": self.shim.last_report.rejected is not None,
+        }
+        return self._obs(), reward, False, False, info
+
+    # ---- state ---------------------------------------------------------------------
+    def _block_pos(self) -> np.ndarray:
+        return self.data.qpos[self._bq : self._bq + 3].copy()
+
+    def state(self, action=None) -> dict:
+        """Everything a reward function may read (see rocky.sim.rewards)."""
+        return dict(
+            ee_pos=self.data.site_xpos[self._ee].copy(),
+            block_pos=self._block_pos(),
+            block_quat=self.data.qpos[self._bq + 3 : self._bq + 7].copy(),
+            block_size=self._block_size.copy(),
+            target_pos=self._target.copy(),
+            prev_block_pos=self._prev_block.copy(),
+            joint_pos=self.data.qpos[self.qadr].copy(),
+            joint_vel=self.data.qvel[self.dadr].copy(),
+            action=np.zeros(len(ARM_JOINTS)) if action is None else np.asarray(action, dtype=float),
+        )
+
+    def _obs(self) -> np.ndarray:
+        d = self.data
+        return np.concatenate([
+            d.qpos[self.qadr], d.qvel[self.dadr], d.site_xpos[self._ee],
+            d.qpos[self._bq : self._bq + 7], self._target[:2],
+        ]).astype(np.float32)
+
+    # ---- rendering -----------------------------------------------------------------
+    def render(self, camera: str | None = None, width: int = 640, height: int = 480):
+        if self._renderer is None or (self._renderer.width, self._renderer.height) != (width, height):
+            self._renderer = mujoco.Renderer(self.model, height, width)
+        self._renderer.update_scene(self.data, camera=camera or self.camera)
+        return self._renderer.render()
+
+    def close(self):
+        if self._renderer is not None:
+            self._renderer.close()
+            self._renderer = None
