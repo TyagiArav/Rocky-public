@@ -1,16 +1,24 @@
-"""Rewards and the success check for the push task.
+"""The reward interface and the success check for the push task.
 
-A reward is any callable `reward(state) -> float`. `state` is a dict of numpy arrays:
+A reward is Python source defining
 
-    ee_pos          (3,) gripper tip position, metres, robot base frame
+    def reward(state) -> float
+
+and, optionally, `def components(state) -> dict[str, float]` naming the terms it
+sums (used for the statistics shown to Gemini). `state` is a dict of numpy arrays:
+
+    joint_pos       (6,) joint angles, rad: shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper
+    joint_vel       (6,) joint velocities, rad/s
+    ee_pos          (3,) gripper tip position, metres, robot base frame (x forward, y left, z up; table at z = 0)
     block_pos       (3,) block centre
     block_quat      (4,) block orientation, w x y z
-    block_size      (3,) block half-extents
+    block_size      (3,) block half-extents, metres
     target_pos      (3,) goal for the block centre (z is the block's resting height)
-    prev_block_pos  (3,) block centre one control step earlier
-    joint_pos       (6,) joint angles, radians
-    joint_vel       (6,) joint velocities, rad/s
-    action          (5,) the action just taken, each in [-1, 1]
+    prev_block_pos  (3,) block centre one control step (0.05 s) earlier
+    action          (5,) the action just taken: joint deltas for the five arm joints, each in [-1, 1]
+
+Reward source may import only `math` and `numpy`. It is loaded by
+`rocky.learn.reward_io` and validated by `rocky.learn.sandbox` before training.
 
 `push_success` is the fixed, independent measure every experiment condition is
 scored by. It takes positions only and must never read or depend on a reward.
@@ -18,9 +26,15 @@ scored by. It takes positions only and must never read or depend on a reward.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 SUCCESS_THRESHOLD_M = 0.02
+STATE_SHAPES = dict(joint_pos=6, joint_vel=6, ee_pos=3, block_pos=3, block_quat=4, block_size=3,
+                    target_pos=3, prev_block_pos=3, action=5)
+STATE_SPEC = __doc__.split("`state` is a dict of numpy arrays:")[1].split("Reward source may import")[0].strip("\n")
+MANUAL_REWARD_PATH = Path(__file__).resolve().parents[2] / "experiments" / "rewards" / "manual.py"
 
 
 def push_success(block_pos, target_pos, threshold: float = SUCCESS_THRESHOLD_M) -> bool:
@@ -29,18 +43,14 @@ def push_success(block_pos, target_pos, threshold: float = SUCCESS_THRESHOLD_M) 
     return bool(np.hypot(d[0], d[1]) <= threshold)
 
 
-def manual_push_reward(state: dict) -> float:
-    """Condition A: hand-written distance and success reward.
+_manual = None
 
-    Pulls the gripper to a point just behind the block (on the far side from the
-    target), pulls the block to the target, and pays a bonus while it sits there.
-    """
-    block, target, ee = state["block_pos"], state["target_pos"], state["ee_pos"]
-    to_target = target[:2] - block[:2]
-    dist = float(np.linalg.norm(to_target))
-    direction = to_target / dist if dist > 1e-6 else np.zeros(2)
-    standoff = float(np.max(state["block_size"][:2])) + 0.015
-    behind = np.array([*(block[:2] - direction * standoff), block[2]])
-    reach = float(np.linalg.norm(ee - behind))
-    bonus = 1.0 if dist <= SUCCESS_THRESHOLD_M else 0.0
-    return -10.0 * dist - 2.0 * reach + bonus
+
+def manual_push_reward(state: dict) -> float:
+    """Condition A, loaded from experiments/rewards/manual.py like every other reward."""
+    global _manual
+    if _manual is None:
+        from rocky.learn.reward_io import load_reward
+
+        _manual = load_reward(MANUAL_REWARD_PATH).reward
+    return _manual(state)

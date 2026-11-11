@@ -48,7 +48,7 @@ class RockyPushEnv(gym.Env):
 
     def __init__(
         self,
-        reward_fn: Callable[[dict], float] = manual_push_reward,
+        reward_fn: Callable[[dict], float] = manual_push_reward,  # any reward(state) -> float
         control_dt: float = 0.05,
         max_joint_speed: float = 1.5,
         success_threshold: float = SUCCESS_THRESHOLD_M,

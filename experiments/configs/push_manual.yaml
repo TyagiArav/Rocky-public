@@ -1,6 +1,6 @@
 # Condition A: manual reward. SAC hyperparameters here are held fixed across all conditions.
 env_id: RockyPush-v0
-reward: manual
+reward_file: experiments/rewards/manual.py   # any file with def reward(state) -> float
 total_steps: 1000000
 eval_every: 25000        # steps between validation evaluations
 eval_episodes: 20        # validation configs (seeded, disjoint from experiments/heldout.json)

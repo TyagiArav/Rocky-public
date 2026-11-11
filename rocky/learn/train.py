@@ -25,14 +25,13 @@ from stable_baselines3.common.monitor import Monitor
 
 import rocky.sim  # noqa: F401
 from rocky.learn.evaluate import VALIDATION_SEED, evaluate, make_configs, sb3_policy
-from rocky.sim.rewards import manual_push_reward
+from rocky.learn.reward_io import load_reward
 
 REPO = Path(__file__).resolve().parents[2]
-REWARDS = {"manual": manual_push_reward}
 
 
 def make_env(cfg: dict, monitor_path: Path | None = None) -> gym.Env:
-    env = gym.make(cfg["env_id"], reward_fn=REWARDS[cfg["reward"]])
+    env = gym.make(cfg["env_id"], reward_fn=load_reward(REPO / cfg["reward_file"]).reward)
     if monitor_path is not None:
         env = Monitor(env, str(monitor_path), info_keywords=("is_success",))
     return env
