@@ -1,0 +1,140 @@
+"""Train a state-based SAC policy on RockyPush-v0.
+
+    uv run python -m rocky.learn.train --config experiments/configs/push_manual.yaml --seed 0
+
+Prints measured steps per second first, then trains. Writes to runs/<name>/:
+progress.csv (validation success over time), monitor.csv (training episodes),
+tb/ (TensorBoard), policy.zip (final), best_policy.zip (best validation success).
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import time
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+import torch
+import yaml
+from stable_baselines3 import SAC
+from stable_baselines3.common.callbacks import BaseCallback
+from stable_baselines3.common.monitor import Monitor
+
+import rocky.sim  # noqa: F401
+from rocky.learn.evaluate import VALIDATION_SEED, evaluate, make_configs, sb3_policy
+from rocky.sim.rewards import manual_push_reward
+
+REPO = Path(__file__).resolve().parents[2]
+REWARDS = {"manual": manual_push_reward}
+
+
+def make_env(cfg: dict, monitor_path: Path | None = None) -> gym.Env:
+    env = gym.make(cfg["env_id"], reward_fn=REWARDS[cfg["reward"]])
+    if monitor_path is not None:
+        env = Monitor(env, str(monitor_path), info_keywords=("is_success",))
+    return env
+
+
+def make_model(cfg: dict, env: gym.Env, seed: int, tb_dir: Path | None = None) -> SAC:
+    sac = dict(cfg["sac"])
+    net_arch = sac.pop("net_arch")
+    return SAC("MlpPolicy", env, seed=seed, device="cpu", verbose=0, policy_kwargs=dict(net_arch=net_arch),
+               tensorboard_log=str(tb_dir) if tb_dir else None, **sac)
+
+
+def measure_speed(cfg: dict, steps: int = 3000) -> float:
+    """SAC steps per second with gradient updates running (the number that sets wall time)."""
+    bench = {**cfg, "sac": {**cfg["sac"], "learning_starts": 500, "buffer_size": 10_000}}
+    env = make_env(bench)
+    model = make_model(bench, env, seed=0)
+    model.learn(1000)  # warm up past learning_starts
+    t = time.perf_counter()
+    model.learn(steps, reset_num_timesteps=False)
+    sps = steps / (time.perf_counter() - t)
+    env.close()
+    return sps
+
+
+class ValidationCallback(BaseCallback):
+    """Every `every` steps, score the deterministic policy on fixed validation configs."""
+
+    def __init__(self, cfg: dict, run_dir: Path):
+        super().__init__()
+        self.every = cfg["eval_every"]
+        self.configs = make_configs(cfg["eval_episodes"], VALIDATION_SEED, cfg["env_id"])
+        self.env = make_env(cfg)
+        self.run_dir = run_dir
+        self.best = -1.0
+        self.t0 = time.time()
+        self.csv = (run_dir / "progress.csv").open("w", newline="")
+        self.writer = csv.writer(self.csv)
+        self.writer.writerow(["steps", "wall_s", "success_rate", "mean_final_dist_m", "mean_return", "train_success_rate"])
+
+    def _evaluate(self):
+        r = evaluate(sb3_policy(self.model), self.configs, env=self.env)
+        recent = [ep.get("is_success", 0) for ep in self.model.ep_info_buffer]
+        train_sr = float(np.mean(recent)) if recent else float("nan")
+        self.writer.writerow([self.num_timesteps, round(time.time() - self.t0), r["success_rate"],
+                              round(r["mean_final_dist"], 4), round(r["mean_return"], 2), round(train_sr, 3)])
+        self.csv.flush()
+        self.logger.record("val/success_rate", r["success_rate"])
+        self.logger.record("val/mean_final_dist", r["mean_final_dist"])
+        self.logger.record("val/mean_return", r["mean_return"])
+        self.logger.dump(self.num_timesteps)
+        print(f"[{self.num_timesteps:>8} steps, {(time.time() - self.t0) / 60:6.1f} min] val success "
+              f"{r['success_rate']:.0%}  final dist {r['mean_final_dist'] * 100:.1f} cm  train success {train_sr:.0%}", flush=True)
+        if r["success_rate"] > self.best:
+            self.best = r["success_rate"]
+            self.model.save(self.run_dir / "best_policy")
+
+    def _on_step(self) -> bool:
+        if self.num_timesteps % self.every == 0:
+            self._evaluate()
+        return True
+
+    def _on_training_end(self):
+        if self.num_timesteps % self.every != 0:
+            self._evaluate()
+        self.csv.close()
+        self.env.close()
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--config", type=Path, required=True)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--steps", type=int, help="override total_steps from the config")
+    p.add_argument("--name", help="run name (default: <config>_seed<seed>)")
+    p.add_argument("--threads", type=int, default=1, help="torch CPU threads; 1 lets several seeds share the machine")
+    p.add_argument("--skip-benchmark", action="store_true")
+    args = p.parse_args(argv)
+
+    cfg = yaml.safe_load(args.config.read_text())
+    if args.steps:
+        cfg["total_steps"] = args.steps
+    torch.set_num_threads(args.threads)
+
+    sps = None
+    if not args.skip_benchmark:
+        sps = measure_speed(cfg)
+        print(f"measured {sps:.0f} SAC steps/s with {args.threads} thread(s); "
+              f"{cfg['total_steps']:,} steps should take about {cfg['total_steps'] / sps / 3600:.1f} h", flush=True)
+
+    run_dir = REPO / "runs" / (args.name or f"{args.config.stem}_seed{args.seed}")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "config.json").write_text(json.dumps(dict(cfg, seed=args.seed, measured_sps=sps), indent=1))
+
+    env = make_env(cfg, run_dir / "monitor.csv")
+    model = make_model(cfg, env, args.seed, run_dir / "tb")
+    print(f"training {cfg['total_steps']:,} steps, seed {args.seed}, logging to {run_dir}", flush=True)
+    model.learn(cfg["total_steps"], callback=ValidationCallback(cfg, run_dir), tb_log_name="sac")
+    model.save(run_dir / "policy")
+    env.close()
+    print(f"saved {run_dir / 'policy.zip'} (best validation policy: best_policy.zip)")
+
+
+if __name__ == "__main__":
+    main()
