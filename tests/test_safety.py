@@ -150,16 +150,34 @@ def test_in_workspace_and_check_ee_target():
     assert s.workspace_excess([0.5, 0.0, 0.1]) == pytest.approx(0.1)
 
 
-def test_joint_target_leaving_workspace_is_rejected_and_held():
+def test_joint_target_leaving_workspace_stops_at_the_wall():
     s = shim(fk=fk_line, dt=1.0)
     ok = s.filter([0.1, 0.0, 0.0], [0.0, 0.0, 0.0])  # ee x = 0.3, inside
     np.testing.assert_allclose(ok, [0.1, 0.0, 0.0])
-    out = s.filter([0.5, 0.0, 0.0], ok)  # ee x = 0.7, outside
-    np.testing.assert_allclose(out, ok)
-    assert s.last_report.rejected and s.rejections == 1
-    out = s.filter([0.15, 0.0, 0.0], ok)  # recovers on the next valid target
+    out = s.filter([0.5, 0.0, 0.0], ok)  # ee x = 0.7, outside: stops just inside x = 0.4
+    assert s.last_report.clamped_workspace and s.last_report.rejected is None
+    assert 0.39 < fk_line(out)[0] <= 0.4
+    out = s.filter([0.15, 0.0, 0.0], out)  # free to move back inside
     np.testing.assert_allclose(out, [0.15, 0.0, 0.0])
-    assert s.last_report.rejected is None
+    assert not s.last_report.clamped_workspace
+
+
+def test_motion_along_the_wall_is_kept_when_pushing_into_it():
+    """Asking for 'down and sideways' at the floor must still move sideways, not freeze."""
+    s = shim(fk=fk_line, dt=0.05)
+    q = np.array([0.0, -0.09, 0.0])  # ee z = 0.01, near the floor at z = 0
+    for _ in range(20):
+        q = s.filter(q + np.array([0.05, -0.05, 0.0]), q)
+        assert s.in_workspace(fk_line(q))
+    assert q[0] > 0.15  # x kept moving the whole time
+    assert s.rejections == 0
+
+
+def test_no_safe_command_holds():
+    s = shim(fk=lambda q: np.array([np.nan, 0.0, 0.0]) if q[0] > 0.05 else fk_line(q), dt=1.0)
+    out = s.filter([0.5, 0.0, 0.0], [0.0, 0.0, 0.0])
+    np.testing.assert_allclose(out, [0.0, 0.0, 0.0])
+    assert s.last_report.rejected and s.rejections == 1
 
 
 def test_end_effector_never_leaves_workspace_under_random_targets():

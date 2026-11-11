@@ -7,7 +7,10 @@ Every target goes through `SafetyShim.filter`, which in order:
   2. clamps to joint limits,
   3. caps per-step joint motion (speed cap) and how far the command may lead the
      measured position,
-  4. rejects targets whose end-effector would leave the workspace box (holds).
+  4. keeps the end effector inside the workspace box: motion that would leave it is
+     bent to slide along the wall, and held if no safe command exists.
+
+Explicit Cartesian targets outside the box are refused outright (`check_ee_target`).
 
 `stop()` latches: until `reset()` is called every filtered command equals the
 measured position (zero motion) and registered stop hooks (torque off) have fired.
@@ -19,6 +22,8 @@ from dataclasses import dataclass, field
 from typing import Callable, Sequence
 
 import numpy as np
+
+WORKSPACE_MARGIN_M = 0.002  # corrected commands aim this far inside the box
 
 ForwardKinematics = Callable[[np.ndarray], np.ndarray]  # joint positions -> ee xyz
 
@@ -62,11 +67,12 @@ class SafetyReport:
 
     clamped_limits: bool = False
     clamped_speed: bool = False
+    clamped_workspace: bool = False  # motion was bent to slide along the workspace box
     rejected: str | None = None  # reason the target was refused, if it was
 
     @property
     def modified(self) -> bool:
-        return self.clamped_limits or self.clamped_speed or self.rejected is not None
+        return self.clamped_limits or self.clamped_speed or self.clamped_workspace or self.rejected is not None
 
 
 @dataclass
@@ -166,17 +172,55 @@ class SafetyShim:
         report.clamped_speed = not np.array_equal(capped, cmd)
         cmd = capped
 
-        if self.fk is not None:
-            excess = self.workspace_excess(self.fk(cmd))
-            # Outside the box is refused, unless the arm is already outside and this
-            # command moves it back toward the box (otherwise it could never recover).
-            if excess > 0 and not excess < self.workspace_excess(self.fk(hold)):
+        if self.fk is not None and self.workspace_excess(self.fk(cmd)) > 0:
+            cmd = self._constrain_to_workspace(cmd, reference, measured, hold, report)
+            if cmd is None:
                 return self._reject(report, "end-effector would leave the workspace box", hold)
 
         self.last_command = cmd.copy()
         return cmd
 
     # ---- helpers --------------------------------------------------------------
+    def _constrain_to_workspace(self, cmd, reference, measured, hold, report) -> np.ndarray | None:
+        """Bend a command whose end effector would leave the box so it slides along the wall.
+
+        Freezing on every violation would trap a controller that keeps asking for the
+        same motion. Instead the part of the motion that points out of the box is
+        removed (via a numerical Jacobian of `fk`); the rest goes through. Returns
+        None when no safe command is found, and the caller holds.
+        """
+        lim, step = self.limits, self.max_step()
+        hold_excess = self.workspace_excess(self.fk(hold))
+        if hold_excess > 0:  # already outside: only motion back toward the box is allowed
+            return cmd if self.workspace_excess(self.fk(cmd)) < hold_excess else None
+
+        margin = np.minimum(WORKSPACE_MARGIN_M, (lim.workspace_high - lim.workspace_low) / 4)
+        fixed = cmd
+        for _ in range(3):  # a few Newton steps: each removes the remaining out-of-box motion
+            x = np.asarray(self.fk(fixed), dtype=float)
+            if not np.all(np.isfinite(x)):
+                return None
+            wanted = np.clip(x, lim.workspace_low + margin, lim.workspace_high - margin)
+            jac = np.empty((3, lim.n_joints))
+            for i in range(lim.n_joints):
+                bumped = fixed.copy()
+                bumped[i] += 1e-4
+                jac[:, i] = (np.asarray(self.fk(bumped), dtype=float) - x) / 1e-4
+            if not np.all(np.isfinite(jac)):
+                return None
+            fixed = fixed + np.linalg.pinv(jac, rcond=1e-3) @ (wanted - x)
+            fixed = np.clip(fixed, reference - step, reference + step)
+            fixed = np.clip(fixed, measured - lim.max_lead, measured + lim.max_lead)
+            fixed = np.clip(fixed, lim.joint_low, lim.joint_high)
+            if self.workspace_excess(self.fk(fixed)) == 0:
+                break
+        for blend in (1.0, 0.5, 0.25, 0.1):  # still outside: back off toward the last safe command
+            candidate = hold + blend * (fixed - hold)
+            if np.all(np.isfinite(candidate)) and self.workspace_excess(self.fk(candidate)) == 0:
+                report.clamped_workspace = True
+                return candidate
+        return None
+
     def _reject(self, report: SafetyReport, reason: str, hold: np.ndarray) -> np.ndarray:
         report.rejected = reason
         self.rejections += 1
