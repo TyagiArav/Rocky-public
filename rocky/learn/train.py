@@ -31,7 +31,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def make_env(cfg: dict, monitor_path: Path | None = None) -> gym.Env:
-    env = gym.make(cfg["env_id"], reward_fn=load_reward(REPO / cfg["reward_file"]).reward)
+    env = gym.make(cfg["env_id"], reward_fn=load_reward(REPO / cfg["reward_file"]).reward,
+                   **cfg.get("env_kwargs", {}))
     if monitor_path is not None:
         env = Monitor(env, str(monitor_path), info_keywords=("is_success",))
     return env

@@ -1,0 +1,206 @@
+"""The only path for any Gemini call.
+
+    client = GeminiClient.from_config()                 # mode from config (replay by default)
+    reply = client.call("reward", prompt, images=[png_bytes], tag="one_shot")
+    reply.text, reply.cost_usd, reply.replayed
+
+Every call is logged under data/gemini_logs/<date>/<time>_<job>_<key>/ with its
+prompt, media, model ID, reply, token counts, and estimated cost. Replay mode
+answers from those logs and makes no network call. Live calls are refused once
+today's estimated spend reaches `daily_limit_usd`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Callable
+
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+CONFIG_PATH = REPO / "experiments" / "configs" / "gemini.yaml"
+MODES = ("replay", "live", "auto")
+
+
+class ReplayMiss(LookupError):
+    """Replay mode was asked for a call that has no logged reply."""
+
+
+class BudgetExceeded(RuntimeError):
+    """Today's estimated Gemini spend has reached the daily limit."""
+
+
+@dataclass
+class Media:
+    data: bytes
+    mime_type: str  # image/png, video/mp4, ...
+
+    @property
+    def sha(self) -> str:
+        return hashlib.sha256(self.data).hexdigest()[:16]
+
+    @property
+    def ext(self) -> str:
+        return self.mime_type.split("/")[1]
+
+
+@dataclass
+class Reply:
+    text: str
+    model: str
+    job: str
+    key: str
+    input_tokens: int = 0
+    output_tokens: int = 0  # includes thinking tokens, which are billed as output
+    cost_usd: float = 0.0
+    replayed: bool = False
+    log_dir: str = ""
+    function_calls: list = field(default_factory=list)
+
+
+# transport(model, system, prompt, media, options) -> dict(text, input_tokens, output_tokens, function_calls)
+Transport = Callable[[str, str | None, str, list[Media], dict], dict]
+
+
+def _load_env_key() -> str:
+    from dotenv import dotenv_values
+
+    values = dotenv_values(REPO / ".env")
+    key = os.environ.get("GEMINI_API_KEY") or values.get("GEMINI_API_KEY") or values.get("GOOGLE_API_KEY")
+    if not key:
+        raise RuntimeError("no GEMINI_API_KEY in .env; add a restricted key (unrestricted keys get a 403)")
+    return key
+
+
+def google_transport(model: str, system: str | None, prompt: str, media: list[Media], options: dict) -> dict:
+    """Live call through the google-genai SDK."""
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=_load_env_key())
+    parts = [types.Part.from_bytes(data=m.data, mime_type=m.mime_type) for m in media]
+    parts.append(types.Part.from_text(text=prompt))
+    cfg = {}
+    if system:
+        cfg["system_instruction"] = system
+    for k in ("temperature", "max_output_tokens", "response_mime_type", "tools"):
+        if options.get(k) is not None:
+            cfg[k] = options[k]
+    if options.get("thinking_level"):
+        cfg["thinking_config"] = types.ThinkingConfig(thinking_level=options["thinking_level"])
+    resp = client.models.generate_content(
+        model=model, contents=[types.Content(role="user", parts=parts)],
+        config=types.GenerateContentConfig(**cfg),
+    )
+    usage = resp.usage_metadata
+    out_tokens = (getattr(usage, "candidates_token_count", 0) or 0) + (getattr(usage, "thoughts_token_count", 0) or 0)
+    calls = [dict(name=fc.name, args=dict(fc.args or {})) for fc in (resp.function_calls or [])]
+    return dict(text=resp.text or "", input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
+                output_tokens=out_tokens, function_calls=calls)
+
+
+class GeminiClient:
+    def __init__(self, jobs: dict, pricing: dict, daily_limit_usd: float, log_dir: Path, mode: str = "replay",
+                 transport: Transport | None = None, clock: Callable[[], datetime] = datetime.now):
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}")
+        self.jobs, self.pricing = dict(jobs), dict(pricing)
+        self.daily_limit_usd = float(daily_limit_usd)
+        self.log_dir = Path(log_dir)
+        self.mode = mode
+        self.transport = transport or google_transport
+        self.clock = clock
+
+    @classmethod
+    def from_config(cls, path: Path = CONFIG_PATH, mode: str | None = None, **kw) -> "GeminiClient":
+        cfg = yaml.safe_load(Path(path).read_text())
+        return cls(cfg["jobs"], cfg["pricing"], cfg["daily_limit_usd"], REPO / cfg["log_dir"],
+                   mode or os.environ.get("ROCKY_GEMINI_MODE") or cfg.get("mode", "replay"), **kw)
+
+    # ---- cost -------------------------------------------------------------------
+    def cost(self, model: str, input_tokens: int, output_tokens: int) -> float:
+        if model not in self.pricing:
+            raise KeyError(f"no pricing for model {model!r} in the Gemini config; add it before calling")
+        p = self.pricing[model]
+        return (input_tokens * p["input"] + output_tokens * p["output"]) / 1e6
+
+    @property
+    def ledger(self) -> Path:
+        return self.log_dir / "ledger.jsonl"
+
+    def spent_today(self) -> float:
+        today = self.clock().strftime("%Y-%m-%d")
+        if not self.ledger.exists():
+            return 0.0
+        rows = [json.loads(line) for line in self.ledger.read_text().splitlines() if line.strip()]
+        return sum(r["cost_usd"] for r in rows if r["date"] == today)
+
+    # ---- the call ---------------------------------------------------------------
+    def key(self, model: str, system: str | None, prompt: str, media: list[Media], options: dict, nonce: str) -> str:
+        blob = json.dumps([model, system, prompt, [m.sha for m in media],
+                           {k: v for k, v in sorted(options.items()) if k != "tools"},
+                           json.dumps(options.get("tools"), sort_keys=True, default=str), nonce])
+        return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+    def find_logged(self, key: str) -> Path | None:
+        hits = sorted(self.log_dir.glob(f"*/*_{key}/reply.json"))
+        return hits[-1].parent if hits else None
+
+    def call(self, job: str, prompt: str, images: list[bytes] = (), video: bytes | None = None,
+             system: str | None = None, tag: str = "", nonce: str = "", live: bool | None = None, **options) -> Reply:
+        """Ask Gemini. `job` picks the model. `nonce` separates deliberately repeated identical prompts.
+
+        `live=True` forces a network call for this one call; otherwise the client's mode decides.
+        """
+        if job not in self.jobs:
+            raise KeyError(f"unknown job {job!r}; configured jobs: {sorted(self.jobs)}")
+        model = self.jobs[job]
+        media = [Media(b, "image/png") for b in images] + ([Media(video, "video/mp4")] if video else [])
+        key = self.key(model, system, prompt, media, options, nonce)
+
+        mode = "live" if live else self.mode
+        logged = self.find_logged(key) if mode in ("replay", "auto") else None
+        if logged is not None:
+            r = json.loads((logged / "reply.json").read_text())
+            return Reply(r["text"], model, job, key, r["input_tokens"], r["output_tokens"], r["cost_usd"],
+                         replayed=True, log_dir=str(logged), function_calls=r.get("function_calls", []))
+        if mode == "replay":
+            raise ReplayMiss(f"no logged reply for job {job!r} (key {key}, tag {tag!r}); "
+                             "rerun with mode 'auto' or 'live' to make the call")
+
+        self.cost(model, 0, 0)  # fail before spending if the model has no price
+        spent = self.spent_today()
+        if spent >= self.daily_limit_usd:
+            raise BudgetExceeded(f"Gemini spend today is ${spent:.2f}, at the daily limit of "
+                                 f"${self.daily_limit_usd:.2f}; raise daily_limit_usd in the config to continue")
+
+        t0 = time.time()
+        out = self.transport(model, system, prompt, media, options)
+        cost = self.cost(model, out["input_tokens"], out["output_tokens"])
+        now = self.clock()
+        entry = self.log_dir / now.strftime("%Y-%m-%d") / f"{now.strftime('%H%M%S')}_{job}_{key}"
+        entry.mkdir(parents=True, exist_ok=True)
+        media_names = []
+        for i, m in enumerate(media):
+            name = f"media_{i}.{m.ext}"
+            (entry / name).write_bytes(m.data)
+            media_names.append(dict(file=name, mime_type=m.mime_type, sha=m.sha))
+        (entry / "prompt.txt").write_text(prompt)
+        (entry / "request.json").write_text(json.dumps(dict(
+            job=job, model=model, tag=tag, nonce=nonce, system=system, prompt=prompt, media=media_names,
+            options={k: v for k, v in options.items() if k != "tools"},
+            tools=json.loads(json.dumps(options.get("tools"), default=str)), time=now.isoformat()), indent=1))
+        reply = Reply(out["text"], model, job, key, out["input_tokens"], out["output_tokens"], cost,
+                      log_dir=str(entry), function_calls=out.get("function_calls", []))
+        (entry / "reply.json").write_text(json.dumps(dict(asdict(reply), seconds=round(time.time() - t0, 2)), indent=1))
+        with self.ledger.open("a") as f:
+            f.write(json.dumps(dict(date=now.strftime("%Y-%m-%d"), time=now.isoformat(), job=job, model=model, tag=tag,
+                                    key=key, input_tokens=reply.input_tokens, output_tokens=reply.output_tokens,
+                                    cost_usd=cost)) + "\n")
+        return reply

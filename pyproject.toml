@@ -11,6 +11,8 @@ dependencies = [
     "pyyaml",
     "pillow",
     "tensorboard",
+    "google-genai>=3.2.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]

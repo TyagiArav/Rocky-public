@@ -55,7 +55,10 @@ class RockyPushEnv(gym.Env):
         randomization: dict | None = None,
         render_mode: str | None = None,
         camera: str = "front",
+        relative_obs: bool = False,
+        workspace_check: bool = True,
     ):
+        self.relative_obs = relative_obs
         self.reward_fn = reward_fn
         self.success_threshold = success_threshold
         self.rand = {**DEFAULT_RANDOMIZATION, **(randomization or {})}
@@ -74,7 +77,7 @@ class RockyPushEnv(gym.Env):
         self.shim = SafetyShim(
             SafetyLimits(low, high, WORKSPACE_LOW, WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
             dt=self.control_dt,
-            fk=self.kin.fk,
+            fk=self.kin.fk if workspace_check else None,
         )
         self._ee = self.model.site(EE_SITE).id
         self._target_site = self.model.site("target").id
@@ -87,7 +90,7 @@ class RockyPushEnv(gym.Env):
         self._renderer = None
 
         self.action_space = spaces.Box(-1.0, 1.0, (len(ARM_JOINTS),), np.float32)
-        self.observation_space = spaces.Box(-np.inf, np.inf, (24,), np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, (32 if relative_obs else 24,), np.float32)
 
     # ---- episode setup ---------------------------------------------------------
     def sample_config(self, rng: np.random.Generator) -> dict:
@@ -177,10 +180,12 @@ class RockyPushEnv(gym.Env):
 
     def _obs(self) -> np.ndarray:
         d = self.data
-        return np.concatenate([
-            d.qpos[self.qadr], d.qvel[self.dadr], d.site_xpos[self._ee],
-            d.qpos[self._bq : self._bq + 7], self._target[:2],
-        ]).astype(np.float32)
+        parts = [d.qpos[self.qadr], d.qvel[self.dadr], d.site_xpos[self._ee],
+                 d.qpos[self._bq : self._bq + 7], self._target[:2]]
+        if self.relative_obs:
+            block = d.qpos[self._bq : self._bq + 3]
+            parts += [10 * (block - d.site_xpos[self._ee]), 10 * (self._target[:2] - block[:2]), 10 * self._block_size]
+        return np.concatenate(parts).astype(np.float32)
 
     # ---- rendering -----------------------------------------------------------------
     def render(self, camera: str | None = None, width: int = 640, height: int = 480):

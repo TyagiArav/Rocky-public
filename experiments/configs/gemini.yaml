@@ -1,0 +1,18 @@
+# Gemini settings. Every call goes through rocky.brain.gemini.GeminiClient.
+# Model IDs and prices were read from Google's docs on 2026-11-11:
+#   https://ai.google.dev/gemini-api/docs/models  and  /pricing  (Standard paid tier, USD per 1M tokens)
+# Output prices include thinking tokens. Re-check before long runs: 3.8 Flash doubles on 2027-01-01,
+# ER 2 doubles on 2027-01-01, Gemini 4 doubles on 2026-12-01.
+daily_limit_usd: 5.00
+mode: replay            # replay | live | auto (auto = replay if logged, else live)
+log_dir: data/gemini_logs
+
+jobs:                   # one model per job
+  reward: gemini-3.8-flash                 # writes and revises reward code, same model in every condition
+  spatial: gemini-robotics-er-2-preview    # pointing and scene understanding only
+  dispatch: gemini-robotics-er-2-preview   # typed command plus a frame -> skill calls
+
+pricing:                # {input, output} USD per 1M tokens
+  gemini-3.8-flash: {input: 0.75, output: 3.75}
+  gemini-3.5-flash-lite: {input: 0.30, output: 2.50}
+  gemini-robotics-er-2-preview: {input: 1.00, output: 5.00}
