@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+runs/
+data/gemini_logs/*
+data/demos/*
+!data/**/.gitkeep
+.DS_Store

@@ -1,0 +1,30 @@
+[project]
+name = "rocky"
+version = "0.1.0"
+description = "SO-101 arm that follows spoken commands and teaches itself skills in sim"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mujoco>=3.2",
+    "gymnasium>=1.0",
+    "stable-baselines3>=2.4",
+    "numpy",
+    "pyyaml",
+    "pillow",
+    "tensorboard",
+]
+
+[project.scripts]
+rocky = "rocky.tools.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rocky"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
