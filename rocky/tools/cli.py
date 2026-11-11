@@ -1,0 +1,117 @@
+"""`rocky` command-line tool: the tool layer from a shell.
+
+    rocky reset                 fresh sim scene (also clears a stop)
+    rocky look --out frame.png  save the current camera frame
+    rocky joints                joint positions
+    rocky locate block          object position on the table
+    rocky skills                list skills and their arguments
+    rocky run-skill push --args '{"object": "block"}'
+    rocky stop                  cut torque
+
+The sim backend keeps its state in runs/sim_state.json between calls.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from rocky.io.backends import RealBackend, SimBackend
+from rocky.sim.scene import ObjectSpec, SceneSpec
+from rocky.tools.api import Rocky
+
+REPO = Path(__file__).resolve().parents[2]
+STATE = REPO / "runs" / "sim_state.json"
+
+
+def _scene_from_file(path: Path) -> SceneSpec:
+    raw = json.loads(path.read_text())
+    objects = [ObjectSpec(**{**o, **{k: tuple(o[k]) for k in ("size", "pos", "rgba") if k in o}})
+               for o in raw.get("objects", [{}])]
+    target = raw.get("target", (0.25, 0.1))
+    return SceneSpec(objects=objects, target=tuple(target) if target else None)
+
+
+def _load(backend: str, state_path: Path):
+    if backend == "real":
+        return RealBackend()
+    if state_path.exists():
+        return SimBackend.from_state(json.loads(state_path.read_text()))
+    return SimBackend()
+
+
+def _save(robot, state_path: Path) -> None:
+    if isinstance(robot, SimBackend):
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(robot.save_state()))
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="rocky", description="Rocky tool layer")
+    p.add_argument("--backend", choices=["sim", "real"], default="sim")
+    p.add_argument("--state", type=Path, default=STATE, help="sim state file")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("reset", help="fresh sim scene; clears a stop")
+    s.add_argument("--scene", type=Path, help="scene spec JSON: {objects: [{name, shape, size, pos, mass, friction}], target: [x, y]}")
+    s = sub.add_parser("look", help="save the current camera frame")
+    s.add_argument("--camera", default="overhead", choices=["overhead", "front"])
+    s.add_argument("--out", type=Path, default=Path("frame.png"))
+    sub.add_parser("joints", help="joint positions (rad)")
+    s = sub.add_parser("locate", help="object position on the table (m)")
+    s.add_argument("name")
+    sub.add_parser("skills", help="list skills")
+    s = sub.add_parser("run-skill", help="run a skill through the safety shim")
+    s.add_argument("name")
+    s.add_argument("--args", default="{}", help="skill arguments as JSON")
+    s.add_argument("--record", type=Path, help="save a GIF of the run (sim only)")
+    sub.add_parser("stop", help="cut torque")
+    a = p.parse_args(argv)
+
+    try:
+        if a.cmd == "reset":
+            if a.backend == "real":
+                RealBackend()
+            robot = SimBackend(_scene_from_file(a.scene) if a.scene else None)
+            _save(robot, a.state)
+            print(json.dumps(dict(reset=True, objects=robot.object_names())))
+            return 0
+
+        robot = _load(a.backend, a.state)
+        rocky = Rocky(robot)
+        if a.cmd == "look":
+            rocky.look(a.camera, a.out)
+            out = dict(saved=str(a.out), camera=a.camera)
+        elif a.cmd == "joints":
+            out = rocky.joints()
+        elif a.cmd == "locate":
+            out = rocky.locate(a.name)
+        elif a.cmd == "skills":
+            out = rocky.skills()
+        elif a.cmd == "run-skill":
+            frames = []
+            if a.record:
+                from PIL import Image
+
+                def grab():
+                    if round(robot.data.time / robot.control_dt) % 2 == 0:
+                        frames.append(Image.fromarray(robot.look("front", 480, 360)))
+
+                robot.on_step = grab
+            out = rocky.run_skill(a.name, json.loads(a.args))
+            if frames:
+                frames[0].save(a.record, save_all=True, append_images=frames[1:], duration=100, loop=0)
+                out["recording"] = str(a.record)
+        elif a.cmd == "stop":
+            out = rocky.stop()
+        _save(robot, a.state)
+    except (NotImplementedError, KeyError, json.JSONDecodeError) as exc:
+        print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc))))
+        return 1
+    print(json.dumps(out, indent=1))
+    return 0 if out.get("success", True) else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

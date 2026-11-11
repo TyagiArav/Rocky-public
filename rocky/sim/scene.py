@@ -50,7 +50,7 @@ class ObjectSpec:
 
     @property
     def half_height(self) -> float:
-        return float({"box": self.size[-1], "cylinder": self.size[1], "sphere": self.size[0]}[self.shape])
+        return float(self.size[0] if self.shape == "sphere" else self.size[-1])
 
 
 @dataclass
