@@ -6,7 +6,6 @@ assembled and calibrated. Both send every joint target through the safety shim.
 
 from __future__ import annotations
 
-from dataclasses import asdict
 from typing import Callable
 
 import mujoco
@@ -96,19 +95,14 @@ class SimBackend:
     # ---- persistence (the CLI is one process per call) ------------------------------
     def save_state(self) -> dict:
         return dict(
-            scene=dict(objects=[asdict(o) for o in self.scene.objects], target=self.scene.target,
-                       target_radius=self.scene.target_radius, interaction=self.scene.interaction),
+            scene=self.scene.to_dict(),
             qpos=self.data.qpos.tolist(), qvel=self.data.qvel.tolist(), ctrl=self.data.ctrl.tolist(),
             stopped=self.shim.stopped,
         )
 
     @classmethod
     def from_state(cls, state: dict) -> "SimBackend":
-        s = state["scene"]
-        objects = [ObjectSpec(**{**o, "size": tuple(o["size"]), "pos": tuple(o["pos"]), "rgba": tuple(o["rgba"])})
-                   for o in s["objects"]]
-        scene = SceneSpec(objects=objects, target=tuple(s["target"]) if s["target"] else None,
-                          target_radius=s["target_radius"], interaction=s["interaction"])
+        scene = SceneSpec.from_dict(state["scene"])
         b = cls(scene)
         b.data.qpos[:] = state["qpos"]
         b.data.qvel[:] = state["qvel"]

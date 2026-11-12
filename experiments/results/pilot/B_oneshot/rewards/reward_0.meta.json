@@ -1,0 +1,54 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "af1f8dc4c6ec4f00",
+   "log_dir": "/Users/aravtyagi/Documents/Rocky/data/gemini_logs/2026-11-11/190429_reward_af1f8dc4c6ec4f00",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.00867375,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.00867375,
+ "reasoning": "### Reasoning\nThe reward guides the gripper to a computed stand-off point behind the block relative to the target vector, preventing premature collisions that could displace the block away from the goal. Once aligned, smooth exponential distance shaping combined with step-to-step displacement progress drives the pushing motion toward the target. A discrete bonus reinforces holding the block within the required 2 cm threshold while a mild $L_2$ action penalty discourages erratic joint actuation.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5990055352643995,
+   "max": 9.718440081557446,
+   "mean": 5.015888016794038,
+   "std": 3.9246905216424675,
+   "seconds_per_call": 3.388153001045187e-05,
+   "components": {
+    "reach": {
+     "mean": 0.36631017725809534,
+     "min": 0.03449461740369237,
+     "max": 1.0745538920460431
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.49714160736138163,
+     "min": -0.04531232417157201,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ }
+}

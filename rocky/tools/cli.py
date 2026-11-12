@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from rocky.io.backends import RealBackend, SimBackend
-from rocky.sim.scene import ObjectSpec, SceneSpec
+from rocky.sim.scene import SceneSpec
 from rocky.tools.api import Rocky
 
 REPO = Path(__file__).resolve().parents[2]
@@ -27,11 +27,7 @@ STATE = REPO / "runs" / "sim_state.json"
 
 
 def _scene_from_file(path: Path) -> SceneSpec:
-    raw = json.loads(path.read_text())
-    objects = [ObjectSpec(**{**o, **{k: tuple(o[k]) for k in ("size", "pos", "rgba") if k in o}})
-               for o in raw.get("objects", [{}])]
-    target = raw.get("target", (0.25, 0.1))
-    return SceneSpec(objects=objects, target=tuple(target) if target else None)
+    return SceneSpec.from_dict(json.loads(path.read_text()))
 
 
 def _load(backend: str, state_path: Path):
@@ -106,7 +102,7 @@ def main(argv=None) -> int:
         elif a.cmd == "stop":
             out = rocky.stop()
         _save(robot, a.state)
-    except (NotImplementedError, KeyError, json.JSONDecodeError) as exc:
+    except (NotImplementedError, KeyError, ValueError) as exc:
         print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc))))
         return 1
     print(json.dumps(out, indent=1))

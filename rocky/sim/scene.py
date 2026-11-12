@@ -6,7 +6,7 @@ plane z = 0 and the robot base sits on it at the origin, facing +x.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import mujoco
@@ -25,6 +25,38 @@ _OBJECT = dict(contype=2, conaffinity=3)
 _TABLE = dict(contype=0, conaffinity=3)
 
 SHAPES = ("box", "cylinder", "sphere")
+INTERACTIONS = ("push", "touch", "reach", "pick")
+SIZE_RANGE_M = (0.005, 0.06)  # any half-extent or radius
+TABLE_X, TABLE_Y = (0.08, 0.40), (-0.26, 0.26)  # where objects and targets may be placed
+
+# JSON schema for a scene spec, the contract between perception/Gemini and the sim lab.
+SCENE_SCHEMA = {
+    "type": "object",
+    "required": ["objects"],
+    "properties": {
+        "objects": {
+            "type": "array", "minItems": 1, "maxItems": 6,
+            "items": {
+                "type": "object",
+                "required": ["name", "shape", "size", "pos"],
+                "properties": {
+                    "name": {"type": "string", "description": "unique short name, e.g. red_block"},
+                    "shape": {"type": "string", "enum": list(SHAPES)},
+                    "size": {"type": "array", "items": {"type": "number"},
+                             "description": "half-extents in metres: box [x, y, z], cylinder [radius, half_height], sphere [radius]"},
+                    "pos": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+                            "description": "[x, y] on the table in metres, robot base frame"},
+                    "mass": {"type": "number", "description": "kg, default 0.05"},
+                    "friction": {"type": "number", "description": "sliding friction, default 0.6"},
+                    "rgba": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                },
+            },
+        },
+        "target": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+                   "description": "[x, y] goal on the table, or null"},
+        "interaction": {"type": "string", "enum": list(INTERACTIONS)},
+    },
+}
 
 
 @dataclass
@@ -47,6 +79,8 @@ class ObjectSpec:
             raise ValueError(f"{self.shape} needs {need} positive size values, got {self.size}")
         if self.mass <= 0 or self.friction <= 0:
             raise ValueError("mass and friction must be positive")
+        if not self.name.replace("_", "").isalnum() or self.name in ("target", "table", "lookat"):
+            raise ValueError(f"bad object name {self.name!r}: use letters, digits, and underscores")
 
     @property
     def half_height(self) -> float:
@@ -59,6 +93,61 @@ class SceneSpec:
     target: tuple[float, float] | None = (0.25, 0.1)  # xy goal marker, or None
     target_radius: float = 0.02
     interaction: str = "push"
+
+    def __post_init__(self):
+        if self.interaction not in INTERACTIONS:
+            raise ValueError(f"interaction must be one of {INTERACTIONS}, got {self.interaction!r}")
+        names = [o.name for o in self.objects]
+        if len(set(names)) != len(names):
+            raise ValueError(f"object names must be unique, got {names}")
+
+    def to_dict(self) -> dict:
+        return dict(objects=[asdict(o) for o in self.objects], target=list(self.target) if self.target else None,
+                    target_radius=self.target_radius, interaction=self.interaction)
+
+    @classmethod
+    def from_dict(cls, raw: dict) -> "SceneSpec":
+        """Build a spec from untrusted JSON (a file, or Gemini's reply), checking every value."""
+        if not isinstance(raw, dict) or not isinstance(raw.get("objects"), list) or not raw["objects"]:
+            raise ValueError("scene spec needs a non-empty 'objects' list")
+        if len(raw["objects"]) > 6:
+            raise ValueError("a scene may have at most 6 objects")
+        unknown = set(raw) - {"objects", "target", "target_radius", "interaction"}
+        if unknown:
+            raise ValueError(f"unknown scene fields {sorted(unknown)}")
+
+        def xy(v, what):
+            if not isinstance(v, (list, tuple)) or len(v) != 2 or not all(isinstance(c, (int, float)) and c == c for c in v):
+                raise ValueError(f"{what} must be [x, y] numbers, got {v!r}")
+            if not (TABLE_X[0] <= v[0] <= TABLE_X[1] and TABLE_Y[0] <= v[1] <= TABLE_Y[1]):
+                raise ValueError(f"{what} {list(v)} is off the usable table area x {TABLE_X}, y {TABLE_Y}")
+            return (float(v[0]), float(v[1]))
+
+        objects = []
+        for o in raw["objects"]:
+            if not isinstance(o, dict):
+                raise ValueError("each object must be a JSON object")
+            extra = set(o) - {"name", "shape", "size", "pos", "mass", "friction", "rgba"}
+            if extra:
+                raise ValueError(f"unknown object fields {sorted(extra)}")
+            size = o.get("size")
+            if not isinstance(size, (list, tuple)) or not all(isinstance(c, (int, float)) for c in size):
+                raise ValueError(f"object size must be a list of numbers, got {size!r}")
+            if not all(SIZE_RANGE_M[0] <= c <= SIZE_RANGE_M[1] for c in size):
+                raise ValueError(f"object sizes must be within {SIZE_RANGE_M} m, got {list(size)}")
+            kw = dict(name=str(o.get("name", "")), shape=o.get("shape"), size=tuple(float(c) for c in size),
+                      pos=xy(o.get("pos"), "object pos"))
+            for k, lo, hi in (("mass", 0.001, 1.0), ("friction", 0.05, 2.0)):
+                if k in o:
+                    if not isinstance(o[k], (int, float)) or not lo <= o[k] <= hi:
+                        raise ValueError(f"{k} must be between {lo} and {hi}, got {o[k]!r}")
+                    kw[k] = float(o[k])
+            if "rgba" in o:
+                kw["rgba"] = tuple(float(c) for c in o["rgba"])
+            objects.append(ObjectSpec(**kw))
+        target = raw.get("target", None)
+        return cls(objects=objects, target=xy(target, "target") if target is not None else None,
+                   target_radius=float(raw.get("target_radius", 0.02)), interaction=raw.get("interaction", "push"))
 
 
 _GEOM_TYPE = {
