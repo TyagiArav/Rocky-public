@@ -55,9 +55,10 @@ def run_episode(env: gym.Env, policy: Policy, config: dict) -> dict:
     return dict(success=bool(info["is_success"]), final_dist=float(info["block_target_dist"]), ret=total)
 
 
-def evaluate(policy: Policy, configs: list[dict], env: gym.Env | None = None, env_id: str = "RockyPush-v0") -> dict:
+def evaluate(policy: Policy, configs: list[dict], env: gym.Env | None = None, env_id: str = "RockyPush-v0",
+             env_kwargs: dict | None = None) -> dict:
     own = env is None
-    env = env or gym.make(env_id)
+    env = env or gym.make(env_id, **(env_kwargs or {}))
     episodes = [run_episode(env, policy, c) for c in configs]
     if own:
         env.close()
@@ -96,8 +97,12 @@ def main(argv=None):
 
     from stable_baselines3 import SAC
 
+    from rocky.learn.train import env_kwargs
+
     model = SAC.load(args.policy, device="cpu")
-    result = evaluate(sb3_policy(model), load_heldout(args.configs))
+    run_cfg = Path(args.policy).parent / "config.json"  # the run's task variant (observation, action mode, ...)
+    kwargs = env_kwargs(json.loads(run_cfg.read_text())) if run_cfg.exists() else {}
+    result = evaluate(sb3_policy(model), load_heldout(args.configs), env_kwargs=kwargs)
     result["policy"] = str(args.policy)
     result["configs"] = str(args.configs)
     out = args.out or Path(args.policy).with_suffix(".heldout.json")

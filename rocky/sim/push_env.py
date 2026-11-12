@@ -1,9 +1,13 @@
 """RockyPush-v0: push a block to a target on the table with the SO-101.
 
-Observation (24 floats): joint positions (6), joint velocities (6), gripper tip
-position (3), block position (3), block quaternion (4), target xy (2).
+Observation (32 floats): joint positions (6), joint velocities (6), gripper tip
+position (3), block position (3), block quaternion (4), target xy (2), then three
+derived vectors scaled by 10: gripper-to-block (3), block-to-target xy (2), block
+half-extents (3). Without the relative vectors SAC did not learn to reach the block.
 Action (5 floats in [-1, 1]): per-step deltas for the five arm joints, scaled to
 the safety shim's speed cap and passed through the shim. The gripper stays closed.
+`action_mode="ee"` instead takes 3 floats, a Cartesian step of the gripper tip that
+is converted to joint deltas and sent through the same shim.
 
 Each reset randomizes block size, mass, friction, yaw, start, and target, unless
 `reset(options={"config": {...}})` pins them (used for the held-out set).
@@ -55,9 +59,11 @@ class RockyPushEnv(gym.Env):
         randomization: dict | None = None,
         render_mode: str | None = None,
         camera: str = "front",
-        relative_obs: bool = False,
-        workspace_check: bool = True,
+        relative_obs: bool = True,
+        action_mode: str = "joint",
+        ee_step_m: float = 0.015,
     ):
+        self.action_mode, self.ee_step_m = action_mode, ee_step_m
         self.relative_obs = relative_obs
         self.reward_fn = reward_fn
         self.success_threshold = success_threshold
@@ -77,7 +83,7 @@ class RockyPushEnv(gym.Env):
         self.shim = SafetyShim(
             SafetyLimits(low, high, WORKSPACE_LOW, WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
             dt=self.control_dt,
-            fk=self.kin.fk if workspace_check else None,
+            fk=self.kin.fk,
         )
         self._ee = self.model.site(EE_SITE).id
         self._target_site = self.model.site("target").id
@@ -89,7 +95,7 @@ class RockyPushEnv(gym.Env):
         self._prev_block = np.zeros(3)
         self._renderer = None
 
-        self.action_space = spaces.Box(-1.0, 1.0, (len(ARM_JOINTS),), np.float32)
+        self.action_space = spaces.Box(-1.0, 1.0, (3 if action_mode == "ee" else len(ARM_JOINTS),), np.float32)
         self.observation_space = spaces.Box(-np.inf, np.inf, (32 if relative_obs else 24,), np.float32)
 
     # ---- episode setup ---------------------------------------------------------
@@ -143,7 +149,10 @@ class RockyPushEnv(gym.Env):
         measured = self.data.qpos[self.qadr].copy()
         reference = measured if self.shim.last_command is None else self.shim.last_command
         target = reference.copy()
-        target[: len(ARM_JOINTS)] += action * self.shim.max_step()[: len(ARM_JOINTS)]
+        if self.action_mode == "ee":
+            target[: len(ARM_JOINTS)] += self.kin.ee_delta_to_joints(reference, action * self.ee_step_m)
+        else:
+            target[: len(ARM_JOINTS)] += action * self.shim.max_step()[: len(ARM_JOINTS)]
         target[-1] = self.gripper_closed
         self.data.ctrl[self.act] = self.shim.filter(target, measured)  # the only write to the motors
 
@@ -175,7 +184,7 @@ class RockyPushEnv(gym.Env):
             prev_block_pos=self._prev_block.copy(),
             joint_pos=self.data.qpos[self.qadr].copy(),
             joint_vel=self.data.qvel[self.dadr].copy(),
-            action=np.zeros(len(ARM_JOINTS)) if action is None else np.asarray(action, dtype=float),
+            action=np.zeros(self.action_space.shape[0]) if action is None else np.asarray(action, dtype=float),
         )
 
     def _obs(self) -> np.ndarray:

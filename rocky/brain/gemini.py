@@ -152,7 +152,7 @@ class GeminiClient:
         hits = sorted(self.log_dir.glob(f"*/*_{key}/reply.json"))
         return hits[-1].parent if hits else None
 
-    def call(self, job: str, prompt: str, images: list[bytes] = (), video: bytes | None = None,
+    def call(self, job: str, prompt: str, images: list[bytes] = (), video: bytes | list[bytes] | None = None,
              system: str | None = None, tag: str = "", nonce: str = "", live: bool | None = None, **options) -> Reply:
         """Ask Gemini. `job` picks the model. `nonce` separates deliberately repeated identical prompts.
 
@@ -161,7 +161,8 @@ class GeminiClient:
         if job not in self.jobs:
             raise KeyError(f"unknown job {job!r}; configured jobs: {sorted(self.jobs)}")
         model = self.jobs[job]
-        media = [Media(b, "image/png") for b in images] + ([Media(video, "video/mp4")] if video else [])
+        videos = [video] if isinstance(video, bytes) else list(video or [])
+        media = [Media(b, "image/png") for b in images] + [Media(v, "video/mp4") for v in videos]
         key = self.key(model, system, prompt, media, options, nonce)
 
         mode = "live" if live else self.mode

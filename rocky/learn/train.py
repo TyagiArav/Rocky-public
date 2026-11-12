@@ -30,9 +30,16 @@ from rocky.learn.reward_io import load_reward
 REPO = Path(__file__).resolve().parents[2]
 
 
+def env_kwargs(cfg: dict) -> dict:
+    """gym.make keyword arguments that define the task variant for a run config."""
+    kw = dict(cfg.get("env_kwargs", {}))
+    if cfg.get("max_episode_steps"):
+        kw["max_episode_steps"] = cfg["max_episode_steps"]
+    return kw
+
+
 def make_env(cfg: dict, monitor_path: Path | None = None) -> gym.Env:
-    env = gym.make(cfg["env_id"], reward_fn=load_reward(REPO / cfg["reward_file"]).reward,
-                   **cfg.get("env_kwargs", {}))
+    env = gym.make(cfg["env_id"], reward_fn=load_reward(REPO / cfg["reward_file"]).reward, **env_kwargs(cfg))
     if monitor_path is not None:
         env = Monitor(env, str(monitor_path), info_keywords=("is_success",))
     return env
@@ -63,23 +70,25 @@ class ValidationCallback(BaseCallback):
 
     def __init__(self, cfg: dict, run_dir: Path):
         super().__init__()
+        self.run_dir = run_dir
         self.every = cfg["eval_every"]
         self.configs = make_configs(cfg["eval_episodes"], VALIDATION_SEED, cfg["env_id"])
         self.env = make_env(cfg)
-        self.run_dir = run_dir
         self.best = -1.0
         self.t0 = time.time()
-        self.csv = (run_dir / "progress.csv").open("w", newline="")
-        self.writer = csv.writer(self.csv)
-        self.writer.writerow(["steps", "wall_s", "success_rate", "mean_final_dist_m", "mean_return", "train_success_rate"])
+        self._row(["steps", "wall_s", "success_rate", "mean_final_dist_m", "mean_return", "train_success_rate"], "w")
+
+    def _row(self, row, mode="a"):
+        # Reopen for every row: a handle held for the whole run loses its data if the file is replaced.
+        with (self.run_dir / "progress.csv").open(mode, newline="") as f:
+            csv.writer(f).writerow(row)
 
     def _evaluate(self):
         r = evaluate(sb3_policy(self.model), self.configs, env=self.env)
         recent = [ep.get("is_success", 0) for ep in self.model.ep_info_buffer]
         train_sr = float(np.mean(recent)) if recent else float("nan")
-        self.writer.writerow([self.num_timesteps, round(time.time() - self.t0), r["success_rate"],
-                              round(r["mean_final_dist"], 4), round(r["mean_return"], 2), round(train_sr, 3)])
-        self.csv.flush()
+        self._row([self.num_timesteps, round(time.time() - self.t0), r["success_rate"],
+                   round(r["mean_final_dist"], 4), round(r["mean_return"], 2), round(train_sr, 3)])
         self.logger.record("val/success_rate", r["success_rate"])
         self.logger.record("val/mean_final_dist", r["mean_final_dist"])
         self.logger.record("val/mean_return", r["mean_return"])
@@ -98,7 +107,6 @@ class ValidationCallback(BaseCallback):
     def _on_training_end(self):
         if self.num_timesteps % self.every != 0:
             self._evaluate()
-        self.csv.close()
         self.env.close()
 
 

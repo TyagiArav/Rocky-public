@@ -17,7 +17,7 @@ def env():
 
 def test_spaces_and_time_limit(env):
     obs, info = env.reset(seed=0)
-    assert obs.shape == (24,) and obs.dtype == np.float32
+    assert obs.shape == (32,) and obs.dtype == np.float32
     assert env.action_space.shape == (5,)
     for i in range(100):
         obs, r, terminated, truncated, info = env.step(env.action_space.sample())

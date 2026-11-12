@@ -39,6 +39,14 @@ class Kinematics:
         self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])
         return self.data.site_xmat[self.site].reshape(3, 3)[:, APPROACH_AXIS] * APPROACH_SIGN
 
+    def ee_delta_to_joints(self, q_arm, dxyz, damping: float = 0.02) -> np.ndarray:
+        """Joint change that moves the gripper tip by a small Cartesian step (damped least squares)."""
+        self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])
+        mujoco.mj_comPos(self.model, self.data)
+        mujoco.mj_jacSite(self.model, self.data, self._jacp, self._jacr, self.site)
+        J = self._jacp[:, self.dadr]
+        return J.T @ np.linalg.solve(J @ J.T + damping**2 * np.eye(3), np.asarray(dxyz, dtype=float))
+
     def solve(self, target, q_init, pitch: float | None = None, tol: float = 1e-3,
               max_iters: int = 200, damping: float = 0.03):
         """Return (q_arm, position_error_m). q_init seeds the search and breaks ties."""
