@@ -1,0 +1,64 @@
+{
+ "condition": "D_iter_video",
+ "reward_file": "experiments/results/push_rewards/D_iter_video/rewards/reward_0.py",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "heldout_success_per_seed": [
+  0.78,
+  0.8,
+  0.72,
+  0.7,
+  0.68
+ ],
+ "heldout_success_mean": 0.736,
+ "heldout_success_std": 0.046303347611160915,
+ "heldout_success_min": 0.68,
+ "heldout_success_max": 0.8,
+ "steps_to_threshold_per_seed": [
+  400000,
+  500000,
+  450000,
+  500000,
+  425000
+ ],
+ "steps_to_threshold_median": 450000.0,
+ "seeds_reaching_threshold": 5,
+ "full_steps": 1000000,
+ "human_fixes": 0,
+ "revision_steps_spent": 1500000,
+ "validation_failures": 0,
+ "gemini_cost_usd": 0.2041695,
+ "judged": [
+  {
+   "reward": "experiments/results/push_rewards/D_iter_video/rewards/reward_0.py",
+   "success_rate": 0.65,
+   "mean_final_dist_cm": 2.106598978877984
+  },
+  {
+   "reward": "experiments/results/push_rewards/D_iter_video/rewards/reward_1.py",
+   "success_rate": 0.2,
+   "mean_final_dist_cm": 5.9437783010096705
+  },
+  {
+   "reward": "experiments/results/push_rewards/D_iter_video/rewards/reward_2.py",
+   "success_rate": 0.3,
+   "mean_final_dist_cm": 4.195210820196322
+  },
+  {
+   "reward": "experiments/results/push_rewards/D_iter_video/rewards/reward_3.py",
+   "success_rate": 0.25,
+   "mean_final_dist_cm": 4.319493352218275
+  },
+  {
+   "reward": "experiments/results/push_rewards/D_iter_video/rewards/reward_4.py",
+   "success_rate": 0.4,
+   "mean_final_dist_cm": 4.3864848514689205
+  }
+ ],
+ "chosen_index": 0
+}

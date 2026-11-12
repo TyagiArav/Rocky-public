@@ -1,0 +1,141 @@
+{
+ "curve": [
+  {
+   "steps": 25000,
+   "success_rate": 0.05,
+   "final_dist_cm": 9.4,
+   "mean_return": 160.57
+  },
+  {
+   "steps": 50000,
+   "success_rate": 0.0,
+   "final_dist_cm": 9.2,
+   "mean_return": 153.84
+  },
+  {
+   "steps": 75000,
+   "success_rate": 0.0,
+   "final_dist_cm": 9.5,
+   "mean_return": 174.92
+  },
+  {
+   "steps": 100000,
+   "success_rate": 0.05,
+   "final_dist_cm": 7.9,
+   "mean_return": 187.76
+  },
+  {
+   "steps": 125000,
+   "success_rate": 0.05,
+   "final_dist_cm": 8.8,
+   "mean_return": 190.48
+  },
+  {
+   "steps": 150000,
+   "success_rate": 0.15,
+   "final_dist_cm": 5.8,
+   "mean_return": 259.77
+  },
+  {
+   "steps": 175000,
+   "success_rate": 0.2,
+   "final_dist_cm": 5.1,
+   "mean_return": 298.58
+  },
+  {
+   "steps": 200000,
+   "success_rate": 0.25,
+   "final_dist_cm": 3.4,
+   "mean_return": 321.19
+  },
+  {
+   "steps": 225000,
+   "success_rate": 0.25,
+   "final_dist_cm": 4.4,
+   "mean_return": 322.27
+  },
+  {
+   "steps": 250000,
+   "success_rate": 0.25,
+   "final_dist_cm": 3.9,
+   "mean_return": 323.91
+  },
+  {
+   "steps": 275000,
+   "success_rate": 0.35,
+   "final_dist_cm": 4.6,
+   "mean_return": 343.91
+  },
+  {
+   "steps": 300000,
+   "success_rate": 0.45,
+   "final_dist_cm": 3.0,
+   "mean_return": 386.51
+  }
+ ],
+ "success_rate": 0.55,
+ "mean_final_dist_cm": 2.6499536378831103,
+ "mean_start_dist_cm": 9.095540301775523,
+ "mean_block_moved_cm": 8.464947640351754,
+ "episodes_block_moved_over_1cm": 1.0,
+ "mean_closest_gripper_block_gap_cm": 2.823029250993455,
+ "mean_return": 421.3942584398727,
+ "components": {
+  "action": {
+   "mean": -0.024327764694471714,
+   "std": 0.021180461313091255,
+   "min": -0.08990593526682232,
+   "max": -3.694822225952521e-15,
+   "early": -0.03798394204691946,
+   "late": -0.014701290764713826,
+   "share_of_return": 0.005707262107535276
+  },
+  "precision": {
+   "mean": 0.5923945403063814,
+   "std": 0.5481129755081943,
+   "min": 0.0,
+   "max": 1.482628176613098,
+   "early": 0.3578907205877376,
+   "late": 0.7361221847077234,
+   "share_of_return": 0.13897499236210892
+  },
+  "progress": {
+   "mean": 0.03125803558368862,
+   "std": 0.15333892818293912,
+   "min": -0.8441352983258641,
+   "max": 1.0,
+   "early": 0.08513596144767079,
+   "late": 0.004412951187106232,
+   "share_of_return": 0.007333094687623102
+  },
+  "push": {
+   "mean": 1.7417401285768892,
+   "std": 0.531583783234481,
+   "min": 0.5737592250665516,
+   "max": 2.485565313648838,
+   "early": 1.4573575064300197,
+   "late": 1.93293078628682,
+   "share_of_return": 0.40860997966078705
+  },
+  "reach": {
+   "mean": 0.5952319990877188,
+   "std": 0.3267631314042712,
+   "min": 0.03936446032906665,
+   "max": 1.3724640982405958,
+   "early": 0.7382286396632204,
+   "late": 0.4941004973156713,
+   "share_of_return": 0.1396406565194123
+  },
+  "success": {
+   "mean": 1.2776456455385206,
+   "std": 1.603750097186027,
+   "min": 0.0,
+   "max": 3.9565704415327447,
+   "early": 0.7072717937460783,
+   "late": 1.631321612652318,
+   "share_of_return": 0.29973401466253335
+  }
+ },
+ "n_episodes": 20,
+ "text": "Training: 300,000 SAC steps. This is a short judging run; the final policy trains for 1,000,000 steps, so low absolute success here is expected. Compare trends, not totals. Evaluation: 20 fixed episodes, deterministic policy.\nSuccess rate (independent check): 55%\nBlock-to-target distance: 9.1 cm at the start, 2.6 cm at the end (mean)\nBlock moved: 8.5 cm on average; it moved more than 1 cm in 100% of episodes\nClosest the gripper tip got to the block centre: 2.8 cm (mean). The block's half-width is 1.25 to 2.5 cm, so about 2 to 3 cm already means the tip is touching it\nMean episode return under your reward: 421.4\n\nLearning curve (validation, every evaluation):\nsteps, success_rate, final_dist_cm, mean_return\n25000, 0.05, 9.4, 160.6\n50000, 0.00, 9.2, 153.8\n75000, 0.00, 9.5, 174.9\n100000, 0.05, 7.9, 187.8\n125000, 0.05, 8.8, 190.5\n150000, 0.15, 5.8, 259.8\n175000, 0.20, 5.1, 298.6\n200000, 0.25, 3.4, 321.2\n225000, 0.25, 4.4, 322.3\n250000, 0.25, 3.9, 323.9\n275000, 0.35, 4.6, 343.9\n300000, 0.45, 3.0, 386.5\n\nReward components, per step over the evaluation episodes:\nname: mean, std, min, max | mean in first third of episode -> last third | share of |return|\naction: -0.024, 0.021, -0.090, -0.000 | -0.038 -> -0.015 | 1%\nprecision: 0.592, 0.548, 0.000, 1.483 | 0.358 -> 0.736 | 14%\nprogress: 0.031, 0.153, -0.844, 1.000 | 0.085 -> 0.004 | 1%\npush: 1.742, 0.532, 0.574, 2.486 | 1.457 -> 1.933 | 41%\nreach: 0.595, 0.327, 0.039, 1.372 | 0.738 -> 0.494 | 14%\nsuccess: 1.278, 1.604, 0.000, 3.957 | 0.707 -> 1.631 | 30%"
+}

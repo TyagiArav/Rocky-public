@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "073324b3180f91c8",
+   "log_dir": "data/gemini_logs/2026-11-11/234914_reward_073324b3180f91c8",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.09194025,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.09194025,
+ "reasoning": "Reward 3 collapsed because disconnecting the reaching guidance when `dist < 0.02` caused abrupt policy instability and poor arm control. In contrast, Reward 1's continuous stand-off anchor behind the block reliably drove 65% success, but stalled near 2.1 cm because its flat success bonus provided zero incentive to push past the threshold. This version retains Reward 1's continuous pre-push stand-off geometry while switching to exact 3D distances and adding an inward centering gradient inside the 2 cm radius to eliminate boundary stalls.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6773060534474983,
+   "max": 10.814831785927826,
+   "mean": 5.358189473970002,
+   "std": 4.210307081456272,
+   "seconds_per_call": 1.2193610115597646e-05,
+   "components": {
+    "reach": {
+     "mean": 0.46917458317564725,
+     "min": 0.07335324276470791,
+     "max": 1.1486846379606772
+    },
+    "push": {
+     "mean": 1.939250763892336,
+     "min": 0.5704214004252166,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.4971418890489321,
+     "min": -0.045307549119658064,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.5394381534982253,
+     "min": 0.0,
+     "max": 6.0
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

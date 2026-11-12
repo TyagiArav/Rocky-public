@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "009d698d00f92f29",
+   "log_dir": "data/gemini_logs/2026-11-12/095522_reward_009d698d00f92f29",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.044607,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.044607,
+ "reasoning": "In Reward 1 and the video evaluations, the arm reliably aligned behind the block and pushed it across the table, but often stopped just millimetres outside the 2 cm boundary because the action penalty (-0.05) outweighed the weak progress gradient (+0.025 per mm) near the goal. Restoring Reward 1's proven structure while lowering the action penalty weight to -0.02 and increasing the progress scaling to 60.0 ensures small finishing pushes remain net-positive, driving the block all the way into the success zone.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6874314505269693,
+   "max": 10.142754431734309,
+   "mean": 5.081639047176625,
+   "std": 3.9384368419798754,
+   "seconds_per_call": 1.245194658016165e-05,
+   "components": {
+    "reach": {
+     "mean": 0.37749158408977707,
+     "min": 0.028527565885770288,
+     "max": 1.1866290708519194
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.49962168152520464,
+     "min": -0.10874957801177282,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

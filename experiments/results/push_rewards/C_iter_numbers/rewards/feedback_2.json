@@ -1,0 +1,132 @@
+{
+ "curve": [
+  {
+   "steps": 25000,
+   "success_rate": 0.0,
+   "final_dist_cm": 9.7,
+   "mean_return": 155.2
+  },
+  {
+   "steps": 50000,
+   "success_rate": 0.0,
+   "final_dist_cm": 8.6,
+   "mean_return": 174.61
+  },
+  {
+   "steps": 75000,
+   "success_rate": 0.0,
+   "final_dist_cm": 7.6,
+   "mean_return": 167.59
+  },
+  {
+   "steps": 100000,
+   "success_rate": 0.1,
+   "final_dist_cm": 6.8,
+   "mean_return": 236.08
+  },
+  {
+   "steps": 125000,
+   "success_rate": 0.15,
+   "final_dist_cm": 6.4,
+   "mean_return": 274.11
+  },
+  {
+   "steps": 150000,
+   "success_rate": 0.2,
+   "final_dist_cm": 4.7,
+   "mean_return": 267.14
+  },
+  {
+   "steps": 175000,
+   "success_rate": 0.1,
+   "final_dist_cm": 7.0,
+   "mean_return": 217.77
+  },
+  {
+   "steps": 200000,
+   "success_rate": 0.25,
+   "final_dist_cm": 4.8,
+   "mean_return": 322.59
+  },
+  {
+   "steps": 225000,
+   "success_rate": 0.3,
+   "final_dist_cm": 6.2,
+   "mean_return": 367.9
+  },
+  {
+   "steps": 250000,
+   "success_rate": 0.3,
+   "final_dist_cm": 4.5,
+   "mean_return": 354.96
+  },
+  {
+   "steps": 275000,
+   "success_rate": 0.25,
+   "final_dist_cm": 3.9,
+   "mean_return": 347.3
+  },
+  {
+   "steps": 300000,
+   "success_rate": 0.2,
+   "final_dist_cm": 4.1,
+   "mean_return": 321.0
+  }
+ ],
+ "success_rate": 0.35,
+ "mean_final_dist_cm": 5.4177684041082,
+ "mean_start_dist_cm": 9.095540301775523,
+ "mean_block_moved_cm": 7.1754768206532855,
+ "episodes_block_moved_over_1cm": 0.9,
+ "mean_closest_gripper_block_gap_cm": 3.694623759488802,
+ "mean_return": 395.87419322111293,
+ "components": {
+  "action": {
+   "mean": -0.08573993372494113,
+   "std": 0.05958321087294071,
+   "min": -0.23939660785310402,
+   "max": -1.661335469194114e-07,
+   "early": -0.11287247821595231,
+   "late": -0.06403765103988834,
+   "share_of_return": 0.02075915964899954
+  },
+  "progress": {
+   "mean": 0.009288877544162383,
+   "std": 0.08529692058017668,
+   "min": -1.0,
+   "max": 1.0,
+   "early": 0.02567800471252421,
+   "late": 0.00253553959823699,
+   "share_of_return": 0.0022490021104737694
+  },
+  "push": {
+   "mean": 1.668324202525807,
+   "std": 0.7494671522953877,
+   "min": 0.187159162623976,
+   "max": 2.9090083033638603,
+   "early": 1.40680864343398,
+   "late": 1.8060617764990097,
+   "share_of_return": 0.40393089849623454
+  },
+  "reach": {
+   "mean": 0.9028782183529698,
+   "std": 0.49254875095498407,
+   "min": 0.0024429315481151433,
+   "max": 1.5,
+   "early": 0.7914911212085673,
+   "late": 0.9246142697871824,
+   "share_of_return": 0.2186028407547202
+  },
+  "success": {
+   "mean": 1.4639905675131308,
+   "std": 2.372781625083076,
+   "min": 0.0,
+   "max": 6.243332876761728,
+   "early": 0.6309555599585362,
+   "late": 1.8557741014130609,
+   "share_of_return": 0.354458098989572
+  }
+ },
+ "n_episodes": 20,
+ "text": "Training: 300,000 SAC steps. This is a short judging run; the final policy trains for 1,000,000 steps, so low absolute success here is expected. Compare trends, not totals. Evaluation: 20 fixed episodes, deterministic policy.\nSuccess rate (independent check): 35%\nBlock-to-target distance: 9.1 cm at the start, 5.4 cm at the end (mean)\nBlock moved: 7.2 cm on average; it moved more than 1 cm in 90% of episodes\nClosest the gripper tip got to the block centre: 3.7 cm (mean). The block's half-width is 1.25 to 2.5 cm, so about 2 to 3 cm already means the tip is touching it\nMean episode return under your reward: 395.9\n\nLearning curve (validation, every evaluation):\nsteps, success_rate, final_dist_cm, mean_return\n25000, 0.00, 9.7, 155.2\n50000, 0.00, 8.6, 174.6\n75000, 0.00, 7.6, 167.6\n100000, 0.10, 6.8, 236.1\n125000, 0.15, 6.4, 274.1\n150000, 0.20, 4.7, 267.1\n175000, 0.10, 7.0, 217.8\n200000, 0.25, 4.8, 322.6\n225000, 0.30, 6.2, 367.9\n250000, 0.30, 4.5, 355.0\n275000, 0.25, 3.9, 347.3\n300000, 0.20, 4.1, 321.0\n\nReward components, per step over the evaluation episodes:\nname: mean, std, min, max | mean in first third of episode -> last third | share of |return|\naction: -0.086, 0.060, -0.239, -0.000 | -0.113 -> -0.064 | 2%\nprogress: 0.009, 0.085, -1.000, 1.000 | 0.026 -> 0.003 | 0%\npush: 1.668, 0.749, 0.187, 2.909 | 1.407 -> 1.806 | 40%\nreach: 0.903, 0.493, 0.002, 1.500 | 0.791 -> 0.925 | 22%\nsuccess: 1.464, 2.373, 0.000, 6.243 | 0.631 -> 1.856 | 35%"
+}

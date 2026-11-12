@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "5941cba2ef7c0e1e",
+   "log_dir": "data/gemini_logs/2026-11-11/231722_reward_5941cba2ef7c0e1e",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.021354,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.021354,
+ "reasoning": "Reward 1 pushed the block 8.4 cm but hovered just outside the threshold (mean final distance 2.1 cm) because the standoff margin kept the gripper too far behind the block and the step-function success bonus provided zero gradient to push across the 2 cm boundary. Removing the excessive standoff margin places the gripper directly on the pushing face, while adding linear precision shaping inside 5 cm provides a strong gradient right to the target center. The success term is made continuous within the 2 cm zone to incentivize driving deep into the target rather than stopping at the perimeter.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.7619425368375707,
+   "max": 9.72358540153922,
+   "mean": 4.89824026490188,
+   "std": 3.7261888073684406,
+   "seconds_per_call": 1.2528889734918873e-05,
+   "components": {
+    "reach": {
+     "mean": 0.3965766766201267,
+     "min": 0.03449461740369237,
+     "max": 1.1878255516602887
+    },
+    "push": {
+     "mean": 1.7078570111413494,
+     "min": 0.6268583712088147,
+     "max": 2.5
+    },
+    "precision": {
+     "mean": 0.6542695936704532,
+     "min": 0.0,
+     "max": 1.5
+    },
+    "progress": {
+     "mean": 0.4996847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 1.6745786151236688,
+     "min": 0.0,
+     "max": 4.0
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

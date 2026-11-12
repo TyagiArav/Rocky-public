@@ -1,0 +1,34 @@
+{
+ "chosen_reward": "experiments/results/push_rewards/C_iter_numbers/rewards/reward_0.py",
+ "chosen_index": 0,
+ "judged": [
+  {
+   "reward": "experiments/results/push_rewards/C_iter_numbers/rewards/reward_0.py",
+   "success_rate": 0.65,
+   "mean_final_dist_cm": 2.106598978877984
+  },
+  {
+   "reward": "experiments/results/push_rewards/C_iter_numbers/rewards/reward_1.py",
+   "success_rate": 0.55,
+   "mean_final_dist_cm": 2.6499536378831103
+  },
+  {
+   "reward": "experiments/results/push_rewards/C_iter_numbers/rewards/reward_2.py",
+   "success_rate": 0.35,
+   "mean_final_dist_cm": 5.4177684041082
+  },
+  {
+   "reward": "experiments/results/push_rewards/C_iter_numbers/rewards/reward_3.py",
+   "success_rate": 0.15,
+   "mean_final_dist_cm": 5.8678611393318345
+  },
+  {
+   "reward": "experiments/results/push_rewards/C_iter_numbers/rewards/reward_4.py",
+   "success_rate": 0.25,
+   "mean_final_dist_cm": 5.080766868344902
+  }
+ ],
+ "revision_steps_spent": 1500000,
+ "validation_failures": 0,
+ "gemini_cost_usd": 0.30142800000000003
+}

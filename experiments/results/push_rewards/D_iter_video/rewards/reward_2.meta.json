@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "9b49a78e46ae21f0",
+   "log_dir": "data/gemini_logs/2026-11-12/092640_reward_9b49a78e46ae21f0",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.06902175,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.06902175,
+ "reasoning": "Reward 2 failed because removing the progress term, shrinking the standoff margin to 5 mm, and weakening the coarse push shaping caused premature collisions and removed the incentive to sustain pushes. This design restores the proven 15 mm pre-push standoff and progress reward from Reward 1 while increasing the progress sensitivity to better reward block displacement. It also adds a linear terminal guidance term inside 5 cm to smoothly bridge the gap to the 2 cm target zone, preventing the policy from stalling just outside the threshold.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5990055351543203,
+   "max": 10.202334005549982,
+   "mean": 5.2008851818829624,
+   "std": 4.073031457998973,
+   "seconds_per_call": 1.1769027138749759e-05,
+   "components": {
+    "reach": {
+     "mean": 0.36631017725809534,
+     "min": 0.03449461740369237,
+     "max": 1.0745538920460431
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "near": {
+     "mean": 0.872359458227271,
+     "min": 0.0,
+     "max": 2.0
+    },
+    "progress": {
+     "mean": 0.499779314223036,
+     "min": -0.06343725384020081,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 1.61,
+     "min": 0.0,
+     "max": 3.5
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

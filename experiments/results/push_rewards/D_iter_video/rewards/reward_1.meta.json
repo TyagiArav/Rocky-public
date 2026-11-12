@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "1aa214fa9fc253e2",
+   "log_dir": "data/gemini_logs/2026-11-12/091055_reward_1aa214fa9fc253e2",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.04783725,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.04783725,
+ "reasoning": "The previous policy achieved a 2.1 cm mean final distance but frequently stalled right at the 2 cm boundary or slid past because the distance shaping was too flat near the goal and the flat threshold bonus offered no incentive to center or stop the block. We added a sharp multi-scale proximity term (`push_fine`) to create a strong continuous gradient pulling the block directly into the center of the target rather than stopping on the perimeter. Additionally, a settling bonus conditioned on low block velocity inside the 2 cm radius encourages the arm to decelerate the block gently, preventing overshoots.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.4072881403918277,
+   "max": 7.7023340055548255,
+   "mean": 3.782155706336974,
+   "std": 2.973177905377027,
+   "seconds_per_call": 1.0754026783009371e-05,
+   "components": {
+    "reach": {
+     "mean": 0.3871137311159351,
+     "min": 0.03449461740369237,
+     "max": 1.1330726171987098
+    },
+    "push_coarse": {
+     "mean": 1.0247142066848096,
+     "min": 0.3761150227252888,
+     "max": 1.5
+    },
+    "push_fine": {
+     "mean": 1.0771436835060986,
+     "min": 0.009882292259721249,
+     "max": 2.5
+    },
+    "success": {
+     "mean": 1.38,
+     "min": 0.0,
+     "max": 3.0
+    },
+    "settle": {
+     "mean": 6.752681055754305e-10,
+     "min": 0.0,
+     "max": 1.748535676192533e-07
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

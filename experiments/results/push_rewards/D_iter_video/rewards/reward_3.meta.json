@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "151d682559c82e28",
+   "log_dir": "data/gemini_logs/2026-11-12/094055_reward_151d682559c82e28",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0427035,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0427035,
+ "reasoning": "Reward 1 was the most effective baseline (65% success) but achieved a mean final distance of 2.1 cm because the flat 5.0 success bonus provided no gradient once near the 2 cm boundary, causing the arm to stop prematurely on the threshold. Adding linear pre-target rewards in Reward 3 diluted this critical boundary and reduced performance. The revised reward restores Reward 1's proven structure while introducing a steep internal gradient inside the 2 cm radius to pull the block firmly into the target center.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5990055352643995,
+   "max": 12.202334005549982,
+   "mean": 5.890185708666818,
+   "std": 4.895461560281983,
+   "seconds_per_call": 1.139097303772966e-05,
+   "components": {
+    "reach": {
+     "mean": 0.36631017725809534,
+     "min": 0.03449461740369237,
+     "max": 1.0745538920460431
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.49714160736138163,
+     "min": -0.04531232417157201,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 3.174297691872781,
+     "min": 0.0,
+     "max": 7.5
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

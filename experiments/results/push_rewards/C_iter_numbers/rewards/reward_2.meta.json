@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "d5638ddd2febe8ed",
+   "log_dir": "data/gemini_logs/2026-11-11/233256_reward_d5638ddd2febe8ed",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.08133825,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.08133825,
+ "reasoning": "Reward 2 regressed because eliminating the pre-push standoff caused premature collisions during approach, and diluting the goal bonus with soft precision shaping weakened the incentive to cross the 2 cm boundary. This reward restores the effective standoff margin, strong push shaping, and damping action penalty of Reward 1. Crucially, it locks `reach_reward` to its maximum and adds a centering gradient inside the 2 cm radius, preventing the pre-push waypoint from flipping across the target and disturbing the block once goal satisfaction is achieved.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6034182684523265,
+   "max": 11.967803701975894,
+   "mean": 5.963841744757898,
+   "std": 4.964360376837913,
+   "seconds_per_call": 1.1289723527928193e-05,
+   "components": {
+    "reach": {
+     "mean": 0.8448257517237312,
+     "min": 0.03791349917773245,
+     "max": 1.5
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.49714160736138163,
+     "min": -0.04531232417157201,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.7694381534982253,
+     "min": 0.0,
+     "max": 6.5
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

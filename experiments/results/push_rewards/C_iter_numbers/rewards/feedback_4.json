@@ -1,0 +1,132 @@
+{
+ "curve": [
+  {
+   "steps": 25000,
+   "success_rate": 0.0,
+   "final_dist_cm": 9.8,
+   "mean_return": 152.72
+  },
+  {
+   "steps": 50000,
+   "success_rate": 0.0,
+   "final_dist_cm": 8.8,
+   "mean_return": 161.86
+  },
+  {
+   "steps": 75000,
+   "success_rate": 0.0,
+   "final_dist_cm": 8.4,
+   "mean_return": 166.32
+  },
+  {
+   "steps": 100000,
+   "success_rate": 0.0,
+   "final_dist_cm": 10.0,
+   "mean_return": 156.97
+  },
+  {
+   "steps": 125000,
+   "success_rate": 0.05,
+   "final_dist_cm": 6.7,
+   "mean_return": 215.27
+  },
+  {
+   "steps": 150000,
+   "success_rate": 0.1,
+   "final_dist_cm": 6.3,
+   "mean_return": 231.77
+  },
+  {
+   "steps": 175000,
+   "success_rate": 0.2,
+   "final_dist_cm": 5.7,
+   "mean_return": 297.32
+  },
+  {
+   "steps": 200000,
+   "success_rate": 0.25,
+   "final_dist_cm": 5.4,
+   "mean_return": 328.24
+  },
+  {
+   "steps": 225000,
+   "success_rate": 0.2,
+   "final_dist_cm": 4.5,
+   "mean_return": 311.71
+  },
+  {
+   "steps": 250000,
+   "success_rate": 0.05,
+   "final_dist_cm": 5.1,
+   "mean_return": 230.88
+  },
+  {
+   "steps": 275000,
+   "success_rate": 0.05,
+   "final_dist_cm": 6.3,
+   "mean_return": 227.98
+  },
+  {
+   "steps": 300000,
+   "success_rate": 0.25,
+   "final_dist_cm": 4.6,
+   "mean_return": 348.92
+  }
+ ],
+ "success_rate": 0.25,
+ "mean_final_dist_cm": 5.080766868344902,
+ "mean_start_dist_cm": 9.095540301775523,
+ "mean_block_moved_cm": 6.385392160661604,
+ "episodes_block_moved_over_1cm": 0.8,
+ "mean_closest_gripper_block_gap_cm": 3.690512408338663,
+ "mean_return": 309.60227759568454,
+ "components": {
+  "action": {
+   "mean": -0.06468021919141265,
+   "std": 0.05223524873773892,
+   "min": -0.22706234182771556,
+   "max": -6.165663535284693e-11,
+   "early": -0.10158391973911142,
+   "late": -0.04266896394804555,
+   "share_of_return": 0.020053499039696145
+  },
+  "progress": {
+   "mean": 0.010036933583576551,
+   "std": 0.08593337721241864,
+   "min": -0.565100114451146,
+   "max": 0.8561036355067183,
+   "early": 0.02611911871835004,
+   "late": 0.0031299497215389956,
+   "share_of_return": 0.0031118576977003966
+  },
+  "push": {
+   "mean": 1.615672083315902,
+   "std": 0.6414324586328827,
+   "min": 0.45464193526042157,
+   "max": 2.82477098266444,
+   "early": 1.357894694638399,
+   "late": 1.755395432331738,
+   "share_of_return": 0.5009240688463982
+  },
+  "reach": {
+   "mean": 0.6374507528856826,
+   "std": 0.3302581356369793,
+   "min": 0.012245333102125151,
+   "max": 1.4504469022767497,
+   "early": 0.7060097005994431,
+   "late": 0.5628106367239849,
+   "share_of_return": 0.19763566389620074
+  },
+  "success": {
+   "mean": 0.8975432253630967,
+   "std": 2.116998160904123,
+   "min": 0.0,
+   "max": 6.498458371339298,
+   "early": 0.27358579549677103,
+   "late": 1.3501650282458182,
+   "share_of_return": 0.27827491052000464
+  }
+ },
+ "n_episodes": 20,
+ "text": "Training: 300,000 SAC steps. This is a short judging run; the final policy trains for 1,000,000 steps, so low absolute success here is expected. Compare trends, not totals. Evaluation: 20 fixed episodes, deterministic policy.\nSuccess rate (independent check): 25%\nBlock-to-target distance: 9.1 cm at the start, 5.1 cm at the end (mean)\nBlock moved: 6.4 cm on average; it moved more than 1 cm in 80% of episodes\nClosest the gripper tip got to the block centre: 3.7 cm (mean). The block's half-width is 1.25 to 2.5 cm, so about 2 to 3 cm already means the tip is touching it\nMean episode return under your reward: 309.6\n\nLearning curve (validation, every evaluation):\nsteps, success_rate, final_dist_cm, mean_return\n25000, 0.00, 9.8, 152.7\n50000, 0.00, 8.8, 161.9\n75000, 0.00, 8.4, 166.3\n100000, 0.00, 10.0, 157.0\n125000, 0.05, 6.7, 215.3\n150000, 0.10, 6.3, 231.8\n175000, 0.20, 5.7, 297.3\n200000, 0.25, 5.4, 328.2\n225000, 0.20, 4.5, 311.7\n250000, 0.05, 5.1, 230.9\n275000, 0.05, 6.3, 228.0\n300000, 0.25, 4.6, 348.9\n\nReward components, per step over the evaluation episodes:\nname: mean, std, min, max | mean in first third of episode -> last third | share of |return|\naction: -0.065, 0.052, -0.227, -0.000 | -0.102 -> -0.043 | 2%\nprogress: 0.010, 0.086, -0.565, 0.856 | 0.026 -> 0.003 | 0%\npush: 1.616, 0.641, 0.455, 2.825 | 1.358 -> 1.755 | 50%\nreach: 0.637, 0.330, 0.012, 1.450 | 0.706 -> 0.563 | 20%\nsuccess: 0.898, 2.117, 0.000, 6.498 | 0.274 -> 1.350 | 28%"
+}
