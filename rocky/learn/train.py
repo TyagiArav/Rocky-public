@@ -116,6 +116,7 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--steps", type=int, help="override total_steps from the config")
     p.add_argument("--name", help="run name (default: <config>_seed<seed>)")
+    p.add_argument("--run-dir", type=Path, help="write here instead of runs/<name>")
     p.add_argument("--threads", type=int, default=1, help="torch CPU threads; 1 lets several seeds share the machine")
     p.add_argument("--skip-benchmark", action="store_true")
     args = p.parse_args(argv)
@@ -131,7 +132,7 @@ def main(argv=None):
         print(f"measured {sps:.0f} SAC steps/s with {args.threads} thread(s); "
               f"{cfg['total_steps']:,} steps should take about {cfg['total_steps'] / sps / 3600:.1f} h", flush=True)
 
-    run_dir = REPO / "runs" / (args.name or f"{args.config.stem}_seed{args.seed}")
+    run_dir = args.run_dir or REPO / "runs" / (args.name or f"{args.config.stem}_seed{args.seed}")
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.json").write_text(json.dumps(dict(cfg, seed=args.seed, measured_sps=sps), indent=1))
 

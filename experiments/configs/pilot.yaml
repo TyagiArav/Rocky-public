@@ -1,0 +1,11 @@
+# Small pilot of the reward conditions: one seed, short budget.
+name: pilot
+base_config: experiments/configs/push_manual.yaml
+seeds: [0]
+full_steps: 150000
+revision_steps: 75000
+revisions: 2
+feedback_episodes: 20
+success_threshold: 0.5
+parallel: 5
+conditions: [B_oneshot, C_iter_numbers, D_iter_video]

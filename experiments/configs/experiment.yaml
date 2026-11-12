@@ -1,0 +1,12 @@
+# EC518 reward comparison. One command runs all four conditions:
+#   uv run python -m rocky.learn.experiment --config experiments/configs/experiment.yaml
+name: push_rewards
+base_config: experiments/configs/push_manual.yaml   # env and SAC settings, held fixed across conditions
+seeds: [0, 1, 2, 3, 4]
+full_steps: 1000000        # budget of each final run
+revision_steps: 200000     # short run that judges one reward in conditions C and D
+revisions: 4
+feedback_episodes: 20      # fixed configs shown to Gemini; disjoint from experiments/heldout.json
+success_threshold: 0.5     # "steps to threshold" is the first validation point at or above this
+parallel: 5                # training processes at once
+conditions: [A_manual, B_oneshot, C_iter_numbers, D_iter_video]

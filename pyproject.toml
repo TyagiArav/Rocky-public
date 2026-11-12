@@ -32,3 +32,4 @@ packages = ["rocky"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: trains tiny policies in subprocesses"]
