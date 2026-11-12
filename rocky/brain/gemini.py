@@ -120,7 +120,9 @@ def google_transport(model: str, system: str | None, prompt: str, media: list[Me
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=_load_env_key())
+    # Preview models (Robotics-ER among them) are served only on v1beta; the SDK's default is v1.
+    client = genai.Client(api_key=_load_env_key(),
+                          http_options=types.HttpOptions(api_version=options.get("api_version") or "v1beta"))
     if options.get("api") == "interactions":
         return _interactions_call(client, model, system, prompt, media, options)
     parts = [types.Part.from_bytes(data=m.data, mime_type=m.mime_type) for m in media]
@@ -149,10 +151,11 @@ def google_transport(model: str, system: str | None, prompt: str, media: list[Me
 class GeminiClient:
     def __init__(self, jobs: dict, pricing: dict, daily_limit_usd: float, log_dir: Path, mode: str = "replay",
                  transport: Transport | None = None, clock: Callable[[], datetime] = datetime.now,
-                 apis: dict | None = None):
+                 apis: dict | None = None, api_version: str = "v1beta"):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.jobs, self.pricing = dict(jobs), dict(pricing)
+        self.api_version = api_version
         self.apis = dict(apis or {})  # model -> "interactions" for models not served by generateContent
         self.daily_limit_usd = float(daily_limit_usd)
         self.log_dir = Path(log_dir)
@@ -165,7 +168,7 @@ class GeminiClient:
         cfg = yaml.safe_load(Path(path).read_text())
         return cls(cfg["jobs"], cfg["pricing"], cfg["daily_limit_usd"], REPO / cfg["log_dir"],
                    mode or os.environ.get("ROCKY_GEMINI_MODE") or cfg.get("mode", "replay"),
-                   apis=cfg.get("apis"), **kw)
+                   apis=cfg.get("apis"), api_version=cfg.get("api_version", "v1beta"), **kw)
 
     # ---- cost -------------------------------------------------------------------
     def cost(self, model: str, input_tokens: int, output_tokens: int) -> float:
@@ -211,6 +214,7 @@ class GeminiClient:
         media = [Media(b, "image/png") for b in images] + [Media(v, "video/mp4") for v in videos]
         key = self.key(model, system, prompt, media, options, nonce)
 
+        transport_options = dict(options, api_version=self.api_version)  # not part of the replay key
         mode = "live" if live else self.mode
         logged = self.find_logged(key) if mode in ("replay", "auto") else None
         if logged is not None:
@@ -228,7 +232,7 @@ class GeminiClient:
                                  f"${self.daily_limit_usd:.2f}; raise daily_limit_usd in the config to continue")
 
         t0 = time.time()
-        out = self.transport(model, system, prompt, media, options)
+        out = self.transport(model, system, prompt, media, transport_options)
         cost = self.cost(model, out["input_tokens"], out["output_tokens"])
         now = self.clock()
         entry = self.log_dir / now.strftime("%Y-%m-%d") / f"{now.strftime('%H%M%S')}_{job}_{key}"
