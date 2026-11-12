@@ -2,6 +2,9 @@
 
     result = run_command("push the red block to the target", rocky, client)
 
+The exchange is multi-turn: after each batch of skill calls runs, the results go back to
+Gemini, which may call more skills or finish. Robotics-ER issues one call at a time this way.
+
 Gemini can only name skills from the registry with JSON arguments; each call goes
 through the tool layer, which checks arguments and sends motion through the safety shim.
 """
@@ -15,7 +18,8 @@ MAX_CALLS = 6
 
 SYSTEM = (
     "You control a small robot arm on a table by calling functions. Call the functions needed to carry out the "
-    "user's request, in order. Use only the object names listed. If the request cannot be done with these "
+    "user's request, in order. After each result, call the next function, or reply with a short sentence when "
+    "the whole request is done. Use only the object names listed. If the request cannot be done with these "
     "functions or objects, call nothing and say why in one sentence."
 )
 
@@ -51,18 +55,35 @@ def scene_text(rocky) -> str:
 
 
 def run_command(text: str, rocky, client, camera: str = "overhead", execute: bool = True) -> dict:
-    """One turn: send the command and a frame, run the returned skill calls in order, stop at the first failure."""
+    """Send the command and a frame, run the skill calls Gemini returns, report each result back, and repeat
+    until it stops calling. Ends at the first failed skill or after MAX_CALLS calls."""
     names = rocky.robot.object_names()
     prompt = (f"Objects on the table (metres, robot base frame; the robot is at the origin facing +x):\n{scene_text(rocky)}\n\n"
               f"The image is the overhead camera view.\n\nUser request: {text}")
-    reply = client.call("dispatch", prompt, images=[png_bytes(rocky.look(camera))], system=SYSTEM,
-                        tools=declarations(names), tag="command")
-    calls, results = reply.function_calls[:MAX_CALLS], []
-    for call in calls if execute else []:
-        result = rocky.run_skill(call["name"], call.get("args") or {})
-        results.append(dict(call=call, result=result))
-        if not result["success"]:
+    image = png_bytes(rocky.look(camera))
+    turns, calls, results, say, cost, model, failed = [], [], [], "", 0.0, "", False
+    replayed = True
+    while True:
+        reply = client.call("dispatch", prompt, images=[image], system=SYSTEM, tools=declarations(names),
+                            tag="command", turns=turns or None)
+        model, say = reply.model, reply.text.strip() or say
+        cost += 0.0 if reply.replayed else reply.cost_usd
+        replayed = replayed and reply.replayed
+        new = reply.function_calls
+        if not new:
             break
-    return dict(command=text, model=reply.model, calls=calls, results=results, say=reply.text.strip(),
-                success=bool(results) and all(r["result"]["success"] for r in results) and len(results) == len(calls),
-                cost_usd=reply.cost_usd, replayed=reply.replayed)
+        responses = []
+        for call in new:
+            calls.append(call)
+            if not execute or failed or len(results) >= MAX_CALLS:
+                continue
+            result = rocky.run_skill(call["name"], call.get("args") or {})
+            results.append(dict(call=call, result=result))
+            failed = not result["success"]
+            responses.append(dict(name=call["name"], response=dict(result, objects_now=scene_text(rocky))))
+        if not execute or failed or len(results) >= MAX_CALLS or reply.model_content is None:
+            break
+        turns = turns + [dict(model_content=reply.model_content, responses=responses)]
+    finished = not failed and len(results) == len(calls) and len(results) < MAX_CALLS
+    return dict(command=text, model=model, calls=calls, results=results, say=say,
+                success=bool(results) and finished, turns=len(turns) + 1, cost_usd=cost, replayed=replayed)

@@ -90,16 +90,65 @@ def test_measure_reports_error_against_ground_truth(tmp_path):
     assert 1.5 < out["error_height_corrected"]["mean_cm"] < 2.5
 
 
+def one_call_at_a_time(script):
+    """Fake model in the style of Robotics-ER: one function call per reply, then a closing sentence."""
+    state = {"i": 0}
+
+    def fn(prompt, media):
+        i = state["i"]
+        state["i"] += 1
+        if i < len(script):
+            return dict(function_calls=[script[i]], model_content={"role": "model", "parts": [{"function_call": script[i]}]})
+        return dict(text="Done.")
+
+    return fn
+
+
 def test_command_loop_runs_gemini_skill_calls_through_the_tool_layer(tmp_path):
     rocky = Rocky(SimBackend())
-    c, t = client(tmp_path, lambda p, m: dict(function_calls=[{"name": "push", "args": {"object": "block"}}], text="Pushing."))
+    c, t = client(tmp_path, one_call_at_a_time([{"name": "push", "args": {"object": "block"}}]))
     out = run_command("push the block to the target", rocky, c)
     assert out["success"] and out["calls"] == [{"name": "push", "args": {"object": "block"}}]
+    assert out["turns"] == 2 and out["say"] == "Done."
     assert np.linalg.norm(rocky.robot.locate("block")[:2] - rocky.robot.locate("target")[:2]) <= 0.02
     seen = t.seen[0]
     assert seen["media"] == 1 and "User request: push the block to the target" in seen["prompt"] and "- block:" in seen["prompt"]
     assert {d["name"] for d in seen["options"]["tools"]} == {"reach", "touch", "push"}
     assert seen["options"]["tools"][1]["parameters"]["properties"]["object"]["enum"] == ["block"]
+
+
+def test_command_loop_chains_calls_across_turns_and_reports_results_back(tmp_path):
+    rocky = Rocky(SimBackend())
+    script = [{"name": "push", "args": {"object": "block"}}, {"name": "touch", "args": {"object": "block"}},
+              {"name": "reach", "args": {"xyz": [0.2, -0.1, 0.12]}}]
+    c, t = client(tmp_path, one_call_at_a_time(script))
+    out = run_command("push the block, touch it, then move away", rocky, c)
+    assert out["success"] and [r["call"]["name"] for r in out["results"]] == ["push", "touch", "reach"]
+    assert out["turns"] == 4 and len(t.seen) == 4
+    assert t.seen[0]["options"].get("turns") is None
+    last = t.seen[3]["options"]["turns"]
+    assert [x["responses"][0]["name"] for x in last] == ["push", "touch", "reach"]
+    first_response = last[0]["responses"][0]["response"]
+    assert first_response["success"] and "block" in first_response["objects_now"]  # the model sees the outcome
+    np.testing.assert_allclose(rocky.robot.ee_pos(), [0.2, -0.1, 0.12], atol=0.01)
+
+
+def test_command_loop_stops_a_model_that_never_finishes(tmp_path):
+    rocky = Rocky(SimBackend())
+    forever = one_call_at_a_time([{"name": "touch", "args": {"object": "block"}}] * 50)
+    c, t = client(tmp_path, forever)
+    out = run_command("keep touching the block", rocky, c)
+    assert len(out["results"]) == 6 and not out["success"] and len(t.seen) == 6
+
+
+def test_a_failed_skill_ends_the_exchange(tmp_path):
+    rocky = Rocky(SimBackend())
+    script = [{"name": "touch", "args": {"object": "block"}}, {"name": "reach", "args": {"xyz": [0.2, 0, 9]}},
+              {"name": "push", "args": {"object": "block"}}]
+    c, t = client(tmp_path, one_call_at_a_time(script))
+    out = run_command("touch, fly, push", rocky, c)
+    assert not out["success"] and [r["result"]["success"] for r in out["results"]] == [True, False]
+    assert len(t.seen) == 2  # never asked for a third call
 
 
 @pytest.mark.parametrize("calls", [

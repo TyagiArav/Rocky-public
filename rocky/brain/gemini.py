@@ -62,6 +62,7 @@ class Reply:
     replayed: bool = False
     log_dir: str = ""
     function_calls: list = field(default_factory=list)
+    model_content: dict | None = None  # raw reply content, passed back in `turns` for multi-turn function calling
 
 
 # transport(model, system, prompt, media, options) -> dict(text, input_tokens, output_tokens, function_calls)
@@ -137,15 +138,21 @@ def google_transport(model: str, system: str | None, prompt: str, media: list[Me
         cfg["tools"] = [dict(function_declarations=options["tools"])]
     if options.get("thinking_level"):
         cfg["thinking_config"] = types.ThinkingConfig(thinking_level=options["thinking_level"])
-    resp = client.models.generate_content(
-        model=model, contents=[types.Content(role="user", parts=parts)],
-        config=types.GenerateContentConfig(**cfg),
-    )
+    contents = [types.Content(role="user", parts=parts)]
+    for turn in options.get("turns") or []:  # earlier model replies and the results of the calls they made
+        contents.append(types.Content.model_validate(turn["model_content"]))
+        contents.append(types.Content(role="user", parts=[
+            types.Part.from_function_response(name=r["name"], response=r["response"]) for r in turn["responses"]]))
+    resp = client.models.generate_content(model=model, contents=contents, config=types.GenerateContentConfig(**cfg))
     usage = resp.usage_metadata
     out_tokens = (getattr(usage, "candidates_token_count", 0) or 0) + (getattr(usage, "thoughts_token_count", 0) or 0)
     calls = [dict(name=fc.name, args=dict(fc.args or {})) for fc in (resp.function_calls or [])]
-    return dict(text=resp.text or "", input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
-                output_tokens=out_tokens, function_calls=calls)
+    cand = resp.candidates[0].content if resp.candidates else None
+    text = "".join(p.text for p in (cand.parts if cand and cand.parts else []) if p.text and not p.thought)
+    # The raw model content (including thought signatures) must be sent back unchanged on the next turn.
+    raw = cand.model_dump(mode="json", exclude_none=True) if cand else None
+    return dict(text=text, input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
+                output_tokens=out_tokens, function_calls=calls, model_content=raw)
 
 
 class GeminiClient:
@@ -203,6 +210,10 @@ class GeminiClient:
              system: str | None = None, tag: str = "", nonce: str = "", live: bool | None = None, **options) -> Reply:
         """Ask Gemini. `job` picks the model. `nonce` separates deliberately repeated identical prompts.
 
+        Options: temperature, thinking_level, max_output_tokens, response_mime_type, tools (function
+        declarations), and turns: [{model_content, responses: [{name, response}]}] to continue a
+        function-calling exchange after running the calls from an earlier reply.
+
         `live=True` forces a network call for this one call; otherwise the client's mode decides.
         """
         if job not in self.jobs:
@@ -220,7 +231,8 @@ class GeminiClient:
         if logged is not None:
             r = json.loads((logged / "reply.json").read_text())
             return Reply(r["text"], model, job, key, r["input_tokens"], r["output_tokens"], r["cost_usd"],
-                         replayed=True, log_dir=str(logged), function_calls=r.get("function_calls", []))
+                         replayed=True, log_dir=str(logged), function_calls=r.get("function_calls", []),
+                         model_content=r.get("model_content"))
         if mode == "replay":
             raise ReplayMiss(f"no logged reply for job {job!r} (key {key}, tag {tag!r}); "
                              "rerun with mode 'auto' or 'live' to make the call")
@@ -245,10 +257,11 @@ class GeminiClient:
         (entry / "prompt.txt").write_text(prompt)
         (entry / "request.json").write_text(json.dumps(dict(
             job=job, model=model, tag=tag, nonce=nonce, system=system, prompt=prompt, media=media_names,
-            options={k: v for k, v in options.items() if k != "tools"},
+            options={k: v for k, v in options.items() if k not in ("tools", "turns")}, turns=options.get("turns"),
             tools=json.loads(json.dumps(options.get("tools"), default=str)), time=now.isoformat()), indent=1))
         reply = Reply(out["text"], model, job, key, out["input_tokens"], out["output_tokens"], cost,
-                      log_dir=str(entry), function_calls=out.get("function_calls", []))
+                      log_dir=str(entry), function_calls=out.get("function_calls", []),
+                      model_content=out.get("model_content"))
         (entry / "reply.json").write_text(json.dumps(dict(asdict(reply), seconds=round(time.time() - t0, 2)), indent=1))
         with self.ledger.open("a") as f:
             f.write(json.dumps(dict(date=now.strftime("%Y-%m-%d"), time=now.isoformat(), job=job, model=model, tag=tag,
