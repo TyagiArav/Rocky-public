@@ -75,6 +75,13 @@ class SimBackend:
         return self._renderer.render()
 
     # ---- acting ------------------------------------------------------------------
+    def camera_calibration(self, camera: str = "overhead", width: int = 640, height: int = 480):
+        """(table calibration, camera position xyz) for a camera, as the ArUco procedure gives on the real rig."""
+        from rocky.perception.calibration import sim_calibration
+
+        return (sim_calibration(self.model, self.data, camera, width, height),
+                self.data.cam_xpos[self.model.camera(camera).id].copy())
+
     def command(self, target) -> np.ndarray:
         """Send one joint target through the shim and advance one control period."""
         cmd = self.shim.filter(target, self.joints())

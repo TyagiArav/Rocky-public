@@ -1,6 +1,6 @@
 """The tool layer: the small set of calls Gemini, Claude, and the CLI share.
 
-    look()  locate(name)  joints()  run_skill(name, args)  train_skill(spec)  stop()
+    look()  locate(name)  scene_spec(client)  joints()  run_skill(name, args)  train_skill(spec)  stop()
 
 `train_skill(spec)` runs a sim-lab training job and returns its metrics.
 """
@@ -30,6 +30,17 @@ class Rocky:
 
             Image.fromarray(frame).save(out)
         return frame
+
+    def scene_spec(self, client, width: int = 640, height: int = 480) -> dict:
+        """What the overhead camera sees, as a scene spec the sim lab can build (one Gemini call)."""
+        from rocky.perception.pointing import png_bytes
+        from rocky.perception.scene_spec import scene_from_image
+
+        frame = self.robot.look("overhead", width, height)
+        calibration, camera_xyz = self.robot.camera_calibration("overhead", width, height)
+        est = scene_from_image(client, png_bytes(frame), calibration, width, height, camera_xyz)
+        return dict(success=est.ok, spec=est.spec.to_dict() if est.ok else None, problems=est.problems,
+                    objects=[dict(name=d["name"], label=d["label"]) for d in est.detections])
 
     def locate(self, name: str) -> dict:
         """An object's position in table coordinates, metres."""

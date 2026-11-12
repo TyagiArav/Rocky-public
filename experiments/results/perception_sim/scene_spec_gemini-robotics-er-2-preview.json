@@ -1,0 +1,1407 @@
+{
+ "model": "gemini-robotics-er-2-preview",
+ "scenes": 10,
+ "image": [
+  640,
+  480
+ ],
+ "valid_specs": 10,
+ "specs_that_build": 10,
+ "scenes_with_exact_object_count": 10,
+ "true_objects": 21,
+ "found": 21,
+ "extra_objects": 0,
+ "shape_correct": 19,
+ "position_error_cm": {
+  "mean": 0.08452039434955148,
+  "median": 0.05669702578289476,
+  "max": 0.46975150911439545
+ },
+ "footprint_half_extent_error_cm": {
+  "mean": 0.09590368990217384,
+  "median": 0.06872436344148797,
+  "max": 0.3149761558372474
+ },
+ "height_error_cm": {
+  "mean": 0.5774742332681173,
+  "median": 0.42425317013041686,
+  "max": 1.8153772535011068
+ },
+ "height_error_cm_excluding_spheres": {
+  "mean": 0.8038034447731746,
+  "median": 0.6409682421346378,
+  "max": 1.8153772535011068
+ },
+ "objects": [
+  {
+   "object": "purple_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "purple_box",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0010060218331929634,
+   "footprint_error_m": 0.00024066176489900663,
+   "height_true_m": 0.04323741402459996,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.00676258597540004,
+   "scene": 0
+  },
+  {
+   "object": "orange_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "orange_ball",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.000461996855589898,
+   "footprint_error_m": 0.0004984063594667375,
+   "height_true_m": 0.04643510691468924,
+   "height_estimated_m": 0.04743191963362271,
+   "height_error_m": 0.000996812718933475,
+   "scene": 0
+  },
+  {
+   "object": "black_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "black_box",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0006730343083500446,
+   "footprint_error_m": 0.001319158279254726,
+   "height_true_m": 0.041765610367340764,
+   "height_estimated_m": 0.03,
+   "height_error_m": 0.011765610367340765,
+   "scene": 0
+  },
+  {
+   "object": "black_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "black_ball",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.00021079654651456932,
+   "footprint_error_m": 0.000694746009299068,
+   "height_true_m": 0.03813385806189315,
+   "height_estimated_m": 0.039523350080491286,
+   "height_error_m": 0.001389492018598136,
+   "scene": 1
+  },
+  {
+   "object": "blue_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "blue_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.000240862055251589,
+   "footprint_error_m": 0.0007757817271274066,
+   "height_true_m": 0.04725685880011981,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.0027431411998801933,
+   "scene": 1
+  },
+  {
+   "object": "purple_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "purple_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.000315549014065097,
+   "footprint_error_m": 0.0005319033129068465,
+   "height_true_m": 0.046912105770267595,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.0030878942297324075,
+   "scene": 1
+  },
+  {
+   "object": "purple_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "purple_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0006390768287630834,
+   "footprint_error_m": 0.0004903519783625559,
+   "height_true_m": 0.04179987194890899,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.008200128051091014,
+   "scene": 2
+  },
+  {
+   "object": "white_cylinder",
+   "shape": "cylinder",
+   "found": true,
+   "estimated_name": "white_ball",
+   "estimated_shape": "sphere",
+   "shape_correct": false,
+   "position_error_m": 0.001381157317061463,
+   "footprint_error_m": 0.0018438088102742528,
+   "height_true_m": 0.049995832547505885,
+   "height_estimated_m": 0.04441532140904124,
+   "height_error_m": 0.005580511138464646,
+   "scene": 2
+  },
+  {
+   "object": "blue_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "blue_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0007459380524347307,
+   "footprint_error_m": 0.0006170777386952219,
+   "height_true_m": 0.04394322113270729,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.006056778867292716,
+   "scene": 2
+  },
+  {
+   "object": "white_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "white_ball",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.0005669702578289476,
+   "footprint_error_m": 0.00024081759117970322,
+   "height_true_m": 0.025367657624134232,
+   "height_estimated_m": 0.02584929280649364,
+   "height_error_m": 0.00048163518235940644,
+   "scene": 3
+  },
+  {
+   "object": "white_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "white_sphere",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.00017435502494229097,
+   "footprint_error_m": 0.0005447539670731458,
+   "height_true_m": 0.048088253994586744,
+   "height_estimated_m": 0.049177761928733035,
+   "height_error_m": 0.0010895079341462915,
+   "scene": 4
+  },
+  {
+   "object": "red_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "red_sphere",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.00017479574838644968,
+   "footprint_error_m": 0.0009537831613397399,
+   "height_true_m": 0.04035933117372492,
+   "height_estimated_m": 0.0422668974964044,
+   "height_error_m": 0.0019075663226794798,
+   "scene": 4
+  },
+  {
+   "object": "orange_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "orange_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0006123809391407595,
+   "footprint_error_m": 0.0006872436344148797,
+   "height_true_m": 0.03575746829869583,
+   "height_estimated_m": 0.04,
+   "height_error_m": 0.004242531701304168,
+   "scene": 4
+  },
+  {
+   "object": "blue_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "blue_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0002906816812198703,
+   "footprint_error_m": 0.0003629213705260981,
+   "height_true_m": 0.045242769397819446,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.004757230602180557,
+   "scene": 5
+  },
+  {
+   "object": "white_cylinder",
+   "shape": "cylinder",
+   "found": true,
+   "estimated_name": "white_cylinder",
+   "estimated_shape": "cylinder",
+   "shape_correct": true,
+   "position_error_m": 0.0046975150911439546,
+   "footprint_error_m": 0.003149761558372474,
+   "height_true_m": 0.046260413469925064,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.0037395865300749384,
+   "scene": 6
+  },
+  {
+   "object": "blue_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "blue_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0019000200754096474,
+   "footprint_error_m": 0.002006712282754862,
+   "height_true_m": 0.031846227464988934,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.01815377253501107,
+   "scene": 7
+  },
+  {
+   "object": "white_block",
+   "shape": "box",
+   "found": true,
+   "estimated_name": "white_block",
+   "estimated_shape": "box",
+   "shape_correct": true,
+   "position_error_m": 0.0005577447035137744,
+   "footprint_error_m": 0.0017342973723370294,
+   "height_true_m": 0.03574435152946442,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.014255648470535585,
+   "scene": 7
+  },
+  {
+   "object": "purple_cylinder",
+   "shape": "cylinder",
+   "found": true,
+   "estimated_name": "purple_cylinder",
+   "estimated_shape": "cylinder",
+   "shape_correct": true,
+   "position_error_m": 0.0011817527941699187,
+   "footprint_error_m": 0.00044787601400695515,
+   "height_true_m": 0.0373084951570625,
+   "height_estimated_m": 0.05,
+   "height_error_m": 0.012691504842937504,
+   "scene": 8
+  },
+  {
+   "object": "blue_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "blue_sphere",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.00025414837443226416,
+   "footprint_error_m": 0.00031150104889935207,
+   "height_true_m": 0.04651753523869195,
+   "height_estimated_m": 0.04714053733649065,
+   "height_error_m": 0.0006230020977987041,
+   "scene": 9
+  },
+  {
+   "object": "white_ball",
+   "shape": "sphere",
+   "found": true,
+   "estimated_name": "white_sphere",
+   "estimated_shape": "sphere",
+   "shape_correct": true,
+   "position_error_m": 0.00044115056185438427,
+   "footprint_error_m": 0.0009527897189081959,
+   "height_true_m": 0.04775639415540137,
+   "height_estimated_m": 0.049661973593217765,
+   "height_error_m": 0.0019055794378163918,
+   "scene": 9
+  },
+  {
+   "object": "purple_cylinder",
+   "shape": "cylinder",
+   "found": true,
+   "estimated_name": "purple_sphere",
+   "estimated_shape": "sphere",
+   "shape_correct": false,
+   "position_error_m": 0.0012233347501401112,
+   "footprint_error_m": 0.0017354211793582479,
+   "height_true_m": 0.05359480113283802,
+   "height_estimated_m": 0.042755732370110856,
+   "height_error_m": 0.010839068762727166,
+   "scene": 9
+  }
+ ],
+ "per_scene": [
+  {
+   "scene": 0,
+   "true_objects": 3,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 3,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "purple_box",
+      "shape": "box",
+      "size": [
+       0.024272914755062408,
+       0.019965093706382622,
+       0.025
+      ],
+      "pos": [
+       0.3463460746079894,
+       0.1255895521115119
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.5686274509803921,
+       0.17254901960784313,
+       0.807843137254902,
+       1.0
+      ]
+     },
+     {
+      "name": "black_box",
+      "shape": "box",
+      "size": [
+       0.014050124035695166,
+       0.015495729368377124,
+       0.015
+      ],
+      "pos": [
+       0.29718720902555096,
+       0.060852114448223346
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.13725490196078433,
+       0.13725490196078433,
+       0.14901960784313725,
+       1.0
+      ]
+     },
+     {
+      "name": "orange_ball",
+      "shape": "sphere",
+      "size": [
+       0.023715959816811356
+      ],
+      "pos": [
+       0.26805020197474483,
+       -0.07972172538843791
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9450980392156862,
+       0.4627450980392157,
+       0.06666666666666667,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "purple_block",
+      "shape": "box",
+      "size": [
+       0.023909444715971524,
+       0.02008294719708975,
+       0.02161870701229998
+      ],
+      "pos": [
+       0.34701448475755364,
+       0.12634142164861287
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.55,
+       0.2,
+       0.7,
+       1
+      ]
+     },
+     {
+      "name": "orange_ball",
+      "shape": "sphere",
+      "size": [
+       0.02321755345734462
+      ],
+      "pos": [
+       0.26829224404981833,
+       -0.08011524378504609
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.5,
+       0.1,
+       1
+      ]
+     },
+     {
+      "name": "black_block",
+      "shape": "box",
+      "size": [
+       0.012853995889318287,
+       0.01405354095624455,
+       0.020882805183670382
+      ],
+      "pos": [
+       0.29710839689613894,
+       0.06018371050712652
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.08,
+       0.08,
+       0.08,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 1,
+   "true_objects": 3,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 3,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "purple_block",
+      "shape": "box",
+      "size": [
+       0.023195959492893783,
+       0.015698694013940355,
+       0.025
+      ],
+      "pos": [
+       0.25000000000001,
+       0.1188378710448312
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.6078431372549019,
+       0.18823529411764706,
+       0.8431372549019608,
+       1.0
+      ]
+     },
+     {
+      "name": "black_ball",
+      "shape": "sphere",
+      "size": [
+       0.019761675040245643
+      ],
+      "pos": [
+       0.23144822343161434,
+       0.028432614088508626
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.09803921568627451,
+       0.09803921568627451,
+       0.09803921568627451,
+       1.0
+      ]
+     },
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.01800448284448361,
+       0.017666208435212383,
+       0.025
+      ],
+      "pos": [
+       0.2845730253394093,
+       -0.16616177054596276
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.09803921568627451,
+       0.3333333333333333,
+       0.9803921568627451,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "black_ball",
+      "shape": "sphere",
+      "size": [
+       0.019066929030946575
+      ],
+      "pos": [
+       0.23155903934181404,
+       0.028611932291904375
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.08,
+       0.08,
+       0.08,
+       1
+      ]
+     },
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.016723890318839165,
+       0.017395237506602015,
+       0.023628429400059905
+      ],
+      "pos": [
+       0.2846374289372085,
+       -0.16639386256704608
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.15,
+       0.3,
+       0.85,
+       1
+      ]
+     },
+     {
+      "name": "purple_block",
+      "shape": "box",
+      "size": [
+       0.022338728843608543,
+       0.015492118037411903,
+       0.023456052885133798
+      ],
+      "pos": [
+       0.2500678733298574,
+       0.1185297081149177
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.55,
+       0.2,
+       0.7,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 2,
+   "true_objects": 3,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 3,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.025405098492216033,
+       0.018059711319467223,
+       0.025
+      ],
+      "pos": [
+       0.30191476648410553,
+       0.17214715652224666
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.16470588235294117,
+       0.37254901960784315,
+       0.9568627450980393,
+       1.0
+      ]
+     },
+     {
+      "name": "white_ball",
+      "shape": "sphere",
+      "size": [
+       0.02220766070452062
+      ],
+      "pos": [
+       0.24477466806953316,
+       0.04943967903449006
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9803921568627451,
+       0.9803921568627451,
+       0.9803921568627451,
+       1.0
+      ]
+     },
+     {
+      "name": "purple_block",
+      "shape": "box",
+      "size": [
+       0.020213621843806012,
+       0.016754938597991265,
+       0.025
+      ],
+      "pos": [
+       0.34808577156995035,
+       -0.05341283886801074
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.596078431372549,
+       0.1843137254901961,
+       0.788235294117647,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "purple_block",
+      "shape": "box",
+      "size": [
+       0.019754154824835633,
+       0.016233701660236532,
+       0.020899935974454494
+      ],
+      "pos": [
+       0.34842262210129954,
+       -0.05395593270206858
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.55,
+       0.2,
+       0.7,
+       1
+      ]
+     },
+     {
+      "name": "white_cylinder",
+      "shape": "cylinder",
+      "size": [
+       0.020363851894246367,
+       0.024997916273752942
+      ],
+      "pos": [
+       0.2450457249698151,
+       0.04808538080615113
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.95,
+       0.95,
+       1
+      ]
+     },
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.024361795936722067,
+       0.0182505642413637,
+       0.021971610566353644
+      ],
+      "pos": [
+       0.30222857559794997,
+       0.17282387464535132
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.15,
+       0.3,
+       0.85,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 3,
+   "true_objects": 1,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 1,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "white_ball",
+      "shape": "sphere",
+      "size": [
+       0.01292464640324682
+      ],
+      "pos": [
+       0.35502547313505595,
+       0.1557063700548549
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9411764705882353,
+       0.9411764705882353,
+       0.9411764705882353,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "white_ball",
+      "shape": "sphere",
+      "size": [
+       0.012683828812067116
+      ],
+      "pos": [
+       0.35452576276459097,
+       0.15597422228820826
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.95,
+       0.95,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 4,
+   "true_objects": 3,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 3,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "red_sphere",
+      "shape": "sphere",
+      "size": [
+       0.0211334487482022
+      ],
+      "pos": [
+       0.26247879830847387,
+       0.17148284127111346
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.8431372549019608,
+       0.13725490196078433,
+       0.1450980392156863,
+       1.0
+      ]
+     },
+     {
+      "name": "white_sphere",
+      "shape": "sphere",
+      "size": [
+       0.024588880964366518
+      ],
+      "pos": [
+       0.16827076632618987,
+       0.0928468132544387
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9215686274509803,
+       0.9215686274509803,
+       0.9333333333333333,
+       1.0
+      ]
+     },
+     {
+      "name": "orange_block",
+      "shape": "box",
+      "size": [
+       0.013895484305742806,
+       0.017616502807727287,
+       0.02
+      ],
+      "pos": [
+       0.27217975555320884,
+       -0.09590286609624377
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       1.0,
+       0.5098039215686274,
+       0.0784313725490196,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "white_ball",
+      "shape": "sphere",
+      "size": [
+       0.024044126997293372
+      ],
+      "pos": [
+       0.16810214223768694,
+       0.09280247826262432
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.95,
+       0.95,
+       1
+      ]
+     },
+     {
+      "name": "red_ball",
+      "shape": "sphere",
+      "size": [
+       0.02017966558686246
+      ],
+      "pos": [
+       0.2625517446524156,
+       0.17164168831880247
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.85,
+       0.15,
+       0.15,
+       1
+      ]
+     },
+     {
+      "name": "orange_block",
+      "shape": "box",
+      "size": [
+       0.013333625109588769,
+       0.016803874735051565,
+       0.017878734149347916
+      ],
+      "pos": [
+       0.2724463684456914,
+       -0.0964541627316271
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.5,
+       0.1,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 5,
+   "true_objects": 1,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 1,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.020489764218723172,
+       0.019488748109654033,
+       0.025
+      ],
+      "pos": [
+       0.21791225603483738,
+       -0.03502175669865146
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.19607843137254902,
+       0.43137254901960786,
+       1.0,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.01982653831015916,
+       0.01942613127716585,
+       0.022621384698909723
+      ],
+      "pos": [
+       0.2176842428862421,
+       -0.03484146292764292
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.15,
+       0.3,
+       0.85,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 6,
+   "true_objects": 1,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 1,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "white_cylinder",
+      "shape": "cylinder",
+      "size": [
+       0.016257882323143617,
+       0.025
+      ],
+      "pos": [
+       0.3433637369588931,
+       -0.18726595154886588
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9607843137254902,
+       0.9607843137254902,
+       0.9607843137254902,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "white_cylinder",
+      "shape": "cylinder",
+      "size": [
+       0.01940764388151609,
+       0.023130206734962532
+      ],
+      "pos": [
+       0.34199179233245935,
+       -0.18277324457271835
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.95,
+       0.95,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 7,
+   "true_objects": 2,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 2,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "white_block",
+      "shape": "box",
+      "size": [
+       0.011956964833836181,
+       0.01507737367038011,
+       0.025
+      ],
+      "pos": [
+       0.35556922993016277,
+       0.11076070657855566
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9607843137254902,
+       0.9607843137254902,
+       0.9607843137254902,
+       1.0
+      ]
+     },
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.011818893646378642,
+       0.018308239456890113,
+       0.025
+      ],
+      "pos": [
+       0.3479753146199812,
+       -0.14754287091728918
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.058823529411764705,
+       0.2549019607843137,
+       0.9215686274509803,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "blue_block",
+      "shape": "box",
+      "size": [
+       0.013482875464570498,
+       0.02065768220420798,
+       0.015923113732494467
+      ],
+      "pos": [
+       0.34876028538841813,
+       -0.1492731590955009
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.15,
+       0.3,
+       0.85,
+       1
+      ]
+     },
+     {
+      "name": "white_block",
+      "shape": "box",
+      "size": [
+       0.013243301895004231,
+       0.01725963135388612,
+       0.01787217576473221
+      ],
+      "pos": [
+       0.3552924643872089,
+       0.11027647524073135
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.95,
+       0.95,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 8,
+   "true_objects": 1,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 1,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "purple_cylinder",
+      "shape": "cylinder",
+      "size": [
+       0.01843595530528861,
+       0.025
+      ],
+      "pos": [
+       0.3349413945239842,
+       0.12445046481498596
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.5803921568627451,
+       0.21176470588235294,
+       0.796078431372549,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "purple_cylinder",
+      "shape": "cylinder",
+      "size": [
+       0.018883831319295566,
+       0.01865424757853125
+      ],
+      "pos": [
+       0.33601962426081394,
+       0.1249341592445016
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.55,
+       0.2,
+       0.7,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  },
+  {
+   "scene": 9,
+   "true_objects": 3,
+   "valid_spec": true,
+   "builds": true,
+   "estimated_objects": 3,
+   "extra_objects": 0,
+   "problems": [],
+   "spec": {
+    "objects": [
+     {
+      "name": "purple_sphere",
+      "shape": "sphere",
+      "size": [
+       0.021377866185055428
+      ],
+      "pos": [
+       0.2761564480381937,
+       0.04195091858431343
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.6078431372549019,
+       0.23921568627450981,
+       0.8313725490196079,
+       1.0
+      ]
+     },
+     {
+      "name": "blue_sphere",
+      "shape": "sphere",
+      "size": [
+       0.023570268668245326
+      ],
+      "pos": [
+       0.19343135519621865,
+       -0.04152379246236162
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.1568627450980392,
+       0.37254901960784315,
+       0.9215686274509803,
+       1.0
+      ]
+     },
+     {
+      "name": "white_sphere",
+      "shape": "sphere",
+      "size": [
+       0.024830986796608882
+      ],
+      "pos": [
+       0.2648184921205593,
+       -0.1640046627937285
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.9215686274509803,
+       0.9215686274509803,
+       0.9215686274509803,
+       1.0
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   },
+   "truth": {
+    "objects": [
+     {
+      "name": "blue_ball",
+      "shape": "sphere",
+      "size": [
+       0.023258767619345973
+      ],
+      "pos": [
+       0.19341058575645442,
+       -0.04177709075804961
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.15,
+       0.3,
+       0.85,
+       1
+      ]
+     },
+     {
+      "name": "white_ball",
+      "shape": "sphere",
+      "size": [
+       0.023878197077700686
+      ],
+      "pos": [
+       0.26468694547898397,
+       -0.16442574390149123
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.95,
+       0.95,
+       0.95,
+       1
+      ]
+     },
+     {
+      "name": "purple_cylinder",
+      "shape": "cylinder",
+      "size": [
+       0.01964244500569718,
+       0.02679740056641901
+      ],
+      "pos": [
+       0.27553757850357186,
+       0.04089567055185031
+      ],
+      "mass": 0.05,
+      "friction": 0.6,
+      "rgba": [
+       0.55,
+       0.2,
+       0.7,
+       1
+      ]
+     }
+    ],
+    "target": null,
+    "target_radius": 0.02,
+    "interaction": "touch"
+   }
+  }
+ ]
+}

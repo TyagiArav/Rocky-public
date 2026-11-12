@@ -69,6 +69,9 @@ def main(argv=None) -> int:
     s.add_argument("text")
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--dry-run", action="store_true", help="show the skill calls without running them")
+    s = sub.add_parser("scene-spec", help="Gemini turns the overhead frame into a scene spec for the sim lab")
+    s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
+    s.add_argument("--out", type=Path, help="write the spec JSON here (usable with `rocky reset --scene`)")
     s = sub.add_parser("train-skill", help="train a policy in sim and score it on the held-out set")
     s.add_argument("--spec", required=True, help='JSON: {"reward_file": ..., "steps": ..., "seed": ...}')
     a = p.parse_args(argv)
@@ -114,6 +117,12 @@ def main(argv=None) -> int:
             from rocky.brain.gemini import GeminiClient
 
             out = run_command(a.text, rocky, GeminiClient.from_config(mode=a.gemini_mode), execute=not a.dry_run)
+        elif a.cmd == "scene-spec":
+            from rocky.brain.gemini import GeminiClient
+
+            out = rocky.scene_spec(GeminiClient.from_config(mode=a.gemini_mode))
+            if a.out and out["spec"]:
+                a.out.write_text(json.dumps(out["spec"], indent=1))
         elif a.cmd == "train-skill":
             out = rocky.train_skill(json.loads(a.spec))
         _save(robot, a.state)
