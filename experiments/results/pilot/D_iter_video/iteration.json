@@ -1,0 +1,24 @@
+{
+ "chosen_reward": "experiments/results/pilot/D_iter_video/rewards/reward_0.py",
+ "chosen_index": 0,
+ "judged": [
+  {
+   "reward": "experiments/results/pilot/D_iter_video/rewards/reward_0.py",
+   "success_rate": 0.05,
+   "mean_final_dist_cm": 6.902934135730352
+  },
+  {
+   "reward": "experiments/results/pilot/D_iter_video/rewards/reward_1.py",
+   "success_rate": 0.0,
+   "mean_final_dist_cm": 8.339086058343845
+  },
+  {
+   "reward": "experiments/results/pilot/D_iter_video/rewards/reward_2.py",
+   "success_rate": 0.05,
+   "mean_final_dist_cm": 7.903487716472607
+  }
+ ],
+ "revision_steps_spent": 225000,
+ "validation_failures": 0,
+ "gemini_cost_usd": 0.12429074999999999
+}

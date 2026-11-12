@@ -158,7 +158,7 @@ class Experiment:
             episodes = rollouts(self._policy(job["run_dir"]), load_reward(REPO / reward_file), self.feedback_configs(),
                                 env_kwargs(self.base), record=video)
             fb = feedback(job["run_dir"], episodes)
-            fb["text"] = format_feedback(fb, self.cfg["revision_steps"])
+            fb["text"] = format_feedback(fb, self.cfg["revision_steps"], self.cfg["full_steps"])
             if video:
                 clip, n = failure_clips(episodes)
                 fb["n_clips"] = n

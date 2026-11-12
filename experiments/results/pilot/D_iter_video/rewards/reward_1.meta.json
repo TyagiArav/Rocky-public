@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "c4cd85937b330bf1",
+   "log_dir": "data/gemini_logs/2026-11-11/204451_reward_c4cd85937b330bf1",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.06950775,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.06950775,
+ "reasoning": "Reward 1 failed because its stand-off margin placed the pre-push target ~4 cm away from the block center, penalizing physical contact and causing the arm to hover 4.5 cm away while passively collecting 60% of its return from weak distance shaping. The updated reward targets the actual rear contact surface of the block so that reaching and pushing remain aligned throughout motion. Furthermore, the passive reward at initial distances has been sharply reduced while increasing the scale of the step-to-step progress term to strongly reinforce moving the block toward the target.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.2018983480375815,
+   "max": 9.912925716895973,
+   "mean": 4.670150877047225,
+   "std": 4.123802656451701,
+   "seconds_per_call": 1.4321526590113839e-05,
+   "components": {
+    "reach": {
+     "mean": 0.2732445235067249,
+     "min": 0.0037193191922248064,
+     "max": 1.4257280897927396
+    },
+    "progress": {
+     "mean": 0.4990542038130116,
+     "min": -0.2718739450294321,
+     "max": 1.0
+    },
+    "dist": {
+     "mean": 1.6325785159855435,
+     "min": 0.18861668042619267,
+     "max": 3.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

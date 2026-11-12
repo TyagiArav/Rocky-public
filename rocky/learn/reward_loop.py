@@ -25,6 +25,11 @@ from rocky.sim.rewards import STATE_SPEC
 
 MAX_WRITE_ATTEMPTS = 3
 
+
+def _short(path: str) -> str:
+    """Log path from data/ onward, so results files do not carry machine-specific paths."""
+    return path[path.index("data/gemini_logs"):] if "data/gemini_logs" in path else path
+
 SYSTEM = (
     "You are a reinforcement learning engineer writing reward functions in Python. "
     "Reply with one fenced python code block and, after it, at most three sentences on your reasoning."
@@ -93,7 +98,7 @@ def write_reward(client, prompt: str, tag: str, nonce: str = "", video=None, sta
         source = extract_code(reply.text)
         result = validate_reward(source, states)
         out.cost_usd += 0.0 if reply.replayed else reply.cost_usd
-        out.attempts.append(dict(key=reply.key, log_dir=reply.log_dir, ok=result.ok, errors=result.errors,
+        out.attempts.append(dict(key=reply.key, log_dir=_short(reply.log_dir), ok=result.ok, errors=result.errors,
                                  cost_usd=reply.cost_usd, replayed=reply.replayed))
         if result.ok:
             out.source, out.sandbox = source, result
@@ -171,12 +176,15 @@ def feedback(run_dir: Path, episodes: list[dict]) -> dict:
     )
 
 
-def format_feedback(fb: dict, train_steps: int) -> str:
-    lines = [f"Training: {train_steps:,} SAC steps. Evaluation: {fb['n_episodes']} fixed episodes, deterministic policy.",
+def format_feedback(fb: dict, train_steps: int, full_steps: int | None = None) -> str:
+    short = (f" This is a short judging run; the final policy trains for {full_steps:,} steps, so low absolute "
+             "success here is expected. Compare trends, not totals.") if full_steps and full_steps > train_steps else ""
+    lines = [f"Training: {train_steps:,} SAC steps.{short} Evaluation: {fb['n_episodes']} fixed episodes, deterministic policy.",
              f"Success rate (independent check): {fb['success_rate']:.0%}",
              f"Block-to-target distance: {fb['mean_start_dist_cm']:.1f} cm at the start, {fb['mean_final_dist_cm']:.1f} cm at the end (mean)",
              f"Block moved: {fb['mean_block_moved_cm']:.1f} cm on average; it moved more than 1 cm in {fb['episodes_block_moved_over_1cm']:.0%} of episodes",
-             f"Closest the gripper tip got to the block centre: {fb['mean_closest_gripper_block_gap_cm']:.1f} cm (mean)",
+             f"Closest the gripper tip got to the block centre: {fb['mean_closest_gripper_block_gap_cm']:.1f} cm (mean). "
+             "The block's half-width is 1.25 to 2.5 cm, so about 2 to 3 cm already means the tip is touching it",
              f"Mean episode return under your reward: {fb['mean_return']:.1f}", "",
              "Learning curve (validation, every evaluation):", "steps, success_rate, final_dist_cm, mean_return"]
     lines += [f"{c['steps']}, {c['success_rate']:.2f}, {c['final_dist_cm']}, {c['mean_return']:.1f}" for c in fb["curve"]]

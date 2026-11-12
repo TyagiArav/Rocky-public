@@ -1,0 +1,24 @@
+{
+ "condition": "B_oneshot",
+ "reward_file": "experiments/results/pilot/B_oneshot/rewards/reward_0.py",
+ "seeds": [
+  0
+ ],
+ "heldout_success_per_seed": [
+  0.08
+ ],
+ "heldout_success_mean": 0.08,
+ "heldout_success_std": 0.0,
+ "heldout_success_min": 0.08,
+ "heldout_success_max": 0.08,
+ "steps_to_threshold_per_seed": [
+  null
+ ],
+ "steps_to_threshold_median": null,
+ "seeds_reaching_threshold": 0,
+ "full_steps": 150000,
+ "human_fixes": 0,
+ "revision_steps_spent": 0,
+ "validation_failures": 0,
+ "gemini_cost_usd": 0.00867375
+}

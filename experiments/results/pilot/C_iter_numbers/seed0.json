@@ -1,0 +1,59 @@
+{
+ "condition": "C_iter_numbers",
+ "seed": 0,
+ "reward_file": "experiments/results/pilot/C_iter_numbers/rewards/reward_0.py",
+ "steps": 150000,
+ "heldout_success": 0.08,
+ "heldout_mean_final_dist_m": 0.0692812477732285,
+ "steps_to_threshold": null,
+ "curve": [
+  {
+   "steps": 25000.0,
+   "wall_s": 57.0,
+   "success_rate": 0.0,
+   "mean_final_dist_m": 0.1011,
+   "mean_return": 147.2,
+   "train_success_rate": 0.0
+  },
+  {
+   "steps": 50000.0,
+   "wall_s": 127.0,
+   "success_rate": 0.05,
+   "mean_final_dist_m": 0.092,
+   "mean_return": 174.16,
+   "train_success_rate": 0.03
+  },
+  {
+   "steps": 75000.0,
+   "wall_s": 197.0,
+   "success_rate": 0.0,
+   "mean_final_dist_m": 0.0805,
+   "mean_return": 162.11,
+   "train_success_rate": 0.03
+  },
+  {
+   "steps": 100000.0,
+   "wall_s": 266.0,
+   "success_rate": 0.0,
+   "mean_final_dist_m": 0.0775,
+   "mean_return": 180.01,
+   "train_success_rate": 0.09
+  },
+  {
+   "steps": 125000.0,
+   "wall_s": 338.0,
+   "success_rate": 0.05,
+   "mean_final_dist_m": 0.0615,
+   "mean_return": 225.17,
+   "train_success_rate": 0.1
+  },
+  {
+   "steps": 150000.0,
+   "wall_s": 408.0,
+   "success_rate": 0.2,
+   "mean_final_dist_m": 0.0561,
+   "mean_return": 286.82,
+   "train_success_rate": 0.08
+  }
+ ]
+}

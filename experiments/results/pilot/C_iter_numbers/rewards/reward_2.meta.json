@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "d8d1a08b0e3f4311",
+   "log_dir": "data/gemini_logs/2026-11-11/202621_reward_d8d1a08b0e3f4311",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.04777725,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.04777725,
+ "reasoning": "Reward 1 placed the standoff point 4 cm behind the block, penalizing the robot whenever it moved into contact to push, while Reward 2's sharp exponential left insufficient reach gradient from the initial height. Setting the contact target directly on the rear surface allows the gripper to maintain high reaching reward throughout the push as the block moves forward. A smooth tanh reaching term combined with hybrid linear-exponential goal shaping provides consistent gradients from initial arm descent all the way to target placement.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6194601701846246,
+   "max": 11.889886105569326,
+   "mean": 6.153319969047322,
+   "std": 4.5756716979884,
+   "seconds_per_call": 1.627986008922259e-05,
+   "components": {
+    "reach": {
+     "mean": 0.5828784252274073,
+     "min": 0.025988183136883114,
+     "max": 1.7439552620968017
+    },
+    "push": {
+     "mean": 2.5554831754736322,
+     "min": 0.40668201252763103,
+     "max": 4.0
+    },
+    "progress": {
+     "mean": 0.7496847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.5
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

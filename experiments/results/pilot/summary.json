@@ -1,0 +1,130 @@
+{
+ "config": {
+  "name": "pilot",
+  "base_config": "experiments/configs/push_manual.yaml",
+  "seeds": [
+   0
+  ],
+  "full_steps": 150000,
+  "revision_steps": 75000,
+  "revisions": 2,
+  "feedback_episodes": 20,
+  "success_threshold": 0.5,
+  "parallel": 5,
+  "conditions": [
+   "B_oneshot",
+   "C_iter_numbers",
+   "D_iter_video"
+  ]
+ },
+ "conditions": [
+  {
+   "condition": "B_oneshot",
+   "reward_file": "experiments/results/pilot/B_oneshot/rewards/reward_0.py",
+   "seeds": [
+    0
+   ],
+   "heldout_success_per_seed": [
+    0.08
+   ],
+   "heldout_success_mean": 0.08,
+   "heldout_success_std": 0.0,
+   "heldout_success_min": 0.08,
+   "heldout_success_max": 0.08,
+   "steps_to_threshold_per_seed": [
+    null
+   ],
+   "steps_to_threshold_median": null,
+   "seeds_reaching_threshold": 0,
+   "full_steps": 150000,
+   "human_fixes": 0,
+   "revision_steps_spent": 0,
+   "validation_failures": 0,
+   "gemini_cost_usd": 0.00867375
+  },
+  {
+   "condition": "C_iter_numbers",
+   "reward_file": "experiments/results/pilot/C_iter_numbers/rewards/reward_0.py",
+   "seeds": [
+    0
+   ],
+   "heldout_success_per_seed": [
+    0.08
+   ],
+   "heldout_success_mean": 0.08,
+   "heldout_success_std": 0.0,
+   "heldout_success_min": 0.08,
+   "heldout_success_max": 0.08,
+   "steps_to_threshold_per_seed": [
+    null
+   ],
+   "steps_to_threshold_median": null,
+   "seeds_reaching_threshold": 0,
+   "full_steps": 150000,
+   "human_fixes": 0,
+   "revision_steps_spent": 225000,
+   "validation_failures": 0,
+   "gemini_cost_usd": 0.08585925,
+   "judged": [
+    {
+     "reward": "experiments/results/pilot/C_iter_numbers/rewards/reward_0.py",
+     "success_rate": 0.05,
+     "mean_final_dist_cm": 6.902934135730352
+    },
+    {
+     "reward": "experiments/results/pilot/C_iter_numbers/rewards/reward_1.py",
+     "success_rate": 0.05,
+     "mean_final_dist_cm": 9.206719707821891
+    },
+    {
+     "reward": "experiments/results/pilot/C_iter_numbers/rewards/reward_2.py",
+     "success_rate": 0.0,
+     "mean_final_dist_cm": 8.10817656443547
+    }
+   ],
+   "chosen_index": 0
+  },
+  {
+   "condition": "D_iter_video",
+   "reward_file": "experiments/results/pilot/D_iter_video/rewards/reward_0.py",
+   "seeds": [
+    0
+   ],
+   "heldout_success_per_seed": [
+    0.08
+   ],
+   "heldout_success_mean": 0.08,
+   "heldout_success_std": 0.0,
+   "heldout_success_min": 0.08,
+   "heldout_success_max": 0.08,
+   "steps_to_threshold_per_seed": [
+    null
+   ],
+   "steps_to_threshold_median": null,
+   "seeds_reaching_threshold": 0,
+   "full_steps": 150000,
+   "human_fixes": 0,
+   "revision_steps_spent": 225000,
+   "validation_failures": 0,
+   "gemini_cost_usd": 0.13296449999999999,
+   "judged": [
+    {
+     "reward": "experiments/results/pilot/D_iter_video/rewards/reward_0.py",
+     "success_rate": 0.05,
+     "mean_final_dist_cm": 6.902934135730352
+    },
+    {
+     "reward": "experiments/results/pilot/D_iter_video/rewards/reward_1.py",
+     "success_rate": 0.0,
+     "mean_final_dist_cm": 8.339086058343845
+    },
+    {
+     "reward": "experiments/results/pilot/D_iter_video/rewards/reward_2.py",
+     "success_rate": 0.05,
+     "mean_final_dist_cm": 7.903487716472607
+    }
+   ],
+   "chosen_index": 0
+  }
+ ]
+}

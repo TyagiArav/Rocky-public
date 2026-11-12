@@ -1,0 +1,78 @@
+{
+ "curve": [
+  {
+   "steps": 25000,
+   "success_rate": 0.0,
+   "final_dist_cm": 8.6,
+   "mean_return": 210.32
+  },
+  {
+   "steps": 50000,
+   "success_rate": 0.05,
+   "final_dist_cm": 8.9,
+   "mean_return": 236.41
+  },
+  {
+   "steps": 75000,
+   "success_rate": 0.0,
+   "final_dist_cm": 10.1,
+   "mean_return": 236.83
+  }
+ ],
+ "success_rate": 0.0,
+ "mean_final_dist_cm": 8.10817656443547,
+ "mean_start_dist_cm": 9.095540301775523,
+ "mean_block_moved_cm": 3.4810272757855873,
+ "episodes_block_moved_over_1cm": 0.65,
+ "mean_closest_gripper_block_gap_cm": 4.059459974691922,
+ "mean_return": 243.78348324027783,
+ "components": {
+  "action": {
+   "mean": -0.024321026916459793,
+   "std": 0.016789039597880705,
+   "min": -0.08582673932552126,
+   "max": -5.808186642752844e-10,
+   "early": -0.0349554719714597,
+   "late": -0.01638857116821963,
+   "share_of_return": 0.009781320329616913
+  },
+  "progress": {
+   "mean": 0.005025705657793924,
+   "std": 0.08051858797045176,
+   "min": -0.5,
+   "max": 1.1823601421724939,
+   "early": 0.013170371930819711,
+   "late": 0.001409158732675393,
+   "share_of_return": 0.0020212155140530543
+  },
+  "push": {
+   "mean": 1.5178555951863801,
+   "std": 0.5945174739912638,
+   "min": 0.20080647275102348,
+   "max": 3.675386298339943,
+   "early": 1.4631995092210328,
+   "late": 1.5314179126759948,
+   "share_of_return": 0.61044428105836
+  },
+  "reach": {
+   "mean": 0.9042745584750638,
+   "std": 0.42388396485969193,
+   "min": 0.08664564082093418,
+   "max": 1.7494063858909352,
+   "early": 0.93867198027118,
+   "late": 0.872607063973347,
+   "share_of_return": 0.36367704179388294
+  },
+  "success": {
+   "mean": 0.035,
+   "std": 0.41686328694189423,
+   "min": 0.0,
+   "max": 5.0,
+   "early": 0.0661764705882353,
+   "late": 0.0,
+   "share_of_return": 0.014076141304087025
+  }
+ },
+ "n_episodes": 20,
+ "text": "Training: 75,000 SAC steps. Evaluation: 20 fixed episodes, deterministic policy.\nSuccess rate (independent check): 0%\nBlock-to-target distance: 9.1 cm at the start, 8.1 cm at the end (mean)\nBlock moved: 3.5 cm on average; it moved more than 1 cm in 65% of episodes\nClosest the gripper tip got to the block centre: 4.1 cm (mean)\nMean episode return under your reward: 243.8\n\nLearning curve (validation, every evaluation):\nsteps, success_rate, final_dist_cm, mean_return\n25000, 0.00, 8.6, 210.3\n50000, 0.05, 8.9, 236.4\n75000, 0.00, 10.1, 236.8\n\nReward components, per step over the evaluation episodes:\nname: mean, std, min, max | mean in first third of episode -> last third | share of |return|\naction: -0.024, 0.017, -0.086, -0.000 | -0.035 -> -0.016 | 1%\nprogress: 0.005, 0.081, -0.500, 1.182 | 0.013 -> 0.001 | 0%\npush: 1.518, 0.595, 0.201, 3.675 | 1.463 -> 1.531 | 61%\nreach: 0.904, 0.424, 0.087, 1.749 | 0.939 -> 0.873 | 36%\nsuccess: 0.035, 0.417, 0.000, 5.000 | 0.066 -> 0.000 | 1%"
+}

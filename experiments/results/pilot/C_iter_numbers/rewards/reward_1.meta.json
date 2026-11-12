@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "0e21c4bd7321bf03",
+   "log_dir": "data/gemini_logs/2026-11-11/201713_reward_0e21c4bd7321bf03",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.02940825,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.02940825,
+ "reasoning": "Reward 1 placed the pre-push target too far behind the block (up to 4 cm away), penalizing the gripper for actually making contact and causing the arm to hover 4.5 cm away. Moving the alignment target slightly inside the rear face encourages firm contact along the push vector, while replacing pure exponential distance with linear shaping ensures consistent gradient across the entire initial distance range. Amplified step-to-step progress further incentivizes driving the block forward rather than remaining stationary once positioned.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.3237682739442512,
+   "max": 11.70757466497926,
+   "mean": 6.034476995026887,
+   "std": 4.68221081326846,
+   "seconds_per_call": 2.1767359770213563e-05,
+   "components": {
+    "reach": {
+     "mean": 0.2934851897865924,
+     "min": 0.009809300148507215,
+     "max": 1.1980457249449032
+    },
+    "dist_linear": {
+     "mean": 2.030210305239121,
+     "min": 0.23334924204327423,
+     "max": 3.0
+    },
+    "dist_near": {
+     "mean": 0.9458231316548926,
+     "min": 0.03152958535327377,
+     "max": 2.0
+    },
+    "progress": {
+     "mean": 0.4996847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

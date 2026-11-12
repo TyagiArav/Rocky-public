@@ -3,7 +3,7 @@
  "attempts": [
   {
    "key": "af1f8dc4c6ec4f00",
-   "log_dir": "/Users/aravtyagi/Documents/Rocky/data/gemini_logs/2026-11-11/190429_reward_af1f8dc4c6ec4f00",
+   "log_dir": "data/gemini_logs/2026-11-11/190429_reward_af1f8dc4c6ec4f00",
    "ok": true,
    "errors": [],
    "cost_usd": 0.00867375,

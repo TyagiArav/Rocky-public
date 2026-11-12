@@ -4,7 +4,7 @@ name: push_rewards
 base_config: experiments/configs/push_manual.yaml   # env and SAC settings, held fixed across conditions
 seeds: [0, 1, 2, 3, 4]
 full_steps: 1000000        # budget of each final run
-revision_steps: 200000     # short run that judges one reward in conditions C and D
+revision_steps: 300000     # short run that judges one reward in conditions C and D (the pilot's 75k was too short to tell rewards apart)
 revisions: 4
 feedback_episodes: 20      # fixed configs shown to Gemini; disjoint from experiments/heldout.json
 success_threshold: 0.5     # "steps to threshold" is the first validation point at or above this

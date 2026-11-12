@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "d24299bfdee48cb3",
+   "log_dir": "data/gemini_logs/2026-11-11/205012_reward_d24299bfdee48cb3",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.054783,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.054783,
+ "reasoning": "The previous policy struggled because overly sharp exponentials vanished at starting distances, while the arm descended to table height immediately and collided prematurely into the block from suboptimal angles. To fix this, the reaching target now holds vertical clearance until the gripper is horizontally aligned behind the block, after which it smoothly descends to contact height. The exponential width parameters are broadened and backed by an immediate directional progress bonus to ensure strong, continuous learning signals across the entire workspace.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 1.1786153389475755,
+   "max": 10.981925683504878,
+   "mean": 5.899541703522172,
+   "std": 4.087215788680963,
+   "seconds_per_call": 1.5710973336050908e-05,
+   "components": {
+    "reach": {
+     "mean": 0.8351549218062719,
+     "min": 0.20827904000082606,
+     "max": 1.7452050065133706
+    },
+    "push": {
+     "mean": 2.0494284133696192,
+     "min": 0.7522300454505776,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.7496847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.5
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}
