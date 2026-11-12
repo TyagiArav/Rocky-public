@@ -15,6 +15,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "imageio>=2.38.1",
     "imageio-ffmpeg>=0.8.1",
+    "matplotlib>=3.11.2",
 ]
 
 [project.scripts]

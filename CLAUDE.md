@@ -21,6 +21,7 @@ Success is always measured by the fixed success check, never by the reward.
 - `uv run pytest` — tests
 - `uv run python -m rocky.learn.train --config experiments/configs/push_manual.yaml --seed 0` — train SAC
 - `uv run python -m rocky.learn.evaluate <policy.zip>` — score on `experiments/heldout.json`
+- `uv run python -m rocky.learn.plots --results experiments/results/push_rewards` — report figures
 - `uv run rocky --help` — tool layer CLI (`look`, `joints`, `run-skill`, `stop`)
 
 ## Layout
