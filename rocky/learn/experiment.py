@@ -10,8 +10,8 @@ Conditions
   C_iter_numbers   starts from B's reward; after each short run Gemini sees its code and the numbers and revises
   D_iter_video     as C, plus a video of failed rollouts
 
-C and D judge every reward (the starting one and each revision) on one short run, pick the one
-with the best feedback-set success, and retrain it on all seeds at full budget. Every finished
+C and D judge every reward (the starting one and each revision) on `judge_seeds` short runs, pick the
+one with the best mean feedback-set success, and retrain it on all seeds at full budget. Every finished
 piece is written to experiments/results/<name>/ and skipped on the next run, so it is resumable.
 """
 
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -68,6 +69,8 @@ class Experiment:
 
     def train(self, jobs: list[dict]) -> None:
         """Run training jobs, `parallel` at a time. Jobs whose policy already exists are skipped."""
+        for j in jobs:
+            self._reuse(j)
         todo = [j for j in jobs if not (j["run_dir"] / "policy.zip").exists()]
         running: list[tuple[dict, subprocess.Popen]] = []
         while todo or running:
@@ -90,6 +93,33 @@ class Experiment:
                     if proc.returncode != 0 or not (j["run_dir"] / "policy.zip").exists():
                         raise RuntimeError(f"training job {j['name']} failed; see {j['run_dir'] / 'train.log'}")
                     print(f"  finished {j['name']}", flush=True)
+
+    def _reuse(self, job: dict) -> None:
+        """Copy a finished run with the same reward source, settings, budget and seed instead of retraining.
+
+        Training is deterministic given those, so the copy is what the job would have produced. This is
+        what makes a condition that falls back to the one-shot reward cost nothing extra, and lets a new
+        experiment start from an earlier one's runs (listed under `reuse_runs_from` in the config).
+        """
+        if (job["run_dir"] / "policy.zip").exists():
+            return
+        source = (REPO / job["reward_file"]).read_text()
+        want = {k: v for k, v in self.base.items() if k not in ("reward_file", "total_steps")}
+        roots = [self.runs] + [REPO / "runs" / name for name in self.cfg.get("reuse_runs_from", [])]
+        for done in sorted(d for root in roots for d in root.glob("*/*") if (d / "policy.zip").exists()):
+            try:
+                have = json.loads((done / "config.json").read_text())
+                train_cfg = yaml.safe_load((done / "train_config.yaml").read_text())
+                same = (have["seed"] == job["seed"] and have["total_steps"] == job["steps"]
+                        and {k: v for k, v in train_cfg.items() if k not in ("reward_file", "total_steps")} == want
+                        and (REPO / have["reward_file"]).read_text() == source)
+            except (OSError, KeyError, ValueError, TypeError, AttributeError):
+                continue
+            if same:
+                shutil.copytree(done, job["run_dir"], dirs_exist_ok=True)
+                (job["run_dir"] / "reused_from.txt").write_text(_rel(done) + "\n")
+                print(f"  reused {_rel(done)} for {job['name']}", flush=True)
+                return
 
     def _policy(self, run_dir: Path):
         from stable_baselines3 import SAC
@@ -147,21 +177,50 @@ class Experiment:
         return self._feedback_configs
 
     def judge(self, condition: str, index: int, reward_file: str, video: bool):
-        """Short training run for one reward, then the feedback Gemini will see. Cached."""
-        job = self._job(f"{condition}/revision{index}", reward_file, self.cfg["revision_steps"], REVISION_SEED + index)
-        self.train([job])
+        """Short training runs for one reward (`judge_seeds` of them), then the feedback Gemini will see. Cached.
+
+        One short run cannot rank rewards: the same reward's success at this budget varies by tens of
+        points between seeds. The score is the mean over the judging seeds; the detailed numbers and
+        the video come from the run with the median success, so Gemini studies a typical policy.
+        """
+        n = self.cfg.get("judge_seeds", 1)
+        names = [f"{condition}/revision{index}" + (f"_s{k}" if n > 1 else "") for k in range(n)]
+        seeds = [REVISION_SEED + k for k in range(n)] if n > 1 else [REVISION_SEED + index]
+        jobs = [self._job(name, reward_file, self.cfg["revision_steps"], seed) for name, seed in zip(names, seeds)]
+        self.train(jobs)
         fb_path = self.out / condition / "rewards" / f"feedback_{index}.json"
         clip_path = fb_path.with_name(f"clips_{index}.mp4")
         if fb_path.exists():
             fb = json.loads(fb_path.read_text())
         else:
-            episodes = rollouts(self._policy(job["run_dir"]), load_reward(REPO / reward_file), self.feedback_configs(),
-                                env_kwargs(self.base), record=video)
-            fb = feedback(job["run_dir"], episodes)
-            fb["text"] = format_feedback(fb, self.cfg["revision_steps"], self.cfg["full_steps"])
+            reward = load_reward(REPO / reward_file)
+            per_run = []
+            for job in jobs:
+                episodes = rollouts(self._policy(job["run_dir"]), reward, self.feedback_configs(),
+                                    env_kwargs(self.base), record=video)
+                per_run.append((feedback(job["run_dir"], episodes), episodes))
+            order = sorted(range(n), key=lambda k: (per_run[k][0]["success_rate"], -per_run[k][0]["mean_final_dist_cm"]))
+            typical = order[len(order) // 2]
+            fb, episodes = per_run[typical]
+            fb = dict(fb, shown_seed=seeds[typical], runs=[
+                dict(seed=seed, success_rate=r["success_rate"], mean_final_dist_cm=r["mean_final_dist_cm"])
+                for seed, (r, _) in zip(seeds, per_run)])
+            text = format_feedback(fb, self.cfg["revision_steps"], self.cfg["full_steps"])
+            if n > 1:
+                rates = ", ".join(f"{r['success_rate']:.0%}" for r in fb["runs"])
+                dists = ", ".join(f"{r['mean_final_dist_cm']:.1f}" for r in fb["runs"])
+                text = (f"This reward trained {n} policies from scratch with different random seeds. "
+                        f"Success rates: {rates} (mean {np.mean([r['success_rate'] for r in fb['runs']]):.0%}). "
+                        f"Mean final block-to-target distances in cm: {dists}. The same reward gives different "
+                        "results from seed to seed; a difference between two rewards that is smaller than this "
+                        "spread is noise, not evidence. The details below are from the run with the median "
+                        f"success rate.\n\n{text}")
+                fb["success_rate"] = float(np.mean([r["success_rate"] for r in fb["runs"]]))
+                fb["mean_final_dist_cm"] = float(np.mean([r["mean_final_dist_cm"] for r in fb["runs"]]))
+            fb["text"] = text
             if video:
-                clip, n = failure_clips(episodes)
-                fb["n_clips"] = n
+                clip, n_clips = failure_clips(episodes)
+                fb["n_clips"] = n_clips
                 if clip:
                     clip_path.write_bytes(clip)
             _write_json(fb_path, fb)
@@ -175,10 +234,11 @@ class Experiment:
         if not (d / "reward_0.py").exists():
             (d / "reward_0.py").write_text((REPO / first).read_text())
             _write_json(d / "reward_0.meta.json", dict(copied_from=first, validation_failures=0, cost_usd=0.0))
-        files, history, scores = [_rel(d / "reward_0.py")], [], []
+        files, history, scores, runs = [_rel(d / "reward_0.py")], [], [], []
         for i in range(self.cfg["revisions"] + 1):
             fb, clip = self.judge(condition, i, files[i], video)
             scores.append((fb["success_rate"], -fb["mean_final_dist_cm"]))
+            runs.append(fb.get("runs"))
             history.append(dict(source=(REPO / files[i]).read_text(), feedback_text=fb["text"]))
             if i == self.cfg["revisions"]:
                 break
@@ -195,8 +255,9 @@ class Experiment:
         best = max(range(len(scores)), key=lambda i: (scores[i], -i))  # ties go to the earlier reward
         metas = [self._reward_meta(condition, i) for i in range(1, len(files))]
         info = dict(chosen_reward=files[best], chosen_index=best,
-                    judged=[dict(reward=f, success_rate=s[0], mean_final_dist_cm=-s[1]) for f, s in zip(files, scores)],
-                    revision_steps_spent=self.cfg["revision_steps"] * len(files),
+                    judged=[dict(reward=f, success_rate=s[0], mean_final_dist_cm=-s[1], runs=r)
+                            for f, s, r in zip(files, scores, runs)],
+                    revision_steps_spent=self.cfg["revision_steps"] * self.cfg.get("judge_seeds", 1) * len(files),
                     validation_failures=sum(m.get("validation_failures", 0) for m in metas),
                     gemini_cost_usd=sum(m.get("cost_usd", 0.0) for m in metas))
         _write_json(self.out / condition / "iteration.json", info)

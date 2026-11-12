@@ -79,6 +79,21 @@ def _load_env_key() -> str:
     return key
 
 
+NETWORK_RETRY_WAITS_S = (5, 30, 120, 300, 600)
+
+
+def _is_network_error(exc: BaseException) -> bool:
+    """True for connection failures and timeouts (no reply was received, so nothing was billed)."""
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, (ConnectionError, TimeoutError)) or type(exc).__name__ in (
+                "ConnectError", "ConnectTimeout", "ReadTimeout", "ReadError", "RemoteProtocolError", "NetworkError"):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
 def _find_function_calls(node, found=None) -> list:
     found = [] if found is None else found
     if isinstance(node, dict):
@@ -169,6 +184,7 @@ class GeminiClient:
         self.mode = mode
         self.transport = transport or google_transport
         self.clock = clock
+        self.sleep = time.sleep  # replaced in tests
 
     @classmethod
     def from_config(cls, path: Path = CONFIG_PATH, mode: str | None = None, **kw) -> "GeminiClient":
@@ -244,7 +260,15 @@ class GeminiClient:
                                  f"${self.daily_limit_usd:.2f}; raise daily_limit_usd in the config to continue")
 
         t0 = time.time()
-        out = self.transport(model, system, prompt, media, transport_options)
+        for wait in (*NETWORK_RETRY_WAITS_S, None):  # a dropped connection should not end an hours-long run
+            try:
+                out = self.transport(model, system, prompt, media, transport_options)
+                break
+            except Exception as exc:
+                if wait is None or not _is_network_error(exc):
+                    raise
+                print(f"Gemini call failed with a network error ({type(exc).__name__}); retrying in {wait}s", flush=True)
+                self.sleep(wait)
         cost = self.cost(model, out["input_tokens"], out["output_tokens"])
         now = self.clock()
         entry = self.log_dir / now.strftime("%Y-%m-%d") / f"{now.strftime('%H%M%S')}_{job}_{key}"

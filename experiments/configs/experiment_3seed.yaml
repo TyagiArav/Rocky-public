@@ -1,0 +1,17 @@
+# Rerun of the EC518 reward comparison with each reward judged on three short runs instead of one.
+# The first run (experiment.yaml, results in experiments/results/push_rewards) judged each reward on a
+# single 300k-step run; the same reward scored anywhere from 10% to 65% at that budget depending on the
+# seed, so the judging could not tell rewards apart. Conditions A and B are unchanged and reuse its runs.
+#   uv run python -m rocky.learn.experiment --config experiments/configs/experiment_3seed.yaml --gemini-mode auto
+name: push_rewards_3seed
+base_config: experiments/configs/push_manual.yaml
+seeds: [0, 1, 2, 3, 4]
+full_steps: 1000000
+revision_steps: 300000
+judge_seeds: 3             # short runs per judged reward (seeds 1000, 1001, 1002); the score is their mean
+revisions: 4
+feedback_episodes: 20
+success_threshold: 0.5
+parallel: 5
+reuse_runs_from: [push_rewards]   # identical finished runs (same reward source, settings, budget, seed) are copied, not retrained
+conditions: [A_manual, B_oneshot, C_iter_numbers, D_iter_video]

@@ -107,7 +107,7 @@ def test_runner_runs_all_conditions_and_resumes(tmp_path):
     base_path = tmp_path / "base.yaml"
     base_path.write_text(yaml.safe_dump(base))
     cfg = dict(name="t", base_config=str(base_path), seeds=[0, 1], full_steps=600, revision_steps=600, revisions=1,
-               feedback_episodes=3, success_threshold=0.5, parallel=6,
+               judge_seeds=2, feedback_episodes=3, success_threshold=0.5, parallel=6,
                conditions=["A_manual", "B_oneshot", "C_iter_numbers", "D_iter_video"])
     c, t = client(tmp_path)
     exp = Experiment(cfg, c, results_root=tmp_path / "results", runs_root=tmp_path / "runs")
@@ -117,7 +117,11 @@ def test_runner_runs_all_conditions_and_resumes(tmp_path):
     for s in by.values():
         assert len(s["heldout_success_per_seed"]) == 2 and 0 <= s["heldout_success_mean"] <= 1
     assert by["A_manual"]["gemini_cost_usd"] == 0 and by["B_oneshot"]["gemini_cost_usd"] > 0
-    assert by["C_iter_numbers"]["revision_steps_spent"] == 1200  # reward_0 and reward_1, one short run each
+    assert by["C_iter_numbers"]["revision_steps_spent"] == 2400  # reward_0 and reward_1, two short runs each
+    assert [len(j["runs"]) for j in by["C_iter_numbers"]["judged"]] == [2, 2]
+    assert (tmp_path / "runs/t/C_iter_numbers/revision0_s1/policy.zip").exists()
+    # D judges the same starting reward on the same seeds, so it copies C's runs instead of retraining
+    assert "C_iter_numbers/revision0_s1" in (tmp_path / "runs/t/D_iter_video/revision0_s1/reused_from.txt").read_text()
     assert len(by["D_iter_video"]["judged"]) == 2
     res = tmp_path / "results" / "t"
     assert (res / "summary.md").exists() and (res / "B_oneshot/rewards/reward_0.py").exists()
@@ -126,6 +130,7 @@ def test_runner_runs_all_conditions_and_resumes(tmp_path):
     assert len(t.seen) == 3 and {s["model"] for s in t.seen} == {"cheap"}
     assert [s["media"] for s in t.seen] == [[], [], ["video/mp4"]]
     assert "Learning curve" in t.seen[1]["prompt"] and "Reward components" in t.seen[1]["prompt"]
+    assert "trained 2 policies from scratch with different random seeds" in t.seen[1]["prompt"]
 
     # resuming: nothing retrains, nothing is asked again, results are identical
     c2, t2 = client(tmp_path)

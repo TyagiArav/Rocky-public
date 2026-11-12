@@ -106,3 +106,42 @@ def test_repo_config_is_consistent_and_defaults_to_replay():
     assert cfg["jobs"]["reward"] != cfg["jobs"]["spatial"]  # cheaper general model writes rewards
     assert "robotics-er" in cfg["jobs"]["spatial"]
     assert all(m in cfg["pricing"] for m in cfg["jobs"].values())
+
+
+def test_network_errors_are_retried_and_other_errors_are_not(tmp_path):
+    c, t = make(tmp_path)
+    waits, failures = [], [ConnectionError("no route"), TimeoutError("slow")]
+
+    def flaky(*args):
+        if failures:
+            raise failures.pop(0)
+        return t(*args)
+
+    c.transport, c.sleep = flaky, waits.append
+    assert c.call("reward", "hello").text == "reply to: hello"
+    assert waits == [5, 30] and len(t.calls) == 1
+
+    def broken(*args):
+        raise ValueError("bad request")
+
+    c.transport = broken
+    with pytest.raises(ValueError):
+        c.call("reward", "another prompt")
+    assert waits == [5, 30]
+
+
+def test_network_retries_give_up(tmp_path):
+    c, _ = make(tmp_path)
+    waits = []
+
+    def down(*args):
+        try:
+            raise OSError("dns")
+        except OSError as inner:
+            raise ConnectionError("unreachable") from inner
+
+    c.transport, c.sleep = down, waits.append
+    with pytest.raises(ConnectionError):
+        c.call("reward", "hello")
+    assert waits == [5, 30, 120, 300, 600]
+    assert not list(tmp_path.glob("*/*_reward_*"))  # nothing logged or charged for a call that never returned
