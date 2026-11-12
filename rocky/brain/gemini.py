@@ -80,6 +80,8 @@ def _load_env_key() -> str:
 
 
 NETWORK_RETRY_WAITS_S = (5, 30, 120, 300, 600)
+# A request left open across a laptop sleep never returns on its own; time it out so it is retried.
+REQUEST_TIMEOUT_MS = 600_000
 
 
 def _is_network_error(exc: BaseException) -> bool:
@@ -138,7 +140,8 @@ def google_transport(model: str, system: str | None, prompt: str, media: list[Me
 
     # Preview models (Robotics-ER among them) are served only on v1beta; the SDK's default is v1.
     client = genai.Client(api_key=_load_env_key(),
-                          http_options=types.HttpOptions(api_version=options.get("api_version") or "v1beta"))
+                          http_options=types.HttpOptions(api_version=options.get("api_version") or "v1beta",
+                                                         timeout=REQUEST_TIMEOUT_MS))
     if options.get("api") == "interactions":
         return _interactions_call(client, model, system, prompt, media, options)
     parts = [types.Part.from_bytes(data=m.data, mime_type=m.mime_type) for m in media]
