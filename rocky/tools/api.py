@@ -1,8 +1,8 @@
 """The tool layer: the small set of calls Gemini, Claude, and the CLI share.
 
-    look()  locate(name)  joints()  run_skill(name, args)  stop()
+    look()  locate(name)  joints()  run_skill(name, args)  train_skill(spec)  stop()
 
-`train_skill` joins once the reward loop exists (Phase 2).
+`train_skill(spec)` runs a sim-lab training job and returns its metrics.
 """
 
 from __future__ import annotations
@@ -46,6 +46,32 @@ class Rocky:
     def run_skill(self, name: str, args: dict | None = None) -> dict:
         """Run a named skill through the safety shim. Returns success, a message, and skill data."""
         return _run_skill(self.robot, name, args).to_dict()
+
+    def train_skill(self, spec: dict) -> dict:
+        """Train a push policy in the sim lab and score it on the held-out set. Never touches the arm.
+
+        spec: {"reward_file": path to a reward source file, "steps": int, "seed": int (default 0)}.
+        The reward file must pass the sandbox first. Blocks until training finishes.
+        """
+        from pathlib import Path
+
+        from rocky.learn.experiment import REPO, train_and_score
+        from rocky.learn.sandbox import validate_reward
+
+        unknown = set(spec) - {"reward_file", "steps", "seed", "name"}
+        if unknown or "reward_file" not in spec or "steps" not in spec:
+            raise ValueError(f"train_skill spec needs reward_file and steps (optional seed, name); got {sorted(spec)}")
+        steps, seed = int(spec["steps"]), int(spec.get("seed", 0))
+        if not 1_000 <= steps <= 5_000_000:
+            raise ValueError("steps must be between 1,000 and 5,000,000")
+        path = (REPO / spec["reward_file"]).resolve()
+        if not path.is_relative_to(REPO) or not path.is_file():
+            raise ValueError(f"reward_file must be a file inside the repo, got {spec['reward_file']!r}")
+        check = validate_reward(path.read_text())
+        if not check.ok:
+            return dict(success=False, message="reward failed sandbox validation", errors=check.errors)
+        out = train_and_score(str(path.relative_to(REPO)), steps, seed, spec.get("name"))
+        return dict(success=True, **out)
 
     def stop(self) -> dict:
         """Cut torque. Latches until the robot is reset."""

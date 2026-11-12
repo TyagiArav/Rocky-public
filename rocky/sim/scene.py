@@ -170,12 +170,15 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
         if g.contype or g.conaffinity:
             g.contype, g.conaffinity = _ARM["contype"], _ARM["conaffinity"]
 
+    mjs.visual.headlight.ambient = [0.35, 0.35, 0.35]
+    mjs.visual.headlight.diffuse = [0.3, 0.3, 0.3]
+    mjs.visual.headlight.specular = [0, 0, 0]
     world = mjs.worldbody
-    world.add_light(pos=[0.2, 0, 1.5], dir=[0, 0, -1], diffuse=[0.5, 0.5, 0.5])
-    world.add_light(pos=[-0.3, -0.5, 1.0], dir=[0.3, 0.5, -1], diffuse=[0.25, 0.25, 0.25])
+    world.add_light(pos=[0.2, 0, 1.5], dir=[0, 0, -1], diffuse=[0.3, 0.3, 0.3], specular=[0.1, 0.1, 0.1])
+    world.add_light(pos=[-0.3, -0.5, 1.0], dir=[0.3, 0.5, -1], diffuse=[0.15, 0.15, 0.15], specular=[0, 0, 0])
     world.add_geom(
         name="table", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[0, 0, 0.05],
-        rgba=[0.75, 0.72, 0.68, 1], friction=[0.6, 0.005, 0.0001], **_TABLE,
+        rgba=[0.6, 0.58, 0.55, 1], friction=[0.6, 0.005, 0.0001], **_TABLE,
     )
     # Cameras mirror the planned real ones: overhead looks straight down at the table.
     world.add_camera(name="overhead", pos=[0.25, 0, 0.75], quat=[1, 0, 0, 0], fovy=45)

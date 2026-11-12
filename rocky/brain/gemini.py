@@ -78,20 +78,61 @@ def _load_env_key() -> str:
     return key
 
 
+def _find_function_calls(node, found=None) -> list:
+    found = [] if found is None else found
+    if isinstance(node, dict):
+        if node.get("type") == "function_call" and node.get("name"):
+            found.append(dict(name=node["name"], args=dict(node.get("arguments") or node.get("args") or {})))
+        for v in node.values():
+            _find_function_calls(v, found)
+    elif isinstance(node, list):
+        for v in node:
+            _find_function_calls(v, found)
+    return found
+
+
+def _interactions_call(client, model, system, prompt, media, options) -> dict:
+    """Interactions API: the only endpoint the Robotics-ER models are served on."""
+    import base64
+
+    kinds = {"image": "image", "video": "video"}
+    content = [dict(type=kinds[m.mime_type.split("/")[0]], data=base64.b64encode(m.data).decode(), mime_type=m.mime_type)
+               for m in media]
+    content.append(dict(type="text", text=prompt))
+    body = dict(model=model, input=content)
+    if system:
+        body["system_instruction"] = system
+    gen = {k: options[k] for k in ("temperature", "thinking_level", "max_output_tokens") if options.get(k) is not None}
+    if gen:
+        body["generation_config"] = gen
+    if options.get("tools"):
+        body["tools"] = [dict(type="function", **t) for t in options["tools"]]
+    resp = client.interactions.create(**body)
+    usage = resp.usage
+    out = (getattr(usage, "total_output_tokens", 0) or 0) + (getattr(usage, "total_thought_tokens", 0) or 0)
+    return dict(text=getattr(resp, "output_text", None) or "", input_tokens=getattr(usage, "total_input_tokens", 0) or 0,
+                output_tokens=out, function_calls=_find_function_calls(resp.model_dump(mode="json")))
+
+
 def google_transport(model: str, system: str | None, prompt: str, media: list[Media], options: dict) -> dict:
-    """Live call through the google-genai SDK."""
+    """Live call through the google-genai SDK. `options["tools"]` is a list of
+    {name, description, parameters (JSON schema)} function declarations."""
     from google import genai
     from google.genai import types
 
     client = genai.Client(api_key=_load_env_key())
+    if options.get("api") == "interactions":
+        return _interactions_call(client, model, system, prompt, media, options)
     parts = [types.Part.from_bytes(data=m.data, mime_type=m.mime_type) for m in media]
     parts.append(types.Part.from_text(text=prompt))
     cfg = {}
     if system:
         cfg["system_instruction"] = system
-    for k in ("temperature", "max_output_tokens", "response_mime_type", "tools"):
+    for k in ("temperature", "max_output_tokens", "response_mime_type"):
         if options.get(k) is not None:
             cfg[k] = options[k]
+    if options.get("tools"):
+        cfg["tools"] = [dict(function_declarations=options["tools"])]
     if options.get("thinking_level"):
         cfg["thinking_config"] = types.ThinkingConfig(thinking_level=options["thinking_level"])
     resp = client.models.generate_content(
@@ -107,10 +148,12 @@ def google_transport(model: str, system: str | None, prompt: str, media: list[Me
 
 class GeminiClient:
     def __init__(self, jobs: dict, pricing: dict, daily_limit_usd: float, log_dir: Path, mode: str = "replay",
-                 transport: Transport | None = None, clock: Callable[[], datetime] = datetime.now):
+                 transport: Transport | None = None, clock: Callable[[], datetime] = datetime.now,
+                 apis: dict | None = None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.jobs, self.pricing = dict(jobs), dict(pricing)
+        self.apis = dict(apis or {})  # model -> "interactions" for models not served by generateContent
         self.daily_limit_usd = float(daily_limit_usd)
         self.log_dir = Path(log_dir)
         self.mode = mode
@@ -121,7 +164,8 @@ class GeminiClient:
     def from_config(cls, path: Path = CONFIG_PATH, mode: str | None = None, **kw) -> "GeminiClient":
         cfg = yaml.safe_load(Path(path).read_text())
         return cls(cfg["jobs"], cfg["pricing"], cfg["daily_limit_usd"], REPO / cfg["log_dir"],
-                   mode or os.environ.get("ROCKY_GEMINI_MODE") or cfg.get("mode", "replay"), **kw)
+                   mode or os.environ.get("ROCKY_GEMINI_MODE") or cfg.get("mode", "replay"),
+                   apis=cfg.get("apis"), **kw)
 
     # ---- cost -------------------------------------------------------------------
     def cost(self, model: str, input_tokens: int, output_tokens: int) -> float:
@@ -161,6 +205,8 @@ class GeminiClient:
         if job not in self.jobs:
             raise KeyError(f"unknown job {job!r}; configured jobs: {sorted(self.jobs)}")
         model = self.jobs[job]
+        if self.apis.get(model):
+            options["api"] = self.apis[model]
         videos = [video] if isinstance(video, bytes) else list(video or [])
         media = [Media(b, "image/png") for b in images] + [Media(v, "video/mp4") for v in videos]
         key = self.key(model, system, prompt, media, options, nonce)

@@ -7,6 +7,8 @@
     rocky skills                list skills and their arguments
     rocky run-skill push --args '{"object": "block"}'
     rocky stop                  cut torque
+    rocky say "push the block to the target" --gemini-mode auto
+    rocky train-skill --spec '{"reward_file": "experiments/rewards/manual.py", "steps": 200000}'
 
 The sim backend keeps its state in runs/sim_state.json between calls.
 """
@@ -63,6 +65,12 @@ def main(argv=None) -> int:
     s.add_argument("--args", default="{}", help="skill arguments as JSON")
     s.add_argument("--record", type=Path, help="save a GIF of the run (sim only)")
     sub.add_parser("stop", help="cut torque")
+    s = sub.add_parser("say", help="typed command: Gemini sees a frame and calls skills")
+    s.add_argument("text")
+    s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
+    s.add_argument("--dry-run", action="store_true", help="show the skill calls without running them")
+    s = sub.add_parser("train-skill", help="train a policy in sim and score it on the held-out set")
+    s.add_argument("--spec", required=True, help='JSON: {"reward_file": ..., "steps": ..., "seed": ...}')
     a = p.parse_args(argv)
 
     try:
@@ -101,8 +109,15 @@ def main(argv=None) -> int:
                 out["recording"] = str(a.record)
         elif a.cmd == "stop":
             out = rocky.stop()
+        elif a.cmd == "say":
+            from rocky.brain.command import run_command
+            from rocky.brain.gemini import GeminiClient
+
+            out = run_command(a.text, rocky, GeminiClient.from_config(mode=a.gemini_mode), execute=not a.dry_run)
+        elif a.cmd == "train-skill":
+            out = rocky.train_skill(json.loads(a.spec))
         _save(robot, a.state)
-    except (NotImplementedError, KeyError, ValueError) as exc:
+    except (NotImplementedError, KeyError, ValueError, LookupError, RuntimeError) as exc:
         print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc))))
         return 1
     print(json.dumps(out, indent=1))
