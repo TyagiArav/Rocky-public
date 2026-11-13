@@ -1,0 +1,66 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "70a09ba68785fae2",
+   "log_dir": "data/gemini_logs/2026-11-13/041830_reward_70a09ba68785fae2",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.08063475,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.08063475,
+ "reasoning": "Reward 1 stalled at an average final distance of 4 cm because its reaching target had an artificial 1.5 cm standoff behind the block, penalizing the gripper whenever it moved forward to push, while the step-function success bonus provided zero gradient between 2 cm and 4 cm. Removing the standoff aligns the reach target directly with the block's rear contact surface so pushing does not fight the reach reward. Adding a steep continuous precision basin and a settling bonus pulls the block reliably inside the 2 cm goal and stabilizes it at rest on the final step.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6739972917333997,
+   "max": 8.853720146134693,
+   "mean": 4.585898704908836,
+   "std": 3.377882823089006,
+   "seconds_per_call": 1.5100416882584493e-05,
+   "components": {
+    "reach": {
+     "mean": 0.4007126567503705,
+     "min": 0.03449461740369237,
+     "max": 1.2243209623242564
+    },
+    "push": {
+     "mean": 1.7078570111413494,
+     "min": 0.6268583712088147,
+     "max": 2.5
+    },
+    "precision": {
+     "mean": 1.1447754830034018,
+     "min": 1.4585684075053492e-09,
+     "max": 2.5
+    },
+    "progress": {
+     "mean": 0.49936946920867437,
+     "min": -0.18124929668628803,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 0.92,
+     "min": 0.0,
+     "max": 2.0
+    },
+    "settle": {
+     "mean": 4.501787370502871e-10,
+     "min": 0.0,
+     "max": 1.165690450795022e-07
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "e1970e0791f881cb",
+   "log_dir": "data/gemini_logs/2026-11-13/033520_reward_e1970e0791f881cb",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.096426,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.096426,
+ "reasoning": "Previous rewards stalled around 4 cm because a large standoff margin actively penalized the gripper for maintaining contact and pushing through the final centimeters. Placing the target directly at the block's rear boundary eliminates this conflicting penalty so contact is rewarded throughout the push. Combining a dual-scale reaching term with Reward 1's proven flat success bonus provides reliable long-range approach while preventing overshooting inside the 2 cm threshold.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 1.0389185287669693,
+   "max": 10.911313682910546,
+   "mean": 5.713183630100425,
+   "std": 4.09444261265891,
+   "seconds_per_call": 1.4065556072940429e-05,
+   "components": {
+    "reach": {
+     "mean": 0.7031276057601897,
+     "min": 0.22193158433712293,
+     "max": 1.8708081632363363
+    },
+    "dist": {
+     "mean": 2.2624608391229812,
+     "min": 0.6654927826039927,
+     "max": 3.5
+    },
+    "progress": {
+     "mean": 0.4996847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.0520895493870827,
+     "min": -0.11034823739002284,
+     "max": -0.001921359741414479
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

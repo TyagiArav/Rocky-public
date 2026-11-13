@@ -1,0 +1,66 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "016c529d35d80c00",
+   "log_dir": "data/gemini_logs/2026-11-13/031546_reward_016c529d35d80c00",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.09982275,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.09982275,
+ "reasoning": "The prior policy moved the block ~9.7 cm but drifted ~27\u00b0 off-axis (leaving a 4.4 cm residual distance) and frequently overshot because the push direction vector becomes unstable and flips near the goal. This reward adds an explicit lateral alignment term to keep the gripper centered on the push axis and smoothly phases out the reaching reward (`reach_gate`) as the block enters the target zone. Finally, a settling bonus inside the 2 cm radius incentivizes the robot to decelerate the block and hold it motionless until step 100.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5331330432805177,
+   "max": 8.980682221186534,
+   "mean": 4.667460352961889,
+   "std": 3.5215765669965715,
+   "seconds_per_call": 1.6732916701585055e-05,
+   "components": {
+    "reach": {
+     "mean": 0.16529109293183736,
+     "min": 0.0,
+     "max": 0.8626868649464552
+    },
+    "align": {
+     "mean": 0.1169810017102249,
+     "min": 0.0,
+     "max": 0.9629041782425198
+    },
+    "dist": {
+     "mean": 1.8030144579713272,
+     "min": 0.3766737767481723,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.4996847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.1345786151236688,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "still": {
+     "mean": 7.575873819520276e-12,
+     "min": 0.0,
+     "max": 2.153917419111039e-09
+    },
+    "action": {
+     "mean": -0.0520895493870827,
+     "min": -0.11034823739002284,
+     "max": -0.001921359741414479
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

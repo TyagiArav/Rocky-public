@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "d310d3ed2503f5dd",
+   "log_dir": "data/gemini_logs/2026-11-13/035450_reward_d310d3ed2503f5dd",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.09238725,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.09238725,
+ "reasoning": "Previous policies stalled around 4 cm because single exponentials had weak gradients in that zone that were cancelled out by action regularization before reaching the 2 cm cliff. We restore the reliable pre-push standoff from Reward 1 and introduce a dual-scale distance reward whose steep inner exponential maintains strong gradients between 5 cm and 2 cm. Finally, we add a settling bonus inside the 2 cm threshold to incentivize decelerating and stabilizing the block at the goal rather than overshooting.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.8715335644325578,
+   "max": 9.8219155869998,
+   "mean": 5.213330075080547,
+   "std": 3.7722809853908057,
+   "seconds_per_call": 1.4225416040668884e-05,
+   "components": {
+    "reach": {
+     "mean": 0.46917458317564725,
+     "min": 0.07335324276470791,
+     "max": 1.1486846379606772
+    },
+    "dist": {
+     "mean": 2.473828878409675,
+     "min": 0.7336298999022054,
+     "max": 4.0
+    },
+    "progress": {
+     "mean": 0.499779314223036,
+     "min": -0.06343725384020081,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 1.8400000317882985,
+     "min": 0.0,
+     "max": 4.000006308664459
+    },
+    "action": {
+     "mean": -0.06945273251611027,
+     "min": -0.14713098318669712,
+     "max": -0.0025618129885526387
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

@@ -27,6 +27,7 @@ _TABLE = dict(contype=0, conaffinity=3)
 SHAPES = ("box", "cylinder", "sphere")
 INTERACTIONS = ("push", "touch", "reach", "pick")
 SIZE_RANGE_M = (0.005, 0.06)  # any half-extent or radius
+ROLLING_FRICTION_M = 0.001  # rolling resistance of round objects; a 2 cm ball slows at about 0.5 m/s^2
 TABLE_X, TABLE_Y = (0.08, 0.40), (-0.26, 0.26)  # where objects and targets may be placed
 
 # JSON schema for a scene spec, the contract between perception/Gemini and the sim lab.
@@ -196,9 +197,13 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
     for obj in spec.objects:
         body = world.add_body(name=obj.name, pos=[obj.pos[0], obj.pos[1], obj.half_height])
         body.add_freejoint(name=f"{obj.name}_joint")
+        # Round objects get rolling resistance (condim 6). Without it a sphere, or a cylinder that has
+        # tipped onto its side, rolls across the table forever. Boxes keep the default contact model.
+        round_kw = {} if obj.shape == "box" else dict(condim=6)
         body.add_geom(
             name=f"{obj.name}_geom", type=_GEOM_TYPE[obj.shape], size=_mj_size(obj.shape, obj.size),
-            mass=obj.mass, friction=[obj.friction, 0.005, 0.0001], rgba=list(obj.rgba), **_OBJECT,
+            mass=obj.mass, friction=[obj.friction, 0.005, 0.0001 if obj.shape == "box" else ROLLING_FRICTION_M],
+            rgba=list(obj.rgba), **_OBJECT, **round_kw,
         )
 
     if spec.target is not None:
