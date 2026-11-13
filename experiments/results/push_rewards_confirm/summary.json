@@ -1,0 +1,60 @@
+{
+ "rewards": [
+  {
+   "reward": "oneshot",
+   "reward_file": "experiments/results/push_rewards_3seed/B_oneshot/rewards/reward_0.py",
+   "seeds": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "steps": 1000000,
+   "heldout_success_per_seed": [
+    0.96,
+    0.88,
+    0.84,
+    0.72,
+    0.82
+   ],
+   "heldout_success_mean": 0.844,
+   "heldout_success_std": 0.07838367176906169,
+   "steps_to_threshold_per_seed": [
+    375000,
+    375000,
+    225000,
+    425000,
+    325000
+   ]
+  },
+  {
+   "reward": "video_rev4",
+   "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+   "seeds": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "steps": 1000000,
+   "heldout_success_per_seed": [
+    0.94,
+    0.86,
+    0.88,
+    0.86,
+    0.88
+   ],
+   "heldout_success_mean": 0.884,
+   "heldout_success_std": 0.02939387691339812,
+   "steps_to_threshold_per_seed": [
+    325000,
+    300000,
+    550000,
+    400000,
+    400000
+   ]
+  }
+ ]
+}
