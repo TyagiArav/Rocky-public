@@ -72,7 +72,7 @@ class ValidationCallback(BaseCallback):
         super().__init__()
         self.run_dir = run_dir
         self.every = cfg["eval_every"]
-        self.configs = make_configs(cfg["eval_episodes"], VALIDATION_SEED, cfg["env_id"])
+        self.configs = make_configs(cfg["eval_episodes"], VALIDATION_SEED, cfg["env_id"], env_kwargs(cfg))
         self.env = make_env(cfg)
         self.best = -1.0
         self.t0 = time.time()

@@ -1,0 +1,73 @@
+"""Learned skills: run a policy from the skill library on a robot backend.
+
+The policy sees the same observation it trained on and its actions go out through `robot.command`,
+so every joint target passes the safety shim exactly as a scripted skill's does.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+import numpy as np
+
+from rocky.sim.push_env import HOME_ARM, push_observation
+from rocky.sim.rewards import SUCCESS_THRESHOLD_M, push_success
+from rocky.skills.library import SkillLibrary
+from rocky.skills.registry import SkillResult, skill
+
+LIBRARY = SkillLibrary()  # tests point this at a temporary folder
+DEFAULT_EPISODE_STEPS = 100
+
+
+@lru_cache(maxsize=4)
+def _load(path: str, mtime: float):
+    from stable_baselines3 import SAC
+
+    return SAC.load(path, device="cpu")
+
+
+def _go_home(robot, gripper: float, tol: float = 0.02) -> None:
+    home = np.append(HOME_ARM, gripper)
+    for _ in range(200):
+        robot.command(home)
+        if robot.shim.stopped or np.allclose(robot.joints()[:5], HOME_ARM, atol=tol):
+            return
+
+
+def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: int, relative_obs: bool = True) -> None:
+    """Start from the training home pose, then let the policy act for one episode."""
+    gripper = float(robot.shim.limits.joint_low[-1])  # closed, as in training
+    _go_home(robot, gripper)
+    for _ in range(steps):
+        if robot.shim.stopped:
+            return
+        obs = push_observation(robot.joints(), robot.joint_velocities(), robot.ee_pos(), robot.locate(object),
+                               robot.object_quat(object), target_xy, half_extents, relative_obs)
+        action = np.clip(model.predict(obs, deterministic=True)[0], -1.0, 1.0)
+        reference = robot.joints() if robot.shim.last_command is None else robot.shim.last_command
+        target = np.array(reference, dtype=float)
+        target[:5] += action * robot.shim.max_step()[:5]
+        target[-1] = gripper
+        robot.command(target)
+
+
+@skill("push_learned", "Push a named object to a target with a policy the sim lab trained for that kind of object.",
+       {"object": "object name", "to?": "target [x, y] in metres; defaults to the scene's target marker"})
+def push_learned(robot, object, to=None) -> SkillResult:
+    spec = robot.object_spec(object)
+    entry = LIBRARY.find(spec.shape, spec.aabb)
+    if entry is None:
+        return SkillResult(False, f"no learned push skill covers {object} ({spec.shape}, half-extents "
+                                  f"{np.round(spec.aabb, 3).tolist()} m); it is unfamiliar")
+    target = np.asarray(robot.locate("target")[:2] if to is None else to, dtype=float)
+    if target.shape != (2,) or not np.all(np.isfinite(target)):
+        raise ValueError(f"expected [x, y], got {to!r}")
+    robot.shim.check_ee_target([target[0], target[1], 0.10])
+    path = LIBRARY.policy_path(entry)
+    kw = entry.get("env_kwargs", {})
+    run_push_policy(robot, _load(str(path), path.stat().st_mtime), object, target, spec.aabb,
+                    int(kw.get("max_episode_steps", DEFAULT_EPISODE_STEPS)), kw.get("relative_obs", True))
+    dist = float(np.linalg.norm(robot.locate(object)[:2] - target))
+    ok = push_success(robot.locate(object), [target[0], target[1], 0.0], SUCCESS_THRESHOLD_M)
+    return SkillResult(ok, f"{object} is {dist * 100:.1f} cm from the target (skill {entry['name']})",
+                       dict(final_dist_m=dist, skill=entry["name"]))

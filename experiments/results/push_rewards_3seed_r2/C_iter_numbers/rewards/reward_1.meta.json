@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "ef751757376f5969",
+   "log_dir": "data/gemini_logs/2026-11-13/025443_reward_ef751757376f5969",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.08074275,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.08074275,
+ "reasoning": "Reward 1 placed the pre-push target 1.5 cm into free air behind the block, which caused the gripper to hover around 3.8 cm from the block centre and penalised it whenever it tried to sustain contact. By moving the reaching target directly onto the block's rear boundary and replacing the flat exponential with a tanh-based distance shaping, the policy receives continuous gradient all the way into the goal. In addition, the step progress weight is increased and the success bonus is given an internal slope toward the target centre to prevent the block from stalling just outside the 2 cm threshold.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.485011738367118,
+   "max": 10.86689954184853,
+   "mean": 5.365087173109624,
+   "std": 4.211645010016406,
+   "seconds_per_call": 1.3113610136012236e-05,
+   "components": {
+    "reach": {
+     "mean": 0.39559360194825055,
+     "min": 0.013522926515031387,
+     "max": 1.551621570045974
+    },
+    "dist": {
+     "mean": 2.1926493916832914,
+     "min": 0.41407196138949953,
+     "max": 3.5
+    },
+    "progress": {
+     "mean": 0.7494955753669394,
+     "min": -0.14499943734903042,
+     "max": 1.5
+    },
+    "success": {
+     "mean": 2.0794381534982254,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.0520895493870827,
+     "min": -0.11034823739002284,
+     "max": -0.001921359741414479
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

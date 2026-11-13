@@ -83,6 +83,14 @@ class ObjectSpec:
             raise ValueError(f"bad object name {self.name!r}: use letters, digits, and underscores")
 
     @property
+    def aabb(self) -> tuple[float, float, float]:
+        """Half-extents of the upright bounding box, whatever the shape."""
+        if self.shape == "box":
+            return tuple(float(v) for v in self.size)
+        r = float(self.size[0])
+        return (r, r, self.half_height)
+
+    @property
     def half_height(self) -> float:
         return float(self.size[0] if self.shape == "sphere" else self.size[-1])
 

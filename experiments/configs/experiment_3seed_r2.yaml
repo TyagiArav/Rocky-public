@@ -1,0 +1,17 @@
+# Second independent repeat of the two iterative conditions (C and D), same settings as experiment_3seed.yaml.
+# It starts from the same one-shot reward (replayed from the Gemini log) and reuses that reward's judging and
+# final runs. `gemini_nonce` makes the revision requests new calls; without it they would replay repeat 1.
+#   uv run python -m rocky.learn.experiment --config experiments/configs/experiment_3seed_r2.yaml --gemini-mode auto
+name: push_rewards_3seed_r2
+base_config: experiments/configs/push_manual.yaml
+seeds: [0, 1, 2, 3, 4]
+full_steps: 1000000
+revision_steps: 300000
+judge_seeds: 3             # short runs per judged reward (seeds 1000, 1001, 1002); the score is their mean
+revisions: 4
+feedback_episodes: 20
+success_threshold: 0.5
+parallel: 5
+reuse_runs_from: [push_rewards_3seed, push_rewards]
+gemini_nonce: "r2/"
+conditions: [C_iter_numbers, D_iter_video]

@@ -51,6 +51,15 @@ class SimBackend:
     def joints(self) -> np.ndarray:
         return self.data.qpos[self.qadr].copy()
 
+    def joint_velocities(self) -> np.ndarray:
+        return self.data.qvel[self.dadr].copy()
+
+    def object_quat(self, name: str) -> np.ndarray:
+        """Object orientation (w, x, y, z). Ground truth in sim."""
+        if name not in self.object_names():
+            raise KeyError(f"no object named {name!r}; scene has {self.object_names()}")
+        return self.data.body(name).xquat.copy()
+
     def ee_pos(self) -> np.ndarray:
         return self.data.site_xpos[self._ee].copy()
 

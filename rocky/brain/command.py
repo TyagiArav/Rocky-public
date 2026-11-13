@@ -24,8 +24,12 @@ SYSTEM = (
 )
 
 
-def declarations(object_names: list[str]) -> list[dict]:
-    """Function declarations for the scripted skills, with object names pinned to what is on the table."""
+def declarations(object_names: list[str], learned: bool = False) -> list[dict]:
+    """Function declarations for the scripted skills, with object names pinned to what is on the table.
+
+    `push_learned` is offered only when `learned` is set (a library skill covers something on the table),
+    so the request, and with it the replay key of logged calls, is unchanged while the library is empty.
+    """
     obj = {"type": "string", "enum": list(object_names), "description": "name of an object on the table"}
     xyz = {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
            "description": "[x, y, z] in metres in the robot base frame; x forward, y left, z up from the table"}
@@ -35,9 +39,10 @@ def declarations(object_names: list[str]) -> list[dict]:
         "reach": dict(type="object", properties={"xyz": xyz}, required=["xyz"]),
         "touch": dict(type="object", properties={"object": obj}, required=["object"]),
         "push": dict(type="object", properties={"object": obj, "to": xy}, required=["object"]),
+        "push_learned": dict(type="object", properties={"object": obj, "to": xy}, required=["object"]),
     }
-    return [dict(name=n, description=SKILLS[n].description + (" Omit `to` to use the green target marker." if n == "push" else ""),
-                 parameters=decl[n]) for n in decl if n in SKILLS]
+    return [dict(name=n, description=SKILLS[n].description + (" Omit `to` to use the green target marker." if n.startswith("push") else ""),
+                 parameters=decl[n]) for n in decl if n in SKILLS and (learned or n != "push_learned")]
 
 
 def scene_text(rocky) -> str:
@@ -57,14 +62,18 @@ def scene_text(rocky) -> str:
 def run_command(text: str, rocky, client, camera: str = "overhead", execute: bool = True) -> dict:
     """Send the command and a frame, run the skill calls Gemini returns, report each result back, and repeat
     until it stops calling. Ends at the first failed skill or after MAX_CALLS calls."""
+    from rocky.skills import learned as learned_skills
+
     names = rocky.robot.object_names()
+    specs = [rocky.robot.object_spec(n) for n in names]
+    has_learned = any(learned_skills.LIBRARY.find(s.shape, s.aabb) for s in specs)
     prompt = (f"Objects on the table (metres, robot base frame; the robot is at the origin facing +x):\n{scene_text(rocky)}\n\n"
               f"The image is the overhead camera view.\n\nUser request: {text}")
     image = png_bytes(rocky.look(camera))
     turns, calls, results, say, cost, model, failed = [], [], [], "", 0.0, "", False
     replayed = True
     while True:
-        reply = client.call("dispatch", prompt, images=[image], system=SYSTEM, tools=declarations(names),
+        reply = client.call("dispatch", prompt, images=[image], system=SYSTEM, tools=declarations(names, has_learned),
                             tag="command", turns=turns or None)
         model, say = reply.model, reply.text.strip() or say
         cost += 0.0 if reply.replayed else reply.cost_usd

@@ -28,9 +28,12 @@ VALIDATION_SEED = 9_999
 Policy = Callable[[np.ndarray], np.ndarray]
 
 
-def make_configs(n: int, seed: int, env_id: str = "RockyPush-v0") -> list[dict]:
-    """n fully pinned episode configs (block, target, size, mass, friction, arm start)."""
-    env = gym.make(env_id)
+def make_configs(n: int, seed: int, env_id: str = "RockyPush-v0", env_kwargs: dict | None = None) -> list[dict]:
+    """n fully pinned episode configs (block, target, size, mass, friction, arm start).
+
+    `env_kwargs` matters only for task variants that change what is sampled (object shape, size ranges).
+    """
+    env = gym.make(env_id, **(env_kwargs or {}))
     rng = np.random.default_rng(seed)
     configs = []
     for _ in range(n):

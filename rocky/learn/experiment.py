@@ -247,7 +247,7 @@ class Experiment:
                 prompt = revision_prompt(history, self.episode_steps, with_video=clip is not None,
                                          n_clips=fb.get("n_clips", 0))
                 written = write_reward(self.client, prompt, tag=f"{self.cfg['name']}/{condition}/rev{i + 1}",
-                                       nonce=f"{condition}/rev{i + 1}", video=clip)
+                                       nonce=f"{self.cfg.get('gemini_nonce', '')}{condition}/rev{i + 1}", video=clip)
                 if not written.ok:  # keep the previous reward; the failed attempts still count
                     written.source = history[-1]["source"]
                 self._save_reward(condition, i + 1, written, dict(kept_previous=not written.ok, saw_video=clip is not None))

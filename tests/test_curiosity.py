@@ -1,0 +1,113 @@
+import json
+
+import gymnasium as gym
+import numpy as np
+import pytest
+
+import rocky.sim  # noqa: F401
+from rocky.brain import curiosity
+from rocky.brain.command import declarations
+from rocky.io.backends import SimBackend
+from rocky.learn.evaluate import make_configs
+from rocky.sim.scene import ObjectSpec, SceneSpec
+from rocky.skills import learned, run_skill
+from rocky.skills.library import SkillLibrary
+
+CAN = ObjectSpec(name="can", shape="cylinder", size=(0.02, 0.03), pos=(0.22, 0.0))
+
+
+@pytest.mark.parametrize("shape", ["box", "cylinder", "sphere"])
+def test_env_builds_each_shape_with_bounding_box_sizes(shape):
+    ranges = [[0.015, 0.02], [0.02, 0.025], [0.03, 0.035]]
+    env = gym.make("RockyPush-v0", object_shape=shape, randomization=dict(block_half_size=ranges))
+    obs, info = env.reset(seed=0)
+    h = info["config"]["block_half_size"]
+    assert obs.shape == (32,) and ranges[0][0] <= h[0] <= ranges[0][1]
+    if shape == "box":
+        assert ranges[1][0] <= h[1] <= ranges[1][1] and ranges[2][0] <= h[2] <= ranges[2][1]
+    if shape == "cylinder":
+        assert h[0] == h[1] and ranges[2][0] <= h[2] <= ranges[2][1]
+    if shape == "sphere":
+        assert h[0] == h[1] == h[2]
+    u = env.unwrapped
+    np.testing.assert_allclose(u.state()["block_size"], h)
+    assert abs(u.state()["block_pos"][2] - h[2]) < 1e-6  # resting on the table
+    for _ in range(5):
+        obs, *_ = env.step(env.action_space.sample())
+    assert np.all(np.isfinite(obs))
+    env.close()
+
+
+def test_size_ranges_and_task():
+    r = curiosity.size_ranges((0.02, 0.02, 0.058))
+    assert r[0] == [0.015, 0.025] and r[2][1] == 0.06  # clipped to the scene limit
+    kw = curiosity.task_for(CAN)
+    assert kw["object_shape"] == "cylinder" and kw["max_joint_speed"] == 1.0
+    assert make_configs(2, 1, env_kwargs=kw)[0]["block_half_size"][0] <= 0.025
+
+
+def _tiny_policy(tmp_path, env_kwargs):
+    from stable_baselines3 import SAC
+
+    env = gym.make("RockyPush-v0", **env_kwargs)
+    model = SAC("MlpPolicy", env, seed=0, device="cpu", policy_kwargs=dict(net_arch=[16]))
+    model.save(tmp_path / "tiny")
+    env.close()
+    return tmp_path / "tiny.zip"
+
+
+def test_library_covers_and_finds(tmp_path):
+    lib = SkillLibrary(tmp_path / "lib")
+    assert lib.entries() == [] and lib.find("cylinder", CAN.aabb) is None
+    kw = curiosity.task_for(CAN)
+    policy = _tiny_policy(tmp_path, kw)
+    lib.add("push_can", policy, "cylinder", [0.015, 0.015, 0.0225], [0.025, 0.025, 0.0375], kw, 0.7)
+    assert lib.find("cylinder", CAN.aabb)["name"] == "push_can"
+    assert lib.find("box", (0.02, 0.02, 0.03)) is None  # same size, different shape
+    assert lib.find("cylinder", (0.03, 0.03, 0.03)) is None  # too wide
+    assert lib.unique_name("push_can") == "push_can_2"
+    with pytest.raises(ValueError):
+        lib.add("push_can", policy, "cylinder", [0, 0, 0], [1, 1, 1], kw, 0.5)
+    f = curiosity.familiarity(SceneSpec(objects=[CAN, ObjectSpec(name="ball", shape="sphere", size=(0.02,), pos=(0.3, 0.1))]), lib)
+    assert [o["skill"] for o in f] == ["push_can", None]
+
+
+def test_push_learned_runs_through_the_shim(tmp_path, monkeypatch):
+    lib = SkillLibrary(tmp_path / "lib")
+    monkeypatch.setattr(learned, "LIBRARY", lib)
+    robot = SimBackend(SceneSpec(objects=[CAN], target=(0.25, 0.08)))
+    r = run_skill(robot, "push_learned", {"object": "can"})
+    assert not r.success and "unfamiliar" in r.message
+    assert "push_learned" not in {d["name"] for d in declarations(["can"])}
+    assert "push_learned" in {d["name"] for d in declarations(["can"], learned=True)}
+
+    kw = dict(curiosity.task_for(CAN), max_episode_steps=20)
+    lib.add("push_can", _tiny_policy(tmp_path, kw), "cylinder", [0.015, 0.015, 0.02], [0.025, 0.025, 0.04], kw, 0.7)
+    sent = []
+    original = robot.shim.filter
+    monkeypatch.setattr(robot.shim, "filter", lambda t, m: sent.append(1) or original(t, m))
+    r = run_skill(robot, "push_learned", {"object": "can"})
+    assert r.data["skill"] == "push_can" and "final_dist_m" in r.data  # an untrained policy; only the plumbing is checked
+    assert len(sent) >= 20 and robot.shim.rejections == 0
+    assert robot.shim.in_workspace(robot.ee_pos())
+    r = run_skill(robot, "push_learned", {"object": "can", "to": [2.0, 0.0]})
+    assert not r.success  # target outside the workspace is refused before any motion
+
+
+@pytest.mark.slow
+def test_learn_object_trains_registers_then_transfers(tmp_path):
+    lib = SkillLibrary(tmp_path / "lib")
+    logs = []
+    rep = curiosity.learn_object(CAN, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
+    assert rep["trained"]["steps"] == 1500 and rep["registered"]["learned_by"] == "training"
+    assert lib.find("cylinder", CAN.aabb)["name"] == "push_can" and lib.policy_path(lib.get("push_can")).exists()
+    bigger = ObjectSpec(name="tin", shape="cylinder", size=(0.028, 0.03), pos=(0.22, 0.0))
+    assert lib.find("cylinder", bigger.aabb) is None
+    rep = curiosity.learn_object(bigger, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
+    assert rep["trained"] is None and rep["registered"]["learned_by"] == "transfer" and rep["tried"][0]["skill"] == "push_can"
+    assert lib.find("cylinder", bigger.aabb)["name"] == "push_tin"
+    # A skill that fails the bar is not registered.
+    ball = ObjectSpec(name="ball", shape="sphere", size=(0.02,), pos=(0.22, 0.0))
+    rep = curiosity.learn_object(ball, lib, steps=1500, min_success=1.01, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
+    assert rep["registered"] is None and lib.find("sphere", ball.aabb) is None
+    json.dumps(rep)

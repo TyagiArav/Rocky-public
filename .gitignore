@@ -6,5 +6,6 @@ __pycache__/
 runs/
 data/gemini_logs/*
 data/demos/*
+data/skills/*
 !data/**/.gitkeep
 .DS_Store

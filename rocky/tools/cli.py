@@ -8,6 +8,7 @@
     rocky run-skill push --args '{"object": "block"}'
     rocky stop                  cut torque
     rocky say "push the block to the target" --gemini-mode auto
+    rocky curious --gemini-mode auto --steps 1000000   learn to push an object no learned skill covers
     rocky train-skill --spec '{"reward_file": "experiments/rewards/manual.py", "steps": 200000}'
 
 The sim backend keeps its state in runs/sim_state.json between calls.
@@ -72,6 +73,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("scene-spec", help="Gemini turns the overhead frame into a scene spec for the sim lab")
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--out", type=Path, help="write the spec JSON here (usable with `rocky reset --scene`)")
+    s = sub.add_parser("curious", help="curiosity pass: find an unfamiliar object and train a push skill for it in sim")
+    s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
+    s.add_argument("--steps", type=int, default=1_000_000)
+    s.add_argument("--seed", type=int, default=0)
     s = sub.add_parser("train-skill", help="train a policy in sim and score it on the held-out set")
     s.add_argument("--spec", required=True, help='JSON: {"reward_file": ..., "steps": ..., "seed": ...}')
     a = p.parse_args(argv)
@@ -123,6 +128,14 @@ def main(argv=None) -> int:
             out = rocky.scene_spec(GeminiClient.from_config(mode=a.gemini_mode))
             if a.out and out["spec"]:
                 a.out.write_text(json.dumps(out["spec"], indent=1))
+        elif a.cmd == "curious":
+            if a.backend != "sim":
+                raise ValueError("the curiosity loop is sim only")
+            from rocky.brain.curiosity import explore
+            from rocky.brain.gemini import GeminiClient
+
+            out = explore(rocky, GeminiClient.from_config(mode=a.gemini_mode), steps=a.steps, seed=a.seed,
+                          log=lambda m: print(m, file=sys.stderr, flush=True))
         elif a.cmd == "train-skill":
             out = rocky.train_skill(json.loads(a.spec))
         _save(robot, a.state)

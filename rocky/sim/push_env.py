@@ -11,6 +11,11 @@ is converted to joint deltas and sent through the same shim.
 
 Each reset randomizes block size, mass, friction, yaw, start, and target, unless
 `reset(options={"config": {...}})` pins them (used for the held-out set).
+
+`object_shape` swaps the box for an upright cylinder or a sphere (the curiosity loop trains on the
+shape the camera saw). The object is still called "block" in configs and reward state, and its size
+is always the three half-extents of its bounding box, so observations and rewards keep one layout.
+The `block_half_size` range is (low, high) for every axis, or three (low, high) pairs, one per axis.
 """
 
 from __future__ import annotations
@@ -47,6 +52,22 @@ DEFAULT_RANDOMIZATION = dict(
 )
 
 
+def shape_size(shape: str, half_extents) -> tuple[float, ...]:
+    """Bounding-box half-extents -> the scene builder's size for that shape."""
+    x, _, z = (float(v) for v in half_extents)
+    return {"box": tuple(float(v) for v in half_extents), "cylinder": (x, z), "sphere": (x,)}[shape]
+
+
+def push_observation(joint_pos, joint_vel, ee_pos, block_pos, block_quat, target_xy, half_extents,
+                     relative: bool = True) -> np.ndarray:
+    """The policy's observation. Shared with the learned-skill runner so both build it the same way."""
+    block, ee, target = np.asarray(block_pos), np.asarray(ee_pos), np.asarray(target_xy)
+    parts = [joint_pos, joint_vel, ee, block, block_quat, target]
+    if relative:
+        parts += [10 * (block - ee), 10 * (target - block[:2]), 10 * np.asarray(half_extents)]
+    return np.concatenate(parts).astype(np.float32)
+
+
 class RockyPushEnv(gym.Env):
     metadata = {"render_modes": ["rgb_array"], "render_fps": 20}
 
@@ -62,7 +83,9 @@ class RockyPushEnv(gym.Env):
         relative_obs: bool = True,
         action_mode: str = "joint",
         ee_step_m: float = 0.015,
+        object_shape: str = "box",
     ):
+        self.object_shape = object_shape
         self.action_mode, self.ee_step_m = action_mode, ee_step_m
         self.relative_obs = relative_obs
         self.reward_fn = reward_fn
@@ -71,7 +94,7 @@ class RockyPushEnv(gym.Env):
         self.render_mode = render_mode
         self.camera = camera
 
-        self.model = build_scene(SceneSpec(objects=[ObjectSpec(name="block")]))
+        self.model = build_scene(SceneSpec(objects=[ObjectSpec(name="block", shape=object_shape, size=shape_size(object_shape, (0.02, 0.02, 0.02)))]))
         self.data = mujoco.MjData(self.model)
         self.n_substeps = max(1, round(control_dt / self.model.opt.timestep))
         self.control_dt = self.n_substeps * self.model.opt.timestep
@@ -108,11 +131,18 @@ class RockyPushEnv(gym.Env):
                 break
         else:
             raise RuntimeError("could not sample a start/target pair; check the randomization ranges")
+        yaw = float(rng.uniform(-np.pi, np.pi))
+        lo, hi = np.asarray(r["block_half_size"], dtype=float).T  # scalars, or one value per axis
+        half = rng.uniform(lo, hi, size=3)
+        if self.object_shape == "cylinder":
+            half[1] = half[0]
+        elif self.object_shape == "sphere":
+            half[:] = half[0]
         return dict(
             block_xy=block.tolist(),
             target_xy=target.tolist(),
-            block_yaw=float(rng.uniform(-np.pi, np.pi)),
-            block_half_size=rng.uniform(*r["block_half_size"], size=3).tolist(),
+            block_yaw=yaw,
+            block_half_size=half.tolist(),
             block_mass=float(rng.uniform(*r["block_mass"])),
             friction=float(rng.uniform(*r["friction"])),
         )
@@ -123,7 +153,8 @@ class RockyPushEnv(gym.Env):
         self.config = cfg
         size = np.asarray(cfg["block_half_size"], dtype=float)
         self._block_size = size
-        set_object_properties(self.model, "block", "box", size, cfg["block_mass"], cfg["friction"])
+        set_object_properties(self.model, "block", self.object_shape, shape_size(self.object_shape, size),
+                              cfg["block_mass"], cfg["friction"])
 
         mujoco.mj_resetData(self.model, self.data)
         noise = self.np_random.uniform(-1, 1, len(ARM_JOINTS)) * self.rand["home_noise"]
@@ -189,12 +220,9 @@ class RockyPushEnv(gym.Env):
 
     def _obs(self) -> np.ndarray:
         d = self.data
-        parts = [d.qpos[self.qadr], d.qvel[self.dadr], d.site_xpos[self._ee],
-                 d.qpos[self._bq : self._bq + 7], self._target[:2]]
-        if self.relative_obs:
-            block = d.qpos[self._bq : self._bq + 3]
-            parts += [10 * (block - d.site_xpos[self._ee]), 10 * (self._target[:2] - block[:2]), 10 * self._block_size]
-        return np.concatenate(parts).astype(np.float32)
+        return push_observation(d.qpos[self.qadr], d.qvel[self.dadr], d.site_xpos[self._ee],
+                                d.qpos[self._bq : self._bq + 3], d.qpos[self._bq + 3 : self._bq + 7],
+                                self._target[:2], self._block_size, self.relative_obs)
 
     # ---- rendering -----------------------------------------------------------------
     def render(self, camera: str | None = None, width: int = 640, height: int = 480):

@@ -2,6 +2,8 @@
 
     look()  locate(name)  scene_spec(client)  joints()  run_skill(name, args)  train_skill(spec)  stop()
 
+Learned skills come from the skill library (data/skills); `rocky curious` adds to it.
+
 `train_skill(spec)` runs a sim-lab training job and returns its metrics.
 """
 
