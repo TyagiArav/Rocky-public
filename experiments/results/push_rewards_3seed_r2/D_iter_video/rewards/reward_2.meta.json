@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "e7c7f57fbafabc90",
+   "log_dir": "data/gemini_logs/2026-11-13/043655_reward_e7c7f57fbafabc90",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.04065,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.04065,
+ "reasoning": "Reward 2 removed the pre-push standoff and lowered the success bonus, causing the arm to stall and tap the block weakly without committing to a full push. This reward defines a push-corridor line segment spanning from standoff to contact behind the block, guiding the gripper into position without penalizing it for pushing forward. It restores the strong 5.0 success bonus and adds a precision shaping term to guide the block reliably into the final 2 cm threshold.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6417537238080523,
+   "max": 11.702334005549982,
+   "mean": 5.925102657671412,
+   "std": 4.714526743091762,
+   "seconds_per_call": 1.5957916621118783e-05,
+   "components": {
+    "reach": {
+     "mean": 0.41120369100850296,
+     "min": 0.03449461740369237,
+     "max": 1.222248814776259
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "precision": {
+     "mean": 0.8617149468048789,
+     "min": 0.007905833807776999,
+     "max": 2.0
+    },
+    "progress": {
+     "mean": 0.4997477876834697,
+     "min": -0.07249971867451521,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

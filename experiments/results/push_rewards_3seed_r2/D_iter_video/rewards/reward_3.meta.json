@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "0aea175bcb6bdd80",
+   "log_dir": "data/gemini_logs/2026-11-13/045706_reward_0aea175bcb6bdd80",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.094128,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.094128,
+ "reasoning": "The prior policies stalled 3\u20134 cm from the goal because the flat distance shaping provided a reward slope smaller than the per-step action penalty, discouraging the arm from finishing the push. Adding a smooth Gaussian basin around the goal steepens the gradient precisely in the 2\u20135 cm window to drive the block all the way inside the 2 cm threshold. Additionally, granting full reach reward once inside the target circle removes erratic arm adjustments caused by the push direction flipping at close range, encouraging the robot to settle quietly.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5893089419928559,
+   "max": 13.467803701975894,
+   "mean": 6.863237100762288,
+   "std": 5.802951500163441,
+   "seconds_per_call": 1.3483473254988591e-05,
+   "components": {
+    "reach": {
+     "mean": 0.8373855543793085,
+     "min": 0.037472097085591814,
+     "max": 1.5
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "near_target": {
+     "mean": 1.373730579604082,
+     "min": 1.750282089006419e-09,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.4996847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "704adfd7f8d22080",
+   "log_dir": "data/gemini_logs/2026-11-13/051752_reward_704adfd7f8d22080",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.11788725,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.11788725,
+ "reasoning": "In the evaluation videos, the gripper pushed the block off-center or from an oblique angle, causing the block to rotate, slip off the gripper tip, and veer off-course before reaching the target. To fix this without introducing conflicting reward terms, the gripper tracking target now smoothly transitions from a pre-push standoff behind the block to the rear contact surface as the arm nears the block, continuously penalizing lateral drift throughout the push. The progress term was also scaled to provide a noticeable per-step velocity signal along the push axis while keeping total step rewards safely within the bounded range.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.528504950607946,
+   "max": 10.967803701975894,
+   "mean": 5.699975716416672,
+   "std": 4.659944220857892,
+   "seconds_per_call": 1.526847326507171e-05,
+   "components": {
+    "reach": {
+     "mean": 0.834875229739421,
+     "min": 0.03679710150649225,
+     "max": 1.5
+    },
+    "push": {
+     "mean": 2.152546933113715,
+     "min": 0.5046487874400076,
+     "max": 3.5
+    },
+    "progress": {
+     "mean": 0.49936946920867437,
+     "min": -0.18124929668628803,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}
