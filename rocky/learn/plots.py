@@ -96,6 +96,8 @@ def _stack(values, step: float) -> np.ndarray:
 
 def learning_curves(data: dict, out: Path) -> list[Path]:
     """Validation success against training steps for the manual and one-shot rewards."""
+    if not any(data["seeds"].get(c) for c in ("A_manual", "B_oneshot")):
+        return []  # a repeat of the iterative conditions only has no manual or one-shot runs to draw
     fig, ax = plt.subplots(figsize=(7.0, 3.9))
     n_val = data["config"].get("feedback_episodes", 20)
     ends = []
