@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "312650a2d35a7975",
+   "log_dir": "data/gemini_logs/2026-11-12/163530_reward_312650a2d35a7975",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.093162,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.093162,
+ "reasoning": "The video shows the arm pushing the block down to ~4 cm and then stalling because staying near the block gave safe rewards while pushing further offered virtually no marginal gain. To fix this, dual-scale push shaping provides a steep gradient bridging the 2\u20134 cm gap, and the 5.0 success bonus is restored to pull the block across the threshold. Additionally, the 1.5 cm pre-push stand-off prevents accidental collisions during descent, and the amplified progress reward directly incentivizes active forward pushing toward the goal.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.7227901209298648,
+   "max": 11.716501602876141,
+   "mean": 5.899041788636153,
+   "std": 4.702641318727478,
+   "seconds_per_call": 1.183486000324289e-05,
+   "components": {
+    "reach": {
+     "mean": 0.3664459087714504,
+     "min": 0.03449461740369237,
+     "max": 1.0745538920460431
+    },
+    "push": {
+     "mean": 2.785000694647448,
+     "min": 0.636740663468536,
+     "max": 5.0
+    },
+    "progress": {
+     "mean": 0.4996847346043372,
+     "min": -0.09062464834314402,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.0520895493870827,
+     "min": -0.11034823739002284,
+     "max": -0.001921359741414479
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

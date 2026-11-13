@@ -1,0 +1,66 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "8cbdb3a4910a6012",
+   "log_dir": "data/gemini_logs/2026-11-12/155515_reward_8cbdb3a4910a6012",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.08179725,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.08179725,
+ "reasoning": "Policies in prior runs stalled 3 to 4 cm from the target because the exponential push gradient weakened below the action penalty drag before reaching the 2 cm threshold. This reward retains the reliable point-standoff reaching term from Reward 1 while adding a steep near-target gradient to decisively drive the block into the goal zone. A velocity-damping bonus inside the 2 cm threshold encourages the policy to decelerate and settle the block rather than overshooting it.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.7113263783923146,
+   "max": 8.716501602876145,
+   "mean": 4.486523887637881,
+   "std": 3.325559589491282,
+   "seconds_per_call": 1.5334167207280796e-05,
+   "components": {
+    "reach": {
+     "mean": 0.36631017725809534,
+     "min": 0.03449461740369237,
+     "max": 1.0745538920460431
+    },
+    "push": {
+     "mean": 1.7078570111413494,
+     "min": 0.6268583712088147,
+     "max": 2.5
+    },
+    "near_target": {
+     "mean": 0.6046354078553416,
+     "min": 0.0014867514311372016,
+     "max": 1.5
+    },
+    "progress": {
+     "mean": 0.24981084076260232,
+     "min": -0.05437478900588641,
+     "max": 0.5
+    },
+    "success": {
+     "mean": 1.61,
+     "min": 0.0,
+     "max": 3.5
+    },
+    "stop": {
+     "mean": 7.575873819520276e-12,
+     "min": 0.0,
+     "max": 2.153917419111039e-09
+    },
+    "action": {
+     "mean": -0.0520895493870827,
+     "min": -0.11034823739002284,
+     "max": -0.001921359741414479
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

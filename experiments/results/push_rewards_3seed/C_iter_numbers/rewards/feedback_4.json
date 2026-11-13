@@ -1,0 +1,168 @@
+{
+ "curve": [
+  {
+   "steps": 25000,
+   "success_rate": 0.0,
+   "final_dist_cm": 9.5,
+   "mean_return": 155.84
+  },
+  {
+   "steps": 50000,
+   "success_rate": 0.0,
+   "final_dist_cm": 8.5,
+   "mean_return": 172.88
+  },
+  {
+   "steps": 75000,
+   "success_rate": 0.0,
+   "final_dist_cm": 8.4,
+   "mean_return": 174.44
+  },
+  {
+   "steps": 100000,
+   "success_rate": 0.05,
+   "final_dist_cm": 7.0,
+   "mean_return": 210.52
+  },
+  {
+   "steps": 125000,
+   "success_rate": 0.1,
+   "final_dist_cm": 7.5,
+   "mean_return": 200.58
+  },
+  {
+   "steps": 150000,
+   "success_rate": 0.05,
+   "final_dist_cm": 6.5,
+   "mean_return": 222.81
+  },
+  {
+   "steps": 175000,
+   "success_rate": 0.05,
+   "final_dist_cm": 6.3,
+   "mean_return": 225.78
+  },
+  {
+   "steps": 200000,
+   "success_rate": 0.05,
+   "final_dist_cm": 5.6,
+   "mean_return": 239.71
+  },
+  {
+   "steps": 225000,
+   "success_rate": 0.3,
+   "final_dist_cm": 4.4,
+   "mean_return": 304.88
+  },
+  {
+   "steps": 250000,
+   "success_rate": 0.1,
+   "final_dist_cm": 5.6,
+   "mean_return": 239.86
+  },
+  {
+   "steps": 275000,
+   "success_rate": 0.3,
+   "final_dist_cm": 4.9,
+   "mean_return": 310.26
+  },
+  {
+   "steps": 300000,
+   "success_rate": 0.4,
+   "final_dist_cm": 4.4,
+   "mean_return": 348.39
+  }
+ ],
+ "success_rate": 0.2833333333333334,
+ "mean_final_dist_cm": 5.134019241769454,
+ "mean_start_dist_cm": 9.095540301775523,
+ "mean_block_moved_cm": 4.968574358530527,
+ "episodes_block_moved_over_1cm": 0.7,
+ "mean_closest_gripper_block_gap_cm": 3.7658248857962624,
+ "mean_return": 283.33296335807745,
+ "components": {
+  "action": {
+   "mean": -0.050238007229835686,
+   "std": 0.03020024154009868,
+   "min": -0.13623216431077764,
+   "max": -0.00022850570859500152,
+   "early": -0.06110173951852344,
+   "late": -0.04555110024025551,
+   "share_of_return": 0.017123836155742207
+  },
+  "near_target": {
+   "mean": 0.21227674105900946,
+   "std": 0.25112331380643155,
+   "min": 0.0009550797174390718,
+   "max": 1.138200942546067,
+   "early": 0.1154697979623634,
+   "late": 0.2765458779876474,
+   "share_of_return": 0.07235542040789028
+  },
+  "progress": {
+   "mean": 0.010320919922089772,
+   "std": 0.06346530132039842,
+   "min": -0.45961940525868056,
+   "max": 0.5,
+   "early": 0.026903862249900067,
+   "late": 0.0016276443907422325,
+   "share_of_return": 0.00351792898380414
+  },
+  "push": {
+   "mean": 1.423185802892946,
+   "std": 0.504119803876519,
+   "min": 0.5737592250665385,
+   "max": 2.3657320035813036,
+   "early": 1.2366590174836656,
+   "late": 1.5363521024951612,
+   "share_of_return": 0.48509886939631586
+  },
+  "reach": {
+   "mean": 0.6141447952447989,
+   "std": 0.3438791001024232,
+   "min": 0.022073495404546707,
+   "max": 1.445860301572289,
+   "early": 0.6658429939166495,
+   "late": 0.5599329066113908,
+   "share_of_return": 0.2093338376572422
+  },
+  "stop": {
+   "mean": 0.12838938169176575,
+   "std": 0.3291796722130021,
+   "min": 0.0,
+   "max": 0.9999999999435246,
+   "early": 0.032583330613769224,
+   "late": 0.21428381015616663,
+   "share_of_return": 0.043762060986391474
+  },
+  "success": {
+   "mean": 0.49525,
+   "std": 1.219878042059943,
+   "min": 0.0,
+   "max": 3.5,
+   "early": 0.14411764705882354,
+   "late": 0.7954545454545454,
+   "share_of_return": 0.1688080464126138
+  }
+ },
+ "n_episodes": 20,
+ "shown_seed": 1002,
+ "runs": [
+  {
+   "seed": 1000,
+   "success_rate": 0.4,
+   "mean_final_dist_cm": 5.407424648217903
+  },
+  {
+   "seed": 1001,
+   "success_rate": 0.2,
+   "mean_final_dist_cm": 4.44250728393863
+  },
+  {
+   "seed": 1002,
+   "success_rate": 0.25,
+   "mean_final_dist_cm": 5.552125793151826
+  }
+ ],
+ "text": "This reward trained 3 policies from scratch with different random seeds. Success rates: 40%, 20%, 25% (mean 28%). Mean final block-to-target distances in cm: 5.4, 4.4, 5.6. The same reward gives different results from seed to seed; a difference between two rewards that is smaller than this spread is noise, not evidence. The details below are from the run with the median success rate.\n\nTraining: 300,000 SAC steps. This is a short judging run; the final policy trains for 1,000,000 steps, so low absolute success here is expected. Compare trends, not totals. Evaluation: 20 fixed episodes, deterministic policy.\nSuccess rate (independent check): 25%\nBlock-to-target distance: 9.1 cm at the start, 5.6 cm at the end (mean)\nBlock moved: 5.0 cm on average; it moved more than 1 cm in 70% of episodes\nClosest the gripper tip got to the block centre: 3.8 cm (mean). The block's half-width is 1.25 to 2.5 cm, so about 2 to 3 cm already means the tip is touching it\nMean episode return under your reward: 283.3\n\nLearning curve (validation, every evaluation):\nsteps, success_rate, final_dist_cm, mean_return\n25000, 0.00, 9.5, 155.8\n50000, 0.00, 8.5, 172.9\n75000, 0.00, 8.4, 174.4\n100000, 0.05, 7.0, 210.5\n125000, 0.10, 7.5, 200.6\n150000, 0.05, 6.5, 222.8\n175000, 0.05, 6.3, 225.8\n200000, 0.05, 5.6, 239.7\n225000, 0.30, 4.4, 304.9\n250000, 0.10, 5.6, 239.9\n275000, 0.30, 4.9, 310.3\n300000, 0.40, 4.4, 348.4\n\nReward components, per step over the evaluation episodes:\nname: mean, std, min, max | mean in first third of episode -> last third | share of |return|\naction: -0.050, 0.030, -0.136, -0.000 | -0.061 -> -0.046 | 2%\nnear_target: 0.212, 0.251, 0.001, 1.138 | 0.115 -> 0.277 | 7%\nprogress: 0.010, 0.063, -0.460, 0.500 | 0.027 -> 0.002 | 0%\npush: 1.423, 0.504, 0.574, 2.366 | 1.237 -> 1.536 | 49%\nreach: 0.614, 0.344, 0.022, 1.446 | 0.666 -> 0.560 | 21%\nstop: 0.128, 0.329, 0.000, 1.000 | 0.033 -> 0.214 | 4%\nsuccess: 0.495, 1.220, 0.000, 3.500 | 0.144 -> 0.795 | 17%"
+}

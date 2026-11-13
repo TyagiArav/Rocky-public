@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "89be38e8cd363c0c",
+   "log_dir": "data/gemini_logs/2026-11-12/161450_reward_89be38e8cd363c0c",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.07326975,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.07326975,
+ "reasoning": "Reward 1's stand-off margin placed the reaching goal 1.5 cm behind the block surface, discouraging contact and causing off-center slips, while lacking any incentive to decelerate once reaching the target. The updated reward targets the actual contact surface at the block's resting height to keep the push aligned, introduces multi-scale distance shaping to strongly guide the block into the 2 cm threshold, and rewards coming to rest within the target circle to prevent overshooting.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5521667633245433,
+   "max": 8.26237739726183,
+   "mean": 3.979609372017401,
+   "std": 2.9462862875998264,
+   "seconds_per_call": 1.0682220260302226e-05,
+   "components": {
+    "reach": {
+     "mean": 0.3720060716535025,
+     "min": 0.01095874568167998,
+     "max": 1.3758905252476965
+    },
+    "push": {
+     "mean": 2.2623296666200745,
+     "min": 0.4812813629301133,
+     "max": 4.0
+    },
+    "success": {
+     "mean": 1.38,
+     "min": 0.0,
+     "max": 3.0
+    },
+    "settle": {
+     "mean": 1.879303355066717e-12,
+     "min": 0.0,
+     "max": 5.295544396585505e-10
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

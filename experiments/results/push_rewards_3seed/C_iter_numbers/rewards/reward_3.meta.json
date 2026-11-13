@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "f11806f4bcd05201",
+   "log_dir": "data/gemini_logs/2026-11-12/150120_reward_f11806f4bcd05201",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.10561425,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.10561425,
+ "reasoning": "Previous policies pushed the block roughly 9 cm but consistently stalled or overshot at 3.3 to 4.3 cm from the target because steep push gradients and flipping goal vectors near zero distance actively drove the arm through the target zone. To solve this, push shaping is plateaued within a 1.5 cm radius and reaching rewards are locked at their maximum once the block enters the 2 cm goal, allowing the action penalty to naturally bring the arm to rest. In addition, the reaching reward targets a bounded line segment spanning from standoff to the rear contact surface, guiding the gripper into contact without penalizing it for pushing.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.7462418912473552,
+   "max": 9.486834785665145,
+   "mean": 5.231441988332764,
+   "std": 3.9022248053218043,
+   "seconds_per_call": 1.0759582898269096e-05,
+   "components": {
+    "reach": {
+     "mean": 0.8606846217840555,
+     "min": 0.03937675446829207,
+     "max": 1.5
+    },
+    "push": {
+     "mean": 2.137730914891678,
+     "min": 0.6829195837420698,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.019842367302168602,
+     "min": -0.04531232417157201,
+     "max": 0.5
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

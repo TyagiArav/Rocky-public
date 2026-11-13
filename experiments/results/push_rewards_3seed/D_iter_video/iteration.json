@@ -1,0 +1,119 @@
+{
+ "chosen_reward": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+ "chosen_index": 4,
+ "judged": [
+  {
+   "reward": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_0.py",
+   "success_rate": 0.4166666666666667,
+   "mean_final_dist_cm": 3.4903347191131373,
+   "runs": [
+    {
+     "seed": 1000,
+     "success_rate": 0.65,
+     "mean_final_dist_cm": 2.106598978877984
+    },
+    {
+     "seed": 1001,
+     "success_rate": 0.4,
+     "mean_final_dist_cm": 4.008333809434489
+    },
+    {
+     "seed": 1002,
+     "success_rate": 0.2,
+     "mean_final_dist_cm": 4.356071369026938
+    }
+   ]
+  },
+  {
+   "reward": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_1.py",
+   "success_rate": 0.2833333333333333,
+   "mean_final_dist_cm": 4.4305506934604795,
+   "runs": [
+    {
+     "seed": 1000,
+     "success_rate": 0.3,
+     "mean_final_dist_cm": 3.736597792975306
+    },
+    {
+     "seed": 1001,
+     "success_rate": 0.3,
+     "mean_final_dist_cm": 4.638896746331149
+    },
+    {
+     "seed": 1002,
+     "success_rate": 0.25,
+     "mean_final_dist_cm": 4.916157541074985
+    }
+   ]
+  },
+  {
+   "reward": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_2.py",
+   "success_rate": 0.2333333333333333,
+   "mean_final_dist_cm": 5.119040095034246,
+   "runs": [
+    {
+     "seed": 1000,
+     "success_rate": 0.25,
+     "mean_final_dist_cm": 5.691182555748023
+    },
+    {
+     "seed": 1001,
+     "success_rate": 0.25,
+     "mean_final_dist_cm": 5.359040325003747
+    },
+    {
+     "seed": 1002,
+     "success_rate": 0.2,
+     "mean_final_dist_cm": 4.306897404350969
+    }
+   ]
+  },
+  {
+   "reward": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_3.py",
+   "success_rate": 0.2833333333333333,
+   "mean_final_dist_cm": 4.465233129287854,
+   "runs": [
+    {
+     "seed": 1000,
+     "success_rate": 0.35,
+     "mean_final_dist_cm": 4.109238706628738
+    },
+    {
+     "seed": 1001,
+     "success_rate": 0.0,
+     "mean_final_dist_cm": 5.941324625915224
+    },
+    {
+     "seed": 1002,
+     "success_rate": 0.5,
+     "mean_final_dist_cm": 3.3451360553196
+    }
+   ]
+  },
+  {
+   "reward": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+   "success_rate": 0.43333333333333335,
+   "mean_final_dist_cm": 3.7067354783974014,
+   "runs": [
+    {
+     "seed": 1000,
+     "success_rate": 0.4,
+     "mean_final_dist_cm": 4.117317973933858
+    },
+    {
+     "seed": 1001,
+     "success_rate": 0.35,
+     "mean_final_dist_cm": 4.022146617458571
+    },
+    {
+     "seed": 1002,
+     "success_rate": 0.55,
+     "mean_final_dist_cm": 2.980741843799775
+    }
+   ]
+  }
+ ],
+ "revision_steps_spent": 4500000,
+ "validation_failures": 0,
+ "gemini_cost_usd": 0.34962675
+}

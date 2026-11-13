@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "eb64ccb5c96f75f1",
+   "log_dir": "data/gemini_logs/2026-11-12/143951_reward_eb64ccb5c96f75f1",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.074865,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.074865,
+ "reasoning": "In Reward 1, advancing from the standoff position into the block penalized reaching reward before the block moved, causing the arm to hover around 3.8 cm and stop short of the target. We introduce a zero-penalty push corridor along the approach axis so the arm transitions seamlessly from standoff to contact without losing reach reward. We also add an amplified progress term and a focused near-goal exponential to drive the block all the way through the 2 cm success threshold.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.5947221789988425,
+   "max": 9.261060271034935,
+   "mean": 4.723226908672312,
+   "std": 3.6297111944162843,
+   "seconds_per_call": 1.3279720054318507e-05,
+   "components": {
+    "reach": {
+     "mean": 0.44085439920140856,
+     "min": 0.03449461740369237,
+     "max": 1.314367993416998
+    },
+    "push": {
+     "mean": 1.6160434565164152,
+     "min": 0.47535198757428054,
+     "max": 2.5
+    },
+    "near_goal": {
+     "mean": 0.6462862101036593,
+     "min": 0.005929375355832749,
+     "max": 1.5
+    },
+    "progress": {
+     "mean": 0.2494955753669395,
+     "min": -0.14499943734903042,
+     "max": 0.5
+    },
+    "success": {
+     "mean": 1.84,
+     "min": 0.0,
+     "max": 4.0
+    },
+    "action": {
+     "mean": -0.06945273251611027,
+     "min": -0.14713098318669712,
+     "max": -0.0025618129885526387
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}

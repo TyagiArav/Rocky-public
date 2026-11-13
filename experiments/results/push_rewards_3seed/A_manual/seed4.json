@@ -1,0 +1,331 @@
+{
+ "condition": "A_manual",
+ "seed": 4,
+ "reward_file": "experiments/rewards/manual.py",
+ "steps": 1000000,
+ "heldout_success": 0.72,
+ "heldout_mean_final_dist_m": 0.021041520790509378,
+ "steps_to_threshold": 325000,
+ "curve": [
+  {
+   "steps": 25000.0,
+   "wall_s": 102.0,
+   "success_rate": 0.0,
+   "mean_final_dist_m": 0.0947,
+   "mean_return": -105.56,
+   "train_success_rate": 0.01
+  },
+  {
+   "steps": 50000.0,
+   "wall_s": 281.0,
+   "success_rate": 0.05,
+   "mean_final_dist_m": 0.0781,
+   "mean_return": -91.86,
+   "train_success_rate": 0.08
+  },
+  {
+   "steps": 75000.0,
+   "wall_s": 507.0,
+   "success_rate": 0.05,
+   "mean_final_dist_m": 0.0883,
+   "mean_return": -94.48,
+   "train_success_rate": 0.11
+  },
+  {
+   "steps": 100000.0,
+   "wall_s": 655.0,
+   "success_rate": 0.15,
+   "mean_final_dist_m": 0.0641,
+   "mean_return": -72.6,
+   "train_success_rate": 0.11
+  },
+  {
+   "steps": 125000.0,
+   "wall_s": 785.0,
+   "success_rate": 0.2,
+   "mean_final_dist_m": 0.0534,
+   "mean_return": -60.71,
+   "train_success_rate": 0.25
+  },
+  {
+   "steps": 150000.0,
+   "wall_s": 925.0,
+   "success_rate": 0.25,
+   "mean_final_dist_m": 0.0468,
+   "mean_return": -43.76,
+   "train_success_rate": 0.26
+  },
+  {
+   "steps": 175000.0,
+   "wall_s": 1056.0,
+   "success_rate": 0.2,
+   "mean_final_dist_m": 0.037,
+   "mean_return": -38.57,
+   "train_success_rate": 0.24
+  },
+  {
+   "steps": 200000.0,
+   "wall_s": 1184.0,
+   "success_rate": 0.3,
+   "mean_final_dist_m": 0.0452,
+   "mean_return": -40.97,
+   "train_success_rate": 0.38
+  },
+  {
+   "steps": 225000.0,
+   "wall_s": 1310.0,
+   "success_rate": 0.45,
+   "mean_final_dist_m": 0.0336,
+   "mean_return": -20.23,
+   "train_success_rate": 0.38
+  },
+  {
+   "steps": 250000.0,
+   "wall_s": 1452.0,
+   "success_rate": 0.25,
+   "mean_final_dist_m": 0.0355,
+   "mean_return": -37.52,
+   "train_success_rate": 0.42
+  },
+  {
+   "steps": 275000.0,
+   "wall_s": 1567.0,
+   "success_rate": 0.4,
+   "mean_final_dist_m": 0.0297,
+   "mean_return": -24.28,
+   "train_success_rate": 0.49
+  },
+  {
+   "steps": 300000.0,
+   "wall_s": 1702.0,
+   "success_rate": 0.4,
+   "mean_final_dist_m": 0.0331,
+   "mean_return": -22.63,
+   "train_success_rate": 0.5
+  },
+  {
+   "steps": 325000.0,
+   "wall_s": 1822.0,
+   "success_rate": 0.5,
+   "mean_final_dist_m": 0.0376,
+   "mean_return": -24.95,
+   "train_success_rate": 0.54
+  },
+  {
+   "steps": 350000.0,
+   "wall_s": 1939.0,
+   "success_rate": 0.75,
+   "mean_final_dist_m": 0.0215,
+   "mean_return": -1.12,
+   "train_success_rate": 0.43
+  },
+  {
+   "steps": 375000.0,
+   "wall_s": 2056.0,
+   "success_rate": 0.45,
+   "mean_final_dist_m": 0.0314,
+   "mean_return": -27.61,
+   "train_success_rate": 0.54
+  },
+  {
+   "steps": 400000.0,
+   "wall_s": 2173.0,
+   "success_rate": 0.25,
+   "mean_final_dist_m": 0.0435,
+   "mean_return": -45.5,
+   "train_success_rate": 0.56
+  },
+  {
+   "steps": 425000.0,
+   "wall_s": 2288.0,
+   "success_rate": 0.55,
+   "mean_final_dist_m": 0.0405,
+   "mean_return": -25.64,
+   "train_success_rate": 0.62
+  },
+  {
+   "steps": 450000.0,
+   "wall_s": 2400.0,
+   "success_rate": 0.45,
+   "mean_final_dist_m": 0.0282,
+   "mean_return": -11.94,
+   "train_success_rate": 0.65
+  },
+  {
+   "steps": 475000.0,
+   "wall_s": 2527.0,
+   "success_rate": 0.5,
+   "mean_final_dist_m": 0.0286,
+   "mean_return": -14.29,
+   "train_success_rate": 0.59
+  },
+  {
+   "steps": 500000.0,
+   "wall_s": 2657.0,
+   "success_rate": 0.45,
+   "mean_final_dist_m": 0.0357,
+   "mean_return": -23.23,
+   "train_success_rate": 0.59
+  },
+  {
+   "steps": 525000.0,
+   "wall_s": 2783.0,
+   "success_rate": 0.75,
+   "mean_final_dist_m": 0.0176,
+   "mean_return": 11.85,
+   "train_success_rate": 0.62
+  },
+  {
+   "steps": 550000.0,
+   "wall_s": 2918.0,
+   "success_rate": 0.75,
+   "mean_final_dist_m": 0.0226,
+   "mean_return": 12.76,
+   "train_success_rate": 0.62
+  },
+  {
+   "steps": 575000.0,
+   "wall_s": 3042.0,
+   "success_rate": 0.85,
+   "mean_final_dist_m": 0.0177,
+   "mean_return": 25.19,
+   "train_success_rate": 0.71
+  },
+  {
+   "steps": 600000.0,
+   "wall_s": 3186.0,
+   "success_rate": 0.65,
+   "mean_final_dist_m": 0.0233,
+   "mean_return": -5.07,
+   "train_success_rate": 0.66
+  },
+  {
+   "steps": 625000.0,
+   "wall_s": 3334.0,
+   "success_rate": 0.55,
+   "mean_final_dist_m": 0.022,
+   "mean_return": -2.29,
+   "train_success_rate": 0.61
+  },
+  {
+   "steps": 650000.0,
+   "wall_s": 3481.0,
+   "success_rate": 0.65,
+   "mean_final_dist_m": 0.0253,
+   "mean_return": -0.01,
+   "train_success_rate": 0.8
+  },
+  {
+   "steps": 675000.0,
+   "wall_s": 3641.0,
+   "success_rate": 0.7,
+   "mean_final_dist_m": 0.0225,
+   "mean_return": 5.23,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 700000.0,
+   "wall_s": 3796.0,
+   "success_rate": 0.65,
+   "mean_final_dist_m": 0.0199,
+   "mean_return": 0.13,
+   "train_success_rate": 0.66
+  },
+  {
+   "steps": 725000.0,
+   "wall_s": 3945.0,
+   "success_rate": 0.9,
+   "mean_final_dist_m": 0.0172,
+   "mean_return": 25.04,
+   "train_success_rate": 0.76
+  },
+  {
+   "steps": 750000.0,
+   "wall_s": 4092.0,
+   "success_rate": 0.75,
+   "mean_final_dist_m": 0.0181,
+   "mean_return": 4.27,
+   "train_success_rate": 0.64
+  },
+  {
+   "steps": 775000.0,
+   "wall_s": 4239.0,
+   "success_rate": 0.85,
+   "mean_final_dist_m": 0.0174,
+   "mean_return": 18.03,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 800000.0,
+   "wall_s": 4389.0,
+   "success_rate": 0.6,
+   "mean_final_dist_m": 0.0212,
+   "mean_return": -4.94,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 825000.0,
+   "wall_s": 4541.0,
+   "success_rate": 0.55,
+   "mean_final_dist_m": 0.0211,
+   "mean_return": 1.22,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 850000.0,
+   "wall_s": 4684.0,
+   "success_rate": 0.7,
+   "mean_final_dist_m": 0.0215,
+   "mean_return": 4.32,
+   "train_success_rate": 0.72
+  },
+  {
+   "steps": 875000.0,
+   "wall_s": 4825.0,
+   "success_rate": 0.7,
+   "mean_final_dist_m": 0.0222,
+   "mean_return": 2.53,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 900000.0,
+   "wall_s": 4987.0,
+   "success_rate": 0.7,
+   "mean_final_dist_m": 0.0147,
+   "mean_return": 10.33,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 925000.0,
+   "wall_s": 5137.0,
+   "success_rate": 0.8,
+   "mean_final_dist_m": 0.0179,
+   "mean_return": 12.6,
+   "train_success_rate": 0.73
+  },
+  {
+   "steps": 950000.0,
+   "wall_s": 5293.0,
+   "success_rate": 0.7,
+   "mean_final_dist_m": 0.0208,
+   "mean_return": 10.15,
+   "train_success_rate": 0.74
+  },
+  {
+   "steps": 975000.0,
+   "wall_s": 5429.0,
+   "success_rate": 0.8,
+   "mean_final_dist_m": 0.0176,
+   "mean_return": 20.56,
+   "train_success_rate": 0.8
+  },
+  {
+   "steps": 1000000.0,
+   "wall_s": 5527.0,
+   "success_rate": 0.6,
+   "mean_final_dist_m": 0.0345,
+   "mean_return": -12.17,
+   "train_success_rate": 0.78
+  }
+ ]
+}

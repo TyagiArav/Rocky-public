@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "a2e3aebded7f233b",
+   "log_dir": "data/gemini_logs/2026-11-12/171933_reward_a2e3aebded7f233b",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0944805,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0944805,
+ "reasoning": "### Reasoning\n- In Episode 2 of the video, reaching directly toward table height caused the gripper to collide with and pin the top of the block whenever the target lay between the robot base and the block; an adaptive clearance height based on horizontal distance keeps the gripper elevated until it is safely behind the block.\n- In Episodes 1 and 3, pushing stalled 3\u20134 cm away because the step bonus offered no gradient outside the 2 cm boundary and the previous dual-scale exponent was too steep; a moderate `near_goal` exponential provides a smooth ramp that pulls the block reliably across the finish threshold.\n- Re-introducing symmetrical progress penalization discourages bumping or deflecting the block away from the goal while maintaining the proven 12 mm standoff margin for stable rear contact.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.7186625741755641,
+   "max": 10.575467688351345,
+   "mean": 5.378740855447979,
+   "std": 3.9892860767252523,
+   "seconds_per_call": 1.3425972623129686e-05,
+   "components": {
+    "reach": {
+     "mean": 0.4144993014826027,
+     "min": 0.04166513137490875,
+     "max": 1.222105001998181
+    },
+    "push": {
+     "mean": 1.9392521478196985,
+     "min": 0.5704223850891366,
+     "max": 3.0
+    },
+    "near_goal": {
+     "mean": 0.7550283539461745,
+     "min": 0.04722422203388641,
+     "max": 1.5
+    },
+    "progress": {
+     "mean": 0.49941378471561376,
+     "min": -0.05437478900588641,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 1.84,
+     "min": 0.0,
+     "max": 4.0
+    },
+    "action": {
+     "mean": -0.06945273251611027,
+     "min": -0.14713098318669712,
+     "max": -0.0025618129885526387
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

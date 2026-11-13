@@ -1,0 +1,56 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "ec7a59188b7a349d",
+   "log_dir": "data/gemini_logs/2026-11-12/165722_reward_ec7a59188b7a349d",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0887145,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0887145,
+ "reasoning": "The previous policy reached the standoff point but frequently stalled around 4\u20135 cm from the target because hovering safely behind the block yielded substantial reward without the risk of losing contact. We tightened the standoff margin to 8 mm so maintaining physical contact is not penalized, and added a steep localized exponential term (`exp(-35 * d)`) to provide the necessary gradient to push across the 2 cm threshold. Finally, we made progress non-negative to eliminate harsh penalties from minor block rotations or slips that previously encouraged the arm to freeze.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.6598890195595729,
+   "max": 12.036389915269874,
+   "mean": 5.959483482677488,
+   "std": 4.722286329420561,
+   "seconds_per_call": 1.0994723221908014e-05,
+   "components": {
+    "reach": {
+     "mean": 0.3911573495235921,
+     "min": 0.029709849917959094,
+     "max": 1.1241391935050946
+    },
+    "push": {
+     "mean": 2.838175916352991,
+     "min": 0.5862105978388781,
+     "max": 5.0
+    },
+    "progress": {
+     "mean": 0.4996029493170147,
+     "min": 0.0,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action": {
+     "mean": -0.06945273251611027,
+     "min": -0.14713098318669712,
+     "max": -0.0025618129885526387
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": true
+}

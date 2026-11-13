@@ -1,0 +1,61 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "c805e8b51f715951",
+   "log_dir": "data/gemini_logs/2026-11-12/141918_reward_c805e8b51f715951",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0483015,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0483015,
+ "reasoning": "Reward 1 placed its pre-push standoff 1.5 cm behind the block edge, causing the policy to penalize making solid contact and settle for glancing sweeps that stopped around 4 cm away. Moving the gripper target to the actual rear contact surface keeps the reaching reward active while pushing, while adding a steep exponential within 4 cm provides the necessary gradient to push fully into the 2 cm success zone.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 1.0124089917021684,
+   "max": 8.52344117414274,
+   "mean": 4.572244828413323,
+   "std": 3.130235659117367,
+   "seconds_per_call": 1.3038613057384888e-05,
+   "components": {
+    "reach": {
+     "mean": 0.20135718038935377,
+     "min": 0.002789489394168605,
+     "max": 1.0167018163339
+    },
+    "dist": {
+     "mean": 1.941293871822346,
+     "min": 1.0023773014165605,
+     "max": 2.5
+    },
+    "near_target": {
+     "mean": 0.6046354078553416,
+     "min": 0.0014867514311372016,
+     "max": 1.5
+    },
+    "progress": {
+     "mean": 0.24968473460433718,
+     "min": -0.09062464834314402,
+     "max": 0.5
+    },
+    "success": {
+     "mean": 1.61,
+     "min": 0.0,
+     "max": 3.5
+    },
+    "action": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    }
+   }
+  }
+ },
+ "kept_previous": false,
+ "saw_video": false
+}
