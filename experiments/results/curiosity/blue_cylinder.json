@@ -1,0 +1,141 @@
+{
+ "success": true,
+ "problems": [],
+ "objects": [
+  {
+   "name": "blue_cylinder",
+   "shape": "cylinder",
+   "half_extents": [
+    0.0205,
+    0.0205,
+    0.03
+   ],
+   "skill": null
+  }
+ ],
+ "learned": {
+  "object": "blue_cylinder",
+  "shape": "cylinder",
+  "half_extents": [
+   0.0205,
+   0.0205,
+   0.03
+  ],
+  "size_ranges": [
+   [
+    0.0154,
+    0.0256
+   ],
+   [
+    0.0154,
+    0.0256
+   ],
+   [
+    0.0225,
+    0.0375
+   ]
+  ],
+  "env_kwargs": {
+   "object_shape": "cylinder",
+   "randomization": {
+    "block_half_size": [
+     [
+      0.0154,
+      0.0256
+     ],
+     [
+      0.0154,
+      0.0256
+     ],
+     [
+      0.0225,
+      0.0375
+     ]
+    ]
+   },
+   "max_joint_speed": 1.0,
+   "max_episode_steps": 150
+  },
+  "min_success": 0.6,
+  "tried": [],
+  "trained": {
+   "run_dir": "runs/curiosity/push_blue_cylinder_seed0_2000000",
+   "steps": 2000000,
+   "seed": 0,
+   "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+   "success_rate": 0.64,
+   "mean_final_dist_cm": 2.9,
+   "n": 50
+  },
+  "registered": {
+   "name": "push_blue_cylinder",
+   "interaction": "push",
+   "shape": "cylinder",
+   "half_size_low": [
+    0.0154,
+    0.0154,
+    0.0225
+   ],
+   "half_size_high": [
+    0.0256,
+    0.0256,
+    0.0375
+   ],
+   "env_kwargs": {
+    "object_shape": "cylinder",
+    "randomization": {
+     "block_half_size": [
+      [
+       0.0154,
+       0.0256
+      ],
+      [
+       0.0154,
+       0.0256
+      ],
+      [
+       0.0225,
+       0.0375
+      ]
+     ]
+    },
+    "max_joint_speed": 1.0,
+    "max_episode_steps": 150
+   },
+   "heldout_success": 0.64,
+   "added": "2026-11-13 06:44",
+   "learned_by": "training",
+   "steps": 2000000,
+   "seed": 0,
+   "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+   "object": "blue_cylinder"
+  }
+ },
+ "scene": {
+  "objects": [
+   {
+    "name": "blue_cylinder",
+    "shape": "cylinder",
+    "size": [
+     0.02051392667652755,
+     0.03
+    ],
+    "pos": [
+     0.2404730880654248,
+     -0.03995089809089021
+    ],
+    "mass": 0.05,
+    "friction": 0.6,
+    "rgba": [
+     0.2549019607843137,
+     0.4117647058823529,
+     1.0,
+     1.0
+    ]
+   }
+  ],
+  "target": null,
+  "target_radius": 0.02,
+  "interaction": "touch"
+ }
+}
