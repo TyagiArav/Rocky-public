@@ -9,7 +9,13 @@ def test_heldout_file_is_the_fixed_set():
     meta = json.loads(HELDOUT_PATH.read_text())
     configs = meta["configs"]
     assert len(configs) == 50 and meta["seed"] == HELDOUT_SEED
-    assert configs == make_configs(50, HELDOUT_SEED)  # regenerating gives the same file
+    # Regenerating gives the same file. Compared to 1e-12 because the last bit differs between
+    # machines (Mac vs the Linux cluster); runs score on the file, never on a regenerated set.
+    again = make_configs(50, HELDOUT_SEED)
+    assert [list(c) for c in configs] == [list(c) for c in again]
+    for a, b in zip(configs, again):
+        for k in a:
+            np.testing.assert_allclose(a[k], b[k], rtol=0, atol=1e-12)
     assert configs == load_heldout()
 
 
