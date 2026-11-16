@@ -5,6 +5,7 @@
 #$ -cwd
 module load python3/3.12.4
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export MUJOCO_GL=${MUJOCO_GL:-egl}  # nodes have no display; EGL renders offscreen (osmesa crashes)
 export PATH="$PWD/.venv/bin:$PATH"
 echo "host $(hostname) | $(lscpu | grep 'Model name' | sed 's/.*: *//') | start $(date)"
 "$@"
