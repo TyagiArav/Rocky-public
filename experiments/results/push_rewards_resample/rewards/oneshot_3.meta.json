@@ -1,0 +1,59 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "130ae90aafb340df",
+   "log_dir": "data/gemini_logs/2026-11-16/182926_reward_130ae90aafb340df",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0089175,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0089175,
+ "reasoning": "The reward guides the gripper to an adaptive contact point directly behind the block along the block-to-target vector, preventing erratic deflections. Distance-based exponential shaping combined with step progress incentivizes steady translation toward the goal while avoiding local plateaus. Finally, an explicit success bonus encourages the arm to settle the block within the required 2 cm threshold.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 1.1565305915634896,
+   "max": 10.205557619678725,
+   "mean": 5.342646953186116,
+   "std": 3.7180722085091418,
+   "seconds_per_call": 1.2550416868180036e-05,
+   "components": {
+    "reach": {
+     "mean": 0.49198243081205606,
+     "min": 0.04599282320492316,
+     "max": 1.4327162798730098
+    },
+    "dist": {
+     "mean": 2.1790970504248595,
+     "min": 0.9919842840497151,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.48962717154058877,
+     "min": -0.036249859337257606,
+     "max": 1.0
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action_penalty": {
+     "mean": -0.034726366258055134,
+     "min": -0.07356549159334856,
+     "max": -0.0012809064942763194
+    },
+    "table_penalty": {
+     "mean": -0.08333333333333333,
+     "min": -1.0,
+     "max": 0.0
+    }
+   }
+  }
+ }
+}

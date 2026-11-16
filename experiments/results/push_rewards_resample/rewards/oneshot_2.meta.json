@@ -1,0 +1,54 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "a444243f49671cc1",
+   "log_dir": "data/gemini_logs/2026-11-16/182909_reward_a444243f49671cc1",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.00981,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.00981,
+ "reasoning": "### Reasoning\nThe reward guides the arm to position its gripper directly behind the block relative to the target vector, preventing erratic collisions and encouraging clean, directional contact. A combination of continuous distance shaping ($\\tanh$) and per-step displacement progress reinforces advancing the block, while a bonus activates within the 2 cm threshold to incentivize settling cleanly on the target. Action and joint-velocity regularization ensure smooth joint control without interfering with pushing dynamics.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.46499792154283287,
+   "max": 5.527224782542244,
+   "mean": 2.7046027906250156,
+   "std": 2.0459286499836558,
+   "seconds_per_call": 1.3894166331738233e-05,
+   "components": {
+    "reach": {
+     "mean": 0.33028689829408286,
+     "min": 0.04890216184313861,
+     "max": 0.817554299425191
+    },
+    "dist": {
+     "mean": 0.740133031501545,
+     "min": 0.3195265565616803,
+     "max": 1.0
+    },
+    "progress": {
+     "mean": 0.2498423673021686,
+     "min": -0.04531232417157201,
+     "max": 0.5
+    },
+    "success": {
+     "mean": 1.4017036766562467,
+     "min": 0.0,
+     "max": 3.3972038697500064
+    },
+    "ctrl": {
+     "mean": -0.017363183129027567,
+     "min": -0.03678274579667428,
+     "max": -0.0006404532471381597
+    }
+   }
+  }
+ }
+}

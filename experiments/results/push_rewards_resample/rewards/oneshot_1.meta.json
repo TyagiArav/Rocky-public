@@ -1,0 +1,64 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "616ecaaadc6599ce",
+   "log_dir": "data/gemini_logs/2026-11-16/182848_reward_616ecaaadc6599ce",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0072225,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0072225,
+ "reasoning": "The reward decomposes pushing into positioning the gripper at an offset behind the block along the target vector (`reach`) and conveying the block forward (`progress` and `block_to_target`). Exponential distance metrics provide non-vanishing gradients across starting ranges, while the step-to-step displacement bonus actively reinforces forward momentum. Subtle action, velocity, and gripper height penalties maintain control smoothness and prevent table collisions without impeding fast training under SAC.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 0.30232734164906977,
+   "max": 5.7001732879845015,
+   "mean": 2.8104704907494398,
+   "std": 2.1023329820980345,
+   "seconds_per_call": 1.6047779936343432e-05,
+   "components": {
+    "reach": {
+     "mean": 0.17482388853202155,
+     "min": 0.005076502573473944,
+     "max": 0.7316414463807729
+    },
+    "progress": {
+     "mean": 0.4997477876834697,
+     "min": -0.07249971867451521,
+     "max": 1.0
+    },
+    "block_to_target": {
+     "mean": 1.2928347652131322,
+     "min": 0.3802815900594244,
+     "max": 2.0
+    },
+    "success": {
+     "mean": 0.92,
+     "min": 0.0,
+     "max": 2.0
+    },
+    "height_penalty": {
+     "mean": -0.05425275530819531,
+     "min": -1.0,
+     "max": -0.0
+    },
+    "action_penalty": {
+     "mean": -0.017363183129027567,
+     "min": -0.03678274579667428,
+     "max": -0.0006404532471381597
+    },
+    "vel_penalty": {
+     "mean": -0.005320012241960813,
+     "min": -0.022760058555875214,
+     "max": -0.00020199838288499788
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "validation_failures": 0,
+ "attempts": [
+  {
+   "key": "0d3052f5376080e6",
+   "log_dir": "data/gemini_logs/2026-11-16/182943_reward_0d3052f5376080e6",
+   "ok": true,
+   "errors": [],
+   "cost_usd": 0.0084,
+   "replayed": false
+  }
+ ],
+ "cost_usd": 0.0084,
+ "reasoning": "The reward shapes arm movement toward an ideal contact point positioned directly behind the block along the block-to-target axis, ensuring proper pushing alignment. A tanh-scaled distance term and a step-to-step progress term drive the block steadily into the target region. Action and velocity penalties encourage smooth, stable trajectories while keeping total returns bounded within SAC's optimal operating range.",
+ "sandbox": {
+  "ok": true,
+  "errors": [],
+  "stats": {
+   "n": 300,
+   "min": 1.2448325448407866,
+   "max": 9.936687541671052,
+   "mean": 5.29456514505447,
+   "std": 3.5559321066971727,
+   "seconds_per_call": 1.2418750363091627e-05,
+   "components": {
+    "reach": {
+     "mean": 0.3431934819641538,
+     "min": 0.03513739801802884,
+     "max": 0.8239548344659295
+    },
+    "goal_dist": {
+     "mean": 2.329552646186815,
+     "min": 1.2028527616998725,
+     "max": 3.0
+    },
+    "progress": {
+     "mean": 0.4192749570325611,
+     "min": -0.018124929668628803,
+     "max": 1.3833253789783628
+    },
+    "success": {
+     "mean": 2.3,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "action_penalty": {
+     "mean": -0.08681591564513784,
+     "min": -0.1839137289833714,
+     "max": -0.0032022662356907985
+    },
+    "vel_penalty": {
+     "mean": -0.010640024483921626,
+     "min": -0.04552011711175043,
+     "max": -0.00040399676576999575
+    }
+   }
+  }
+ }
+}
