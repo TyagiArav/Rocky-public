@@ -1,0 +1,20 @@
+{
+ "rewards": [
+  {
+   "reward": "video_r2_rev4",
+   "reward_file": "experiments/results/push_rewards_3seed_r2/D_iter_video/rewards/reward_4.py",
+   "seeds": [
+    4
+   ],
+   "steps": 1000000,
+   "heldout_success_per_seed": [
+    0.78
+   ],
+   "heldout_success_mean": 0.78,
+   "heldout_success_std": 0.0,
+   "steps_to_threshold_per_seed": [
+    375000
+   ]
+  }
+ ]
+}

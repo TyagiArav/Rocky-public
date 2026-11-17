@@ -1,0 +1,20 @@
+{
+ "rewards": [
+  {
+   "reward": "oneshot_2",
+   "reward_file": "experiments/results/push_rewards_resample/rewards/oneshot_2.py",
+   "seeds": [
+    3
+   ],
+   "steps": 1000000,
+   "heldout_success_per_seed": [
+    0.7
+   ],
+   "heldout_success_mean": 0.7,
+   "heldout_success_std": 0.0,
+   "steps_to_threshold_per_seed": [
+    300000
+   ]
+  }
+ ]
+}

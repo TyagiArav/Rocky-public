@@ -1,0 +1,20 @@
+{
+ "rewards": [
+  {
+   "reward": "manual",
+   "reward_file": "experiments/rewards/manual.py",
+   "seeds": [
+    7
+   ],
+   "steps": 1000000,
+   "heldout_success_per_seed": [
+    0.66
+   ],
+   "heldout_success_mean": 0.66,
+   "heldout_success_std": 0.0,
+   "steps_to_threshold_per_seed": [
+    325000
+   ]
+  }
+ ]
+}

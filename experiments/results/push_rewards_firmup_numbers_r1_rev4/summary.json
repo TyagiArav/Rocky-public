@@ -1,0 +1,20 @@
+{
+ "rewards": [
+  {
+   "reward": "numbers_r1_rev4",
+   "reward_file": "experiments/results/push_rewards_3seed/C_iter_numbers/rewards/reward_4.py",
+   "seeds": [
+    2
+   ],
+   "steps": 1000000,
+   "heldout_success_per_seed": [
+    0.9
+   ],
+   "heldout_success_mean": 0.9,
+   "heldout_success_std": 0.0,
+   "steps_to_threshold_per_seed": [
+    300000
+   ]
+  }
+ ]
+}
