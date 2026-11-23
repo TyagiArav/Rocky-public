@@ -111,11 +111,12 @@ def test_closest_skill_prefers_same_task_then_shape_then_size(tmp_path):
 
 
 @pytest.mark.slow
-def test_learn_object_trains_registers_then_transfers(tmp_path):
+def test_learn_object_trains_registers_then_transfers(tmp_path, monkeypatch):
     lib = SkillLibrary(tmp_path / "lib")
     logs = []
     rep = curiosity.learn_object(CAN, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
     assert rep["trained"]["steps"] == 1500 and rep["registered"]["learned_by"] == "training" and rep["trained"]["init_skill"] is None
+    assert rep["trained"]["steps_trained"] == 1500 and not rep["trained"]["stopped_early"]  # no validation check before the end
     assert lib.find("cylinder", CAN.aabb)["name"] == "push_can" and lib.policy_path(lib.get("push_can")).exists()
     bigger = ObjectSpec(name="tin", shape="cylinder", size=(0.028, 0.03), pos=(0.22, 0.0))
     assert lib.find("cylinder", bigger.aabb) is None
@@ -136,6 +137,23 @@ def test_learn_object_trains_registers_then_transfers(tmp_path):
     run = tmp_path / "runs" / f"push_drum_seed0_1500_from_{rep['trained']['init_skill']}"
     assert json.loads((run / "config.json").read_text())["init_policy"].endswith("policy.zip")
     assert (run / "checkpoints" / "policy_1000.zip").exists()
+    # Early stopping: with validation checks every 500 steps and a stop level any policy passes, the run ends at the first.
+    import yaml
+
+    cfg = yaml.safe_load((curiosity.REPO / curiosity.BASE_CONFIG).read_text())
+    (tmp_path / "base.yaml").write_text(yaml.safe_dump(dict(cfg, eval_every=500, eval_episodes=2)))
+    monkeypatch.setattr(curiosity, "BASE_CONFIG", str(tmp_path / "base.yaml"))
+    slab = ObjectSpec(name="slab", shape="box", size=(0.02, 0.02, 0.02), pos=(0.22, 0.0))
+    kw = dict(steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, fine_tune=False, log=logs.append)
+    rep = curiosity.learn_object(slab, lib, stop_margin=0.0, stop_confirm_episodes=3, **kw)
+    assert rep["trained"]["steps"] == 1500 and rep["trained"]["steps_trained"] == 500 and rep["trained"]["stopped_early"]
+    assert rep["registered"]["steps"] == 500 and "  stopped early at 500 of 1,500 steps" in logs
+    stopped = json.loads((tmp_path / "runs" / "push_slab_seed0_1500" / "early_stop.json").read_text())
+    assert stopped["stop_at"] == 0.0 and stopped["trigger"] == 0.0 and stopped["confirmations"][0]["episodes"] == 3
+    lib2 = SkillLibrary(tmp_path / "lib2")
+    assert curiosity.learn_object(slab, lib2, **kw)["trained"]["steps_trained"] == 500  # the finished run is reused
+    with pytest.raises(RuntimeError, match="stopped early"):  # but not passed off as a full-budget run
+        curiosity.learn_object(slab, SkillLibrary(tmp_path / "lib3"), early_stop=False, **kw)
 
 
 @pytest.mark.slow

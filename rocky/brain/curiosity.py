@@ -11,6 +11,8 @@ One pass:
      it is recorded as covering the new object and nothing is trained.
   5. Otherwise SAC trains in sim on a reward file that has passed the sandbox. Training starts from
      the closest skill in the library when there is one (fine-tuning), and from scratch otherwise.
+     It stops before the step budget once the policy is confirmed a margin above `min_success` on
+     validation setups (rocky.learn.train.EarlyStop); `--no-early-stop` always trains the full budget.
   6. The policy is scored by the fixed success check on 200 held-out setups of the new task. It joins
      the library only if it passes `min_success`; the `push_learned` skill can then use it.
   7. If it fails and a Gemini client is given, the failures are diagnosed on separate validation setups.
@@ -48,6 +50,8 @@ REWARDS = REPO / "experiments" / "rewards" / "curiosity"
 DIAGNOSIS_N = 200  # validation setups the failures are diagnosed on; never the held-out ones
 HELDOUT_N = 200  # 50 was too few: a skill that scored 64% on 50 setups scored 56% on 200
 EPISODE_STEPS = 150  # 100 steps at the experiments' 1.5 rad/s cap is the same motion budget
+STOP_MARGIN = 0.10  # training stops early at min_success plus this, confirmed on validation setups. 0.05 was too thin:
+# the box skill at 500k steps scored 78% on the confirmation setups and 62% on the held-out ones
 
 
 def size_ranges(half_extents, spread: float = SIZE_SPREAD) -> list[list[float]]:
@@ -88,11 +92,26 @@ def closest_skill(library: SkillLibrary, shape: str, half_extents, env_kwargs: d
     return min(same_task, key=distance) if same_task else None
 
 
+def trained_steps(run_dir: Path, steps: int) -> tuple[int, bool]:
+    """Steps a finished run actually trained, and whether it stopped before its budget of `steps`."""
+    record = run_dir / "early_stop.json"
+    r = json.loads(record.read_text()) if record.exists() else {}
+    return r.get("steps", steps), r.get("stopped_early", False)
+
+
 def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: int, init_policy: Path | None = None,
-          checkpoint_every: int | None = None) -> Path:
-    """One SAC run on the task. Returns the policy path; a finished run is not repeated."""
+          checkpoint_every: int | None = None, stop_at_success: float | None = None, stop_trigger: float | None = None,
+          stop_confirm_episodes: int | None = None) -> Path:
+    """One SAC run on the task. Returns the policy path; a finished run is not repeated.
+
+    With `stop_at_success` the run ends before `steps` once the policy is confirmed at that success rate
+    on validation setups; `trained_steps` then says how far it got.
+    """
     policy = run_dir / "policy.zip"
     if policy.exists():
+        if stop_at_success is None and trained_steps(run_dir, steps)[1]:
+            raise RuntimeError(f"{run_dir} holds a run that stopped early, and a full {steps:,}-step run was asked for; "
+                               "move it away to train again")
         return policy
     run_dir.mkdir(parents=True, exist_ok=True)
     cfg = yaml.safe_load((REPO / BASE_CONFIG).read_text())
@@ -103,7 +122,10 @@ def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: i
         proc = subprocess.run([sys.executable, "-m", "rocky.learn.train", "--config", str(run_dir / "train_config.yaml"),
                                "--seed", str(seed), "--run-dir", str(run_dir), "--skip-benchmark"]
                               + (["--init-policy", str(init_policy)] if init_policy else [])
-                              + (["--checkpoint-every", str(checkpoint_every)] if checkpoint_every else []),
+                              + (["--checkpoint-every", str(checkpoint_every)] if checkpoint_every else [])
+                              + (["--stop-at-success", str(stop_at_success)] if stop_at_success is not None else [])
+                              + (["--stop-trigger", str(stop_trigger)] if stop_trigger is not None else [])
+                              + (["--stop-confirm-episodes", str(stop_confirm_episodes)] if stop_confirm_episodes else []),
                               cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
     if proc.returncode != 0 or not policy.exists():
         raise RuntimeError(f"training failed; see {run_dir / 'train.log'}")
@@ -159,10 +181,14 @@ def familiarity(spec, library: SkillLibrary) -> list[dict]:
 def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_file: str = DEFAULT_REWARD,
                  min_success: float = MIN_SUCCESS, runs_root: Path | None = None, force_train: bool = False,
                  heldout_n: int = HELDOUT_N, fine_tune: bool = True, checkpoint_every: int | None = None,
-                 client=None, rewards_dir: Path | None = None, max_revisions: int = 1, log=print) -> dict:
+                 client=None, rewards_dir: Path | None = None, max_revisions: int = 1, early_stop: bool = True,
+                 stop_margin: float = STOP_MARGIN, stop_confirm_episodes: int | None = None, log=print) -> dict:
     """Get a push skill for one object: reuse a library skill that already works on it, or train one.
 
     With `fine_tune`, training starts from the closest library skill instead of from random weights.
+    With `early_stop`, a run ends before `steps` once a confirmation on validation setups (never the
+    held-out ones) reaches `min_success + stop_margin`; a routine validation score of `min_success`
+    triggers the confirmation. `steps_trained` and `stopped_early` in the report say what happened.
     With `client` (Gemini), a policy that fails the gate gets a reward revision aimed at the problem
     its failures show, and another training run, up to `max_revisions` times.
     """
@@ -201,30 +227,35 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
         log(f"  training {name}: {steps:,} steps, seed {seed}, reward {reward_file}"
             + (f", starting from {start['name']}" if start else ", from scratch"))
         policy = train(run_dir, env_kwargs, reward_file, steps, seed,
-                       init_policy=library.policy_path(start) if start else None, checkpoint_every=checkpoint_every)
+                       init_policy=library.policy_path(start) if start else None, checkpoint_every=checkpoint_every,
+                       stop_at_success=round(min_success + stop_margin, 6) if early_stop else None,
+                       stop_trigger=min_success if early_stop else None, stop_confirm_episodes=stop_confirm_episodes)
+        done, early = trained_steps(run_dir, steps)
+        if early:
+            log(f"  stopped early at {done:,} of {steps:,} steps")
         s = _score(policy, configs, env_kwargs)
         log(f"  held-out success on {obj.name}: {s['success_rate']:.0%} (needs {min_success:.0%})")
         return policy, dict(init_skill=start["name"] if start else None,
                             run_dir=str(run_dir.relative_to(REPO)) if run_dir.is_relative_to(REPO) else str(run_dir),
-                            steps=steps, seed=seed, reward_file=reward_file, **s)
+                            steps=steps, steps_trained=done, stopped_early=early, seed=seed, reward_file=reward_file, **s)
 
     policy, result = attempt(reward_file)
     report["trained"] = result
     tried = []  # rewards before the current one, for the next revision prompt
     while result["success_rate"] < min_success and client is not None and len(report["revisions"]) < max_revisions:
         k = len(report["revisions"]) + 1
-        rev = revise_reward(client, policy, result["reward_file"], env_kwargs, steps, name, rewards_dir, earlier=tried,
-                            revision=k, log=log)
+        rev = revise_reward(client, policy, result["reward_file"], env_kwargs, result["steps_trained"], name, rewards_dir,
+                            earlier=tried, revision=k, log=log)
         report["revisions"].append(rev)
         if not rev["reward_file"]:
             break
-        tried.append(dict(reward_file=result["reward_file"], diagnosis=rev["diagnosis"], train_steps=steps))
+        tried.append(dict(reward_file=result["reward_file"], diagnosis=rev["diagnosis"], train_steps=result["steps_trained"]))
         policy, result = attempt(rev["reward_file"], f"_rev{k}_{rev['diagnosis']['problem']}")
         rev["trained"] = result
     if result["success_rate"] >= min_success:
         report["registered"] = library.add(name, policy, env_kwargs=env_kwargs, heldout_success=result["success_rate"],
                                            learned_by="fine-tuning" if start else "training",
-                                           init_skill=start["name"] if start else None, steps=steps, seed=seed,
+                                           init_skill=start["name"] if start else None, steps=result["steps_trained"], seed=seed,
                                            reward_file=result["reward_file"], object=obj.name, **cover)
     return report
 
@@ -272,6 +303,9 @@ def main(argv=None):
     p.add_argument("--from-scratch", action="store_true", help="do not fine-tune from the closest library skill")
     p.add_argument("--checkpoint-every", type=int, help="save training checkpoints this often (steps)")
     p.add_argument("--no-revision", action="store_true", help="do not ask Gemini to revise the reward when the policy fails")
+    p.add_argument("--no-early-stop", action="store_true", help="always train the full step budget")
+    p.add_argument("--stop-margin", type=float, default=STOP_MARGIN,
+                   help="early stopping needs this much validation success above --min-success")
     p.add_argument("--out", type=Path, help="write the report JSON here")
     a = p.parse_args(argv)
 
@@ -285,7 +319,7 @@ def main(argv=None):
     report = explore(Rocky(SimBackend(scene)), client, steps=a.steps, seed=a.seed,
                      reward_file=a.reward_file, min_success=a.min_success, force_train=a.force_train,
                      fine_tune=not a.from_scratch, checkpoint_every=a.checkpoint_every,
-                     revise=not a.no_revision)
+                     revise=not a.no_revision, early_stop=not a.no_early_stop, stop_margin=a.stop_margin)
     out = a.out or RESULTS / f"{(report.get('learned') or {}).get('object', 'nothing_new')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1))
