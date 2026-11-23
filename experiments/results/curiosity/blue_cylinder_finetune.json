@@ -1,0 +1,85 @@
+{
+ "object": "blue_cylinder",
+ "shape": "cylinder",
+ "half_extents": [
+  0.0205,
+  0.0205,
+  0.03
+ ],
+ "size_ranges": [
+  [
+   0.0154,
+   0.0256
+  ],
+  [
+   0.0154,
+   0.0256
+  ],
+  [
+   0.0225,
+   0.0375
+  ]
+ ],
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "min_success": 0.6,
+ "tried": [],
+ "trained": {
+  "init_skill": "push_block",
+  "run_dir": "runs/curiosity/push_blue_cylinder_seed0_1000000_from_push_block",
+  "steps": 1000000,
+  "seed": 0,
+  "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+  "success_rate": 0.485,
+  "mean_final_dist_cm": 4.38,
+  "n": 200
+ },
+ "registered": null,
+ "box_skill_zero_shot": {
+  "success_rate": 0.59,
+  "mean_final_dist_cm": 3.02,
+  "n": 200
+ },
+ "checkpoints_success_200": {
+  "50000": 0.165,
+  "100000": 0.21,
+  "150000": 0.23,
+  "200000": 0.23,
+  "250000": 0.27,
+  "300000": 0.22,
+  "350000": 0.275,
+  "400000": 0.3,
+  "450000": 0.335,
+  "500000": 0.385,
+  "550000": 0.435,
+  "600000": 0.405,
+  "650000": 0.49,
+  "700000": 0.39,
+  "750000": 0.44,
+  "800000": 0.46,
+  "850000": 0.455,
+  "900000": 0.525,
+  "950000": 0.545,
+  "1000000": 0.53
+ },
+ "best_validation_policy_success_200": 0.545
+}

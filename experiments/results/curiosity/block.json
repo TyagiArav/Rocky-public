@@ -1,0 +1,100 @@
+{
+ "object": "block",
+ "shape": "box",
+ "half_extents": [
+  0.02,
+  0.02,
+  0.02
+ ],
+ "size_ranges": [
+  [
+   0.015,
+   0.025
+  ],
+  [
+   0.015,
+   0.025
+  ],
+  [
+   0.015,
+   0.025
+  ]
+ ],
+ "env_kwargs": {
+  "object_shape": "box",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.015,
+     0.025
+    ],
+    [
+     0.015,
+     0.025
+    ],
+    [
+     0.015,
+     0.025
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "min_success": 0.6,
+ "tried": [],
+ "trained": {
+  "init_skill": null,
+  "run_dir": "runs/curiosity/push_block_seed0_1000000",
+  "steps": 1000000,
+  "seed": 0,
+  "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+  "success_rate": 0.86,
+  "mean_final_dist_cm": 1.6,
+  "n": 200
+ },
+ "registered": {
+  "name": "push_block",
+  "interaction": "push",
+  "shape": "box",
+  "half_size_low": [
+   0.015,
+   0.015,
+   0.015
+  ],
+  "half_size_high": [
+   0.025,
+   0.025,
+   0.025
+  ],
+  "env_kwargs": {
+   "object_shape": "box",
+   "randomization": {
+    "block_half_size": [
+     [
+      0.015,
+      0.025
+     ],
+     [
+      0.015,
+      0.025
+     ],
+     [
+      0.015,
+      0.025
+     ]
+    ]
+   },
+   "max_joint_speed": 1.0,
+   "max_episode_steps": 150
+  },
+  "heldout_success": 0.86,
+  "added": "2026-11-23 12:32",
+  "learned_by": "training",
+  "init_skill": null,
+  "steps": 1000000,
+  "seed": 0,
+  "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+  "object": "block"
+ }
+}
