@@ -1,0 +1,170 @@
+{
+ "object": "blue_cylinder",
+ "reward_file": "experiments/rewards/curiosity/push_blue_cylinder_rev2_not_pushing.py",
+ "init_skill": "push_block",
+ "steps": 400000,
+ "seed": 0,
+ "heldout_n": 200,
+ "registered": null,
+ "note": "tilted = share of episodes where the can tilted more than 20 degrees at some step",
+ "scores": [
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_50000.zip",
+   "success": 0.255,
+   "tilted": 0.32,
+   "ended_tipped": 0.29,
+   "failures": {
+    "tipped": 50,
+    "overshot": 6,
+    "stalled_short": 28,
+    "never_moved": 41,
+    "near_miss": 10,
+    "pushed_off_line": 8,
+    "out_of_time": 5,
+    "left_workspace": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_100000.zip",
+   "success": 0.23,
+   "tilted": 0.315,
+   "ended_tipped": 0.255,
+   "failures": {
+    "tipped": 43,
+    "out_of_time": 12,
+    "never_moved": 40,
+    "stalled_short": 34,
+    "near_miss": 9,
+    "left_workspace": 2,
+    "pushed_off_line": 5,
+    "overshot": 9
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_150000.zip",
+   "success": 0.265,
+   "tilted": 0.24,
+   "ended_tipped": 0.205,
+   "failures": {
+    "tipped": 33,
+    "stalled_short": 38,
+    "pushed_off_line": 11,
+    "near_miss": 18,
+    "never_moved": 32,
+    "out_of_time": 8,
+    "overshot": 6,
+    "left_workspace": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_200000.zip",
+   "success": 0.27,
+   "tilted": 0.275,
+   "ended_tipped": 0.225,
+   "failures": {
+    "overshot": 18,
+    "tipped": 38,
+    "near_miss": 12,
+    "never_moved": 36,
+    "stalled_short": 30,
+    "out_of_time": 5,
+    "pushed_off_line": 7
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_250000.zip",
+   "success": 0.335,
+   "tilted": 0.305,
+   "ended_tipped": 0.235,
+   "failures": {
+    "tipped": 42,
+    "never_moved": 29,
+    "stalled_short": 24,
+    "overshot": 9,
+    "left_workspace": 2,
+    "near_miss": 12,
+    "out_of_time": 6,
+    "pushed_off_line": 9
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_300000.zip",
+   "success": 0.36,
+   "tilted": 0.29,
+   "ended_tipped": 0.245,
+   "failures": {
+    "tipped": 45,
+    "near_miss": 9,
+    "stalled_short": 26,
+    "never_moved": 25,
+    "left_workspace": 1,
+    "overshot": 6,
+    "out_of_time": 4,
+    "pushed_off_line": 12
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_350000.zip",
+   "success": 0.395,
+   "tilted": 0.27,
+   "ended_tipped": 0.23,
+   "failures": {
+    "tipped": 40,
+    "never_moved": 27,
+    "stalled_short": 21,
+    "out_of_time": 7,
+    "near_miss": 5,
+    "overshot": 8,
+    "pushed_off_line": 10,
+    "left_workspace": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/checkpoints/policy_400000.zip",
+   "success": 0.41,
+   "tilted": 0.28,
+   "ended_tipped": 0.235,
+   "failures": {
+    "tipped": 38,
+    "pushed_off_line": 6,
+    "near_miss": 5,
+    "stalled_short": 19,
+    "never_moved": 27,
+    "out_of_time": 7,
+    "left_workspace": 2,
+    "overshot": 14
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/policy.zip",
+   "success": 0.41,
+   "tilted": 0.275,
+   "ended_tipped": 0.225,
+   "failures": {
+    "tipped": 38,
+    "pushed_off_line": 8,
+    "overshot": 17,
+    "never_moved": 26,
+    "out_of_time": 4,
+    "stalled_short": 17,
+    "near_miss": 8
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2/best_policy.zip",
+   "success": 0.395,
+   "tilted": 0.27,
+   "ended_tipped": 0.23,
+   "failures": {
+    "tipped": 40,
+    "never_moved": 27,
+    "stalled_short": 21,
+    "out_of_time": 7,
+    "near_miss": 5,
+    "overshot": 8,
+    "pushed_off_line": 10,
+    "left_workspace": 3
+   }
+  }
+ ]
+}
