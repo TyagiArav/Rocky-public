@@ -249,7 +249,7 @@ Report due Dec 10.
   - Run 2 (20k warm-up steps on the loaded policy's own actions): 25% at 50k, 45% at 400k (final 44.5%). Still below 59%. (`curiosity/blue_cylinder_finetune_v2.json`; `rocky/learn/train.py` `FINE_TUNE_WARMUP_STEPS`)
   - Weak evidence: one seed per fine-tune setting.
 - Tipping revision 1 (one Gemini call, $0.0639): diagnosis on 200 validation setups of a failed can policy: 54% success; tipped = 49 of 92 failures; tilted in 35.5% of episodes; success 25% when tilted vs 70% upright; tilt starts a median 6 steps after first contact. (`curiosity/blue_cylinder_tipping_revision.json`)
-  - The file does not name the diagnosed policy. Check before citing (likely the 2M from-scratch seed-0 can policy).
+  - The diagnosed policy was the 2M from-scratch seed-0 can policy (`runs/curiosity/push_blue_cylinder_seed0_2000000/policy.zip`); the JSON does not record this.
   - Revised reward: push low on the can, upright bonus 1.5 per step, push/progress/success gated by an upright factor. (`experiments/rewards/curiosity/push_blue_cylinder_rev1_tipping.py`, renamed from `push_blue_cylinder_tipping.py` in commit 0f9ee41)
   - Result: failed. From scratch, the arm learned to leave the can alone: 0% at 250k (never_moved 174 of 200); three from-scratch seeds stopped near 325k at 0% validation. Fine-tune from box skill, 400k: 21% on 200. (`curiosity/blue_cylinder_rev1_tipping_training.json`; commit 0f9ee41)
   - Cause given: the per-step upright payment made not touching the can the safe choice. (commit 0f9ee41 message)
@@ -326,7 +326,6 @@ Needed:
 - [ ] Commit the upright-only success analysis (DERIVED) as code, e.g. a column in `rocky/learn/rescore.py`, so the table is reproducible. Scratch script was not committed.
 - [ ] Decide the headline measure: fixed check (pre-registered) as primary; upright-only as secondary.
 - [ ] Decide how to present the platform caveat: e.g. report manual seeds 0-4 only (all Mac) alongside 0-9.
-- [ ] Name the policy diagnosed for tipping revision 1 (`curiosity/blue_cylinder_tipping_revision.json` lacks it).
 - [ ] Rerun `experiments/scc/firmup_summary.sh` or ignore: each `push_rewards_firmup_*/summary.md|json` holds only one seed (see inconsistencies).
 - [ ] Make the new figures listed in section 9.
 - [ ] Optional, if time: one push seed trained on both Mac and SCC to measure the platform effect.
