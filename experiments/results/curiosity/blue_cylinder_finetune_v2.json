@@ -1,0 +1,69 @@
+{
+ "object": "blue_cylinder",
+ "shape": "cylinder",
+ "half_extents": [
+  0.0205,
+  0.0205,
+  0.03
+ ],
+ "size_ranges": [
+  [
+   0.0154,
+   0.0256
+  ],
+  [
+   0.0154,
+   0.0256
+  ],
+  [
+   0.0225,
+   0.0375
+  ]
+ ],
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "min_success": 0.6,
+ "tried": [],
+ "trained": {
+  "init_skill": "push_block",
+  "run_dir": "runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block",
+  "steps": 400000,
+  "seed": 0,
+  "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+  "success_rate": 0.445,
+  "mean_final_dist_cm": 4.42,
+  "n": 200
+ },
+ "registered": null,
+ "checkpoints_success_200": {
+  "50000": 0.25,
+  "100000": 0.285,
+  "150000": 0.32,
+  "200000": 0.365,
+  "250000": 0.305,
+  "300000": 0.32,
+  "350000": 0.375,
+  "400000": 0.45
+ },
+ "best_validation_policy_success_200": 0.25,
+ "note": "second fine-tune run: 20k warm-up steps on the loaded policy's own actions before the first update"
+}

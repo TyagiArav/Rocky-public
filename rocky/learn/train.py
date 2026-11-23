@@ -56,15 +56,27 @@ def make_model(cfg: dict, env: gym.Env, seed: int, tb_dir: Path | None = None) -
                tensorboard_log=str(tb_dir) if tb_dir else None, **sac)
 
 
-FINE_TUNE_WARMUP_STEPS = 1000  # steps collected before the first gradient update when fine-tuning
+FINE_TUNE_WARMUP_STEPS = 20_000  # steps the loaded policy acts before the first gradient update when fine-tuning
+
+
+class _PolicyWarmupSAC(SAC):
+    """SAC whose warm-up steps use the policy's own actions instead of random ones. Saves as plain SAC."""
+
+    def _sample_action(self, learning_starts, action_noise=None, n_envs=1):
+        return super()._sample_action(0, action_noise, n_envs)
 
 
 def load_model(cfg: dict, env: gym.Env, seed: int, init_policy: Path, tb_dir: Path | None = None) -> SAC:
-    """An existing policy set up to keep learning on `env`, with this run's SAC settings where they can change."""
+    """An existing policy set up to keep learning on `env`, with this run's SAC settings where they can change.
+
+    The replay buffer starts empty, so the loaded policy first acts on its own for the warm-up steps and
+    updates start from that data. Stable-Baselines3 would act at random during warm-up; a first run that
+    did (1,000 random steps, then updates) fell from 59% to 16% success within 50k steps.
+    """
     sac = {k: v for k, v in cfg["sac"].items() if k != "net_arch"}
-    sac["learning_starts"] = min(sac.get("learning_starts", FINE_TUNE_WARMUP_STEPS), FINE_TUNE_WARMUP_STEPS)
-    model = SAC.load(init_policy, env=env, device="cpu", tensorboard_log=str(tb_dir) if tb_dir else None,
-                     custom_objects=sac)
+    sac["learning_starts"] = cfg.get("fine_tune_warmup_steps", FINE_TUNE_WARMUP_STEPS)
+    model = _PolicyWarmupSAC.load(init_policy, env=env, device="cpu", tensorboard_log=str(tb_dir) if tb_dir else None,
+                                  custom_objects=sac)
     model.set_random_seed(seed)
     return model
 
