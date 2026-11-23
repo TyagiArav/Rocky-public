@@ -2,6 +2,9 @@
 
     uv run python -m rocky.learn.rescore                 # run everything (at most 4 worker processes)
     uv run python -m rocky.learn.rescore --from-cache    # rebuild the tables from episodes.json
+    uv run python -m rocky.learn.rescore --set firmup --score-only   # on the SCC, where the firm-up policies live
+    uv run python -m rocky.learn.rescore --set firmup --from-cache   # back here: firm-up tables
+    uv run python -m rocky.learn.rescore --combine       # all ten rewards, with the Welch tests of rocky.learn.stats
 
 Setups 0-49 are `experiments/heldout.json`; setups 50-199 continue the same random stream
 (`make_configs(200, HELDOUT_SEED)`), so the 200 are a superset of the fixed 50. Before anything is
@@ -9,6 +12,11 @@ written the scorer must reproduce each policy's stored 50-setup `heldout_success
 
 Success is the fixed check (`push_success`, block centre within 2 cm of the target at the last step).
 The reward plays no part. Simulation only. Writes experiments/results/push_rewards_rescore/.
+
+`--set firmup` scores the 40 firm-up policies (trained on the SCC by experiments/scc/firmup.sh) into
+experiments/results/push_rewards_rescore_firmup/; `--combine` then merges both sets under the group names of
+`rocky.learn.stats` (combined.md, combined.json in the same folder). Every policy records the machine that
+scored it, because MuJoCo results differ slightly between macOS and Linux.
 """
 
 from __future__ import annotations
@@ -17,19 +25,20 @@ import argparse
 import json
 import multiprocessing as mp
 import os
+import platform
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
 from rocky.learn.evaluate import HELDOUT_SEED, load_heldout, make_configs
-from rocky.learn.stats import describe, welch
 from rocky.sim.rewards import SUCCESS_THRESHOLD_M, push_success
 
 REPO = Path(__file__).resolve().parents[2]
 RUNS = REPO / "runs"
 RESULTS = REPO / "experiments" / "results"
 OUT = RESULTS / "push_rewards_rescore"
+OUT_FIRMUP = RESULTS / "push_rewards_rescore_firmup"
 BASE_CONFIG = REPO / "experiments" / "configs" / "push_manual.yaml"
 ENV_ID = "RockyPush-v0"
 N_SETUPS = 200
@@ -43,6 +52,14 @@ GROUPS = {
 }
 # (a, b, seeds or None for all): Welch's t-test on the 200-setup scores
 COMPARISONS = [("video_rev4", "oneshot", None), ("oneshot", "manual", range(5))]
+# The firm-up policies, under the group names of rocky.learn.stats.GROUPS (manual here is seeds 5-9 only).
+FIRMUP_GROUPS = {g: [(f"push_rewards_firmup_{g}", g)] for g in (
+    "manual", "oneshot_1", "oneshot_2", "oneshot_3", "oneshot_4", "video_r2_rev4", "numbers_r1_rev4", "numbers_r2_rev4")}
+SETS = {"local": (GROUPS, OUT), "firmup": (FIRMUP_GROUPS, OUT_FIRMUP)}
+# group names of this module's GROUPS -> those of rocky.learn.stats.GROUPS, for --combine
+LOCAL_TO_STATS = {"manual": "manual", "oneshot": "oneshot_0", "video_rev4": "video_r1_rev4"}
+# episodes.json of the local set was written before the machine was recorded; it was scored on this laptop
+LOCAL_MACHINE = "Darwin arm64, Apple M5 Pro (laptop)"
 
 # ---- failure categories ---------------------------------------------------------------
 # Thresholds, all on the recorded trajectory (one sample per 0.05 s control step, plus the start).
@@ -195,10 +212,26 @@ def record_episode(env, policy, config: dict) -> dict:
     return f
 
 
-def find_policies() -> list[dict]:
+def machine() -> str:
+    """Which machine scored a policy: OS, architecture, CPU model, host."""
+    cpu = platform.processor()
+    try:
+        cpu = next(l.split(":", 1)[1].strip() for l in Path("/proc/cpuinfo").read_text().splitlines()
+                   if l.startswith("model name"))
+    except (OSError, StopIteration):
+        try:  # macOS
+            import subprocess
+            cpu = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip() or cpu
+        except OSError:
+            pass
+    return f"{platform.system()} {platform.machine()}, {cpu} ({platform.node().split('.')[0]})"
+
+
+def find_policies(groups: dict | None = None) -> list[dict]:
+    """One job per seed<N>/policy.zip. With the default groups, any runs/push_rewards_firmup_* copied here join in."""
     jobs = []
-    sources = [(g, exp, label) for g, srcs in GROUPS.items() for exp, label in srcs]
-    for d in sorted(RUNS.glob("push_rewards_firmup_*")):  # none are on this laptop unless copied from the cluster
+    sources = [(g, exp, label) for g, srcs in (GROUPS if groups is None else groups).items() for exp, label in srcs]
+    for d in sorted(RUNS.glob("push_rewards_firmup_*")) if groups is None else []:  # none are on this laptop unless copied
         sources += [(f"{d.name}/{lab.name}", d.name, lab.name) for lab in sorted(d.iterdir()) if lab.is_dir()]
     for group, exp, label in sources:
         for p in sorted((RUNS / exp / label).glob("seed*/policy.zip"), key=lambda p: int(p.parent.name[4:])):
@@ -224,12 +257,13 @@ def _score(args) -> dict:
     env = gym.make(ENV_ID, **kwargs)
     episodes = [record_episode(env, policy, c) for c in configs]
     env.close()
-    return dict(job, episodes=episodes)
+    return dict(job, machine=machine(), episodes=episodes)
 
 
-def run(workers: int) -> list[dict]:
-    jobs, configs, kwargs = find_policies(), all_configs(), env_kwargs_used()
-    workers = max(1, min(workers, MAX_WORKERS, len(jobs)))
+def run(workers: int, groups: dict | None = None) -> list[dict]:
+    jobs, configs, kwargs = find_policies(groups), all_configs(), env_kwargs_used()
+    cap = int(os.environ.get("NSLOTS", MAX_WORKERS))  # inside a cluster job, the cores it was given
+    workers = max(1, min(workers, cap, len(jobs)))
     print(f"{len(jobs)} policies x {len(configs)} setups on {workers} processes, env kwargs {kwargs}", flush=True)
     out = []
     with mp.get_context("spawn").Pool(workers) as pool:
@@ -268,8 +302,10 @@ def _check_reproduction(results: list[dict], n: int = 50) -> list[dict]:
     return rows
 
 
-def analyse(results: list[dict], configs: list[dict]) -> dict:
+def analyse(results: list[dict], configs: list[dict], comparisons=COMPARISONS) -> dict:
     from scipy import stats
+
+    from rocky.learn.stats import describe, welch
 
     n = len(configs)
     policies = []
@@ -284,6 +320,9 @@ def analyse(results: list[dict], configs: list[dict]) -> dict:
             success_new150=float(np.mean([e["success"] for e in ep[50:]])),
             mean_final_dist_m=float(np.mean([e["final_dist"] for e in ep])),
             failures=int(sum(cats.values())), categories={c: cats.get(c, 0) for c in CATEGORIES}))
+        for k in ("machine", "other_scorings"):
+            if k in r:
+                policies[-1][k] = r[k]
 
     groups, by_group = {}, {}
     for p in policies:
@@ -295,14 +334,16 @@ def analyse(results: list[dict], configs: list[dict]) -> dict:
                          first50=describe(p["success_first50"] for p in ps),
                          mean_final_dist_m=float(np.mean([p["mean_final_dist_m"] for p in ps])),
                          episodes=n * len(ps), failures=sum(cats.values()), categories=cats)
-    comparisons = []
-    for a, b, seeds in COMPARISONS:
+        if all("machine" in p for p in ps):
+            groups[g]["machines"] = dict(Counter(p["machine"] for p in ps))
+    tests = []
+    for a, b, seeds in comparisons:
         for key in ("success_200", "success_first50"):
             xa = [p[key] for p in by_group.get(a, []) if seeds is None or p["seed"] in seeds]
             xb = [p[key] for p in by_group.get(b, []) if seeds is None or p["seed"] in seeds]
             if len(xa) > 1 and len(xb) > 1:
-                comparisons.append(dict(a=a, b=b, on=key, seeds="all" if seeds is None else f"{min(seeds)}-{max(seeds)}",
-                                        **welch(xa, xb)))
+                tests.append(dict(a=a, b=b, on=key, seeds="all" if seeds is None else f"{min(seeds)}-{max(seeds)}",
+                                  **welch(xa, xb)))
 
     # Which setups fail? The setup is the unit: its failure rate over all policies against its parameters.
     fail = np.array([[not e["success"] for e in r["episodes"]] for r in results])  # policies x setups
@@ -364,9 +405,11 @@ def analyse(results: list[dict], configs: list[dict]) -> dict:
             failure_rate_tipped=float(bad[tip].mean()), failure_rate_upright=float(bad[~tip].mean()),
             failures_tipped=int((bad & tip).sum()), failures_upright=int((bad & ~tip).sum()),
             tipped_failures_by_position=dict(Counter(categorise(e, by_position=True) for e in t_fail)),
-            tipped_failures_tipped_outside_threshold=float(np.mean([e["dist_at_tip"] > SUCCESS_THRESHOLD_M for e in t_fail])),
-            median_tip_step=float(np.median([e["tip_step"] for e in eps if ended_tipped(e)])),
-            median_dist_at_tip_m=float(np.median([e["dist_at_tip"] for e in eps if ended_tipped(e)])))
+            # blocks counted as tipped only for sitting > LIFT_M off resting height never tilted, so have no tip step
+            tipped_failures_tipped_outside_threshold=float(np.mean([e["dist_at_tip"] > SUCCESS_THRESHOLD_M
+                                                                    for e in t_fail if e["tip_step"] is not None])),
+            median_tip_step=float(np.median([e["tip_step"] for e in eps if ended_tipped(e) and e["tip_step"] is not None])),
+            median_dist_at_tip_m=float(np.median([e["dist_at_tip"] for e in eps if ended_tipped(e) and e["tip_step"] is not None])))
     tip_rate = np.array([[ended_tipped(e) for e in r["episodes"]] for r in results]).mean(axis=0)
     rho = stats.spearmanr(tip_rate, rate)
     slender = np.array([p["slenderness"] for p in params])
@@ -386,7 +429,7 @@ def analyse(results: list[dict], configs: list[dict]) -> dict:
     return dict(
         n_setups=n, heldout_seed=HELDOUT_SEED, env_id=ENV_ID, env_kwargs=env_kwargs_used(),
         success_threshold_m=SUCCESS_THRESHOLD_M, reproduction=_check_reproduction(results),
-        policies=policies, groups=groups, comparisons=comparisons,
+        policies=policies, groups=groups, comparisons=tests,
         category_definitions=CATEGORIES, category_detail=detail, tipping=tipping, setups=setups)
 
 
@@ -474,35 +517,196 @@ def markdown(s: dict) -> str:
     return "\n".join(L) + "\n"
 
 
-def main(argv=None) -> dict:
-    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--workers", type=int, default=MAX_WORKERS, help=f"worker processes (capped at {MAX_WORKERS})")
-    p.add_argument("--from-cache", action="store_true", help="reuse episodes.json instead of running the policies")
-    p.add_argument("--out", type=Path, default=OUT)
-    args = p.parse_args(argv)
+def seed_table(s: dict, descriptions: dict | None = None) -> str:
+    """Per reward: seeds, mean, sample SD, 95% t interval, every seed's score on all setups, and where it was scored."""
+    pct = lambda x: f"{100 * x:.1f}%"
+    L = [f"## Per reward, seed by seed ({s['n_setups']} setups)", "",
+         "| Reward | Seeds | Mean | Sample SD (points) | 95% CI | Per seed | Scored on |", "| --- |" + " --- |" * 6]
+    for g, r in s["groups"].items():
+        name = f"{g}: {descriptions[g]}" if descriptions and g in descriptions else g
+        seeds = ", ".join(f"{k} {pct(v)}" for k, v in zip(r["seeds"], r["per_seed_200"]))
+        where = "; ".join(f"{m} x{k}" for m, k in r.get("machines", {}).items()) or "not recorded"
+        L.append(f"| {name} | n={r['n']} | {pct(r['mean'])} | {100 * r['sd']:.1f} | {pct(r['ci95'][0])} to {pct(r['ci95'][1])} | "
+                 f"{seeds} | {where} |")
+    return "\n".join(L) + "\n"
 
-    cache = args.out / "episodes.json"
+
+def with_seed_table(md: str, s: dict, descriptions: dict | None = None) -> str:
+    return md.replace("\n## Failure categories", "\n" + seed_table(s, descriptions) + "\n## Failure categories", 1)
+
+
+def load_results(out: Path) -> list[dict]:
+    results = json.loads((out / "episodes.json").read_text())["policies"]
+    for r in results:  # categories follow the current definitions
+        for e in r["episodes"]:
+            e["category"] = categorise(e)
+    return results
+
+
+def gather(caches: list[Path], groups: dict) -> tuple[list[dict], list[dict]]:
+    """Partial episodes.json files (one per cluster task, or a group scored on two CPU types) -> (configs, results).
+
+    MuJoCo rollouts differ slightly between CPU generations, so a policy is only rescored faithfully on the kind of CPU
+    its stored 50-setup score came from. Per policy the first scoring that reproduces the stored score is kept;
+    every other scoring of it is listed under `other_scorings` (machine, first-50 and 200-setup success).
+    """
+    configs, by_policy = None, {}
+    for c in caches:
+        d = json.loads((Path(c) / "episodes.json").read_text())
+        configs = configs or d["configs"]
+        for r in d["policies"]:
+            by_policy.setdefault(r["policy"], []).append(r)
+    order = list(groups)
+    results = []
+    for runs in by_policy.values():
+        ok = [r for r in runs if np.mean([e["success"] for e in r["episodes"][:50]]) == r["stored_heldout_success"]]
+        keep = (ok or runs)[0]
+        keep["other_scorings"] = [dict(machine=r.get("machine"), reproduced=r in ok,
+                                       success_first50=float(np.mean([e["success"] for e in r["episodes"][:50]])),
+                                       success_200=float(np.mean([e["success"] for e in r["episodes"]])))
+                                  for r in runs if r is not keep]
+        results.append(keep)
+    results.sort(key=lambda r: (order.index(r["group"]) if r["group"] in order else len(order), r["seed"]))
+    return configs, results
+
+
+def machine_notes(s: dict) -> str:
+    """Policies scored on more than one kind of CPU: how far the scores moved."""
+    rows = [p for p in s["policies"] if p.get("other_scorings")]
+    if not rows:
+        return ""
+    pct = lambda x: f"{100 * x:.1f}%"
+    L = ["## Same policy, different CPU", "",
+         "Each policy is kept from the first scoring that reproduces its stored 50-setup score (in practice the CPU type it "
+         "was trained and first scored on). Other scorings of the same policy:", "",
+         "| Group | Seed | Kept: machine | First 50 | All 200 | Other: machine | First 50 | All 200 |", "| --- |" + " --- |" * 7]
+    for p in rows:
+        for o in p["other_scorings"]:
+            L.append(f"| {p['group']} | {p['seed']} | {p.get('machine', '?')} | {pct(p['success_first50'])} | {pct(p['success_200'])} | "
+                     f"{o['machine']} | {pct(o['success_first50'])} | {pct(o['success_200'])} |")
+    return "\n".join(L) + "\n"
+
+
+def merge(local: list[dict], firmup: list[dict]) -> list[dict]:
+    """Both sets under rocky.learn.stats group names, in its order, seeds ascending; each (group, seed) once."""
+    from rocky.learn import stats
+
+    for r in local:
+        r["group"] = LOCAL_TO_STATS[r["group"]]
+        r.setdefault("machine", LOCAL_MACHINE)
+    order = list(stats.GROUPS)
+    results = sorted(local + firmup, key=lambda r: (order.index(r["group"]), r["seed"]))
+    for r in results:
+        src = f"{r['experiment']}/{r['label']}"
+        if src not in stats.GROUPS[r["group"]][1]:
+            raise ValueError(f"{src} seed {r['seed']} is not a source of {r['group']} in rocky.learn.stats.GROUPS")
+    keys = [(r["group"], r["seed"]) for r in results]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"duplicate group/seed: {sorted(k for k in set(keys) if keys.count(k) > 1)}")
+    return results
+
+
+def oneshot_resampling(s: dict) -> dict | None:
+    """rocky.learn.stats' spread between the five one-shot rewards, on the seeds they share, with 200-setup scores."""
+    from scipy import stats as st
+
+    from rocky.learn.stats import ONESHOTS, describe
+
+    by = {g: {p["seed"]: p["success_200"] for p in s["policies"] if p["group"] == g} for g in ONESHOTS}
+    if not all(by.values()):
+        return None
+    shared = sorted(set.intersection(*(set(d) for d in by.values())))
+    means = {g: float(np.mean([by[g][k] for k in shared])) for g in ONESHOTS}
+    f = st.f_oneway(*([by[g][k] for k in shared] for g in ONESHOTS))
+    return dict(seeds=shared, mean_per_reward=means, **describe(means.values()),
+                anova_F=float(f.statistic), anova_p=float(f.pvalue))
+
+
+def combine(local_out: Path = OUT, firmup_out: Path = OUT_FIRMUP) -> dict:
+    from rocky.learn import stats
+
+    results = merge(load_results(local_out), load_results(firmup_out))
+    bad = [r for r in _check_reproduction(results) if not r["ok"]]
+    if bad:
+        raise SystemExit("stored 50-setup scores not reproduced:\n" + "\n".join(f"  {r['policy']}" for r in bad))
+    summary = analyse(results, all_configs(), stats.COMPARISONS)
+    summary["descriptions"] = {g: stats.GROUPS[g][0] for g in summary["groups"]}
+    summary["sources"] = {"local": str(local_out.relative_to(REPO)), "firmup": str(firmup_out.relative_to(REPO))}
+    summary["oneshot_resampling"] = rs = oneshot_resampling(summary)
+    md = with_seed_table(markdown(summary), summary, summary["descriptions"])
+    head = (f"All ten rewards of `rocky.learn.stats` on the same {summary['n_setups']} setups: the {len(results)} policies of "
+            f"`{summary['sources']['local']}` (scored on this laptop) and `{summary['sources']['firmup']}` (scored on the SCC), "
+            "under the group names of `rocky.learn.stats`. The Welch tests are those of `rocky.learn.stats`; `success_first50` "
+            "rows reproduce its 50-setup numbers.\n")
+    md = md.replace("\n\n## Per policy", "\n" + head + "\n## Per policy", 1)
+    if rs:
+        md = md.replace("\n## Failure categories", f"\nOne-shot rewards on seeds {rs['seeds'][0]}-{rs['seeds'][-1]}, 200 setups: " +
+                        ", ".join(f"{g} {100 * m:.1f}%" for g, m in rs["mean_per_reward"].items()) +
+                        f". Between-reward sample SD {100 * rs['sd']:.1f} points; one-way ANOVA F = {rs['anova_F']:.2f}, "
+                        f"p = {rs['anova_p']:.3f}.\n\n## Failure categories", 1)
+    if notes := machine_notes(summary):
+        md += "\n" + notes
+    (firmup_out / "combined.json").write_text(json.dumps(summary, indent=1))
+    (firmup_out / "combined.md").write_text(md)
+    print(md)
+    return summary
+
+
+def main(argv=None) -> dict | None:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--workers", type=int, default=MAX_WORKERS,
+                   help=f"worker processes (capped at {MAX_WORKERS}, or at $NSLOTS inside a cluster job)")
+    p.add_argument("--from-cache", action="store_true", help="reuse episodes.json instead of running the policies")
+    p.add_argument("--set", choices=list(SETS), default="local", help="which policies: local (default) or firmup")
+    p.add_argument("--only", nargs="+", metavar="GROUP", help="score only these groups of the set (e.g. one per cluster task)")
+    p.add_argument("--score-only", action="store_true", help="write episodes.json and check reproduction; no tables "
+                                                             "(needs no scipy)")
+    p.add_argument("--gather", nargs="+", type=Path, metavar="DIR",
+                   help="build the set's episodes.json from these folders' partial episodes.json, then the tables")
+    p.add_argument("--combine", action="store_true", help="merge the local and firm-up episodes.json into combined.md/json")
+    p.add_argument("--out", type=Path, default=None, help="output folder (default: that of the set)")
+    args = p.parse_args(argv)
+    if args.combine:
+        return combine()
+
+    groups, default_out = SETS[args.set]
+    if args.only:
+        if unknown := set(args.only) - set(groups):
+            p.error(f"not groups of the {args.set} set: {sorted(unknown)}")
+        groups = {g: groups[g] for g in args.only}
+    out = args.out or default_out
+    cache = out / "episodes.json"
     configs = all_configs()
-    if args.from_cache:
-        results = json.loads(cache.read_text())["policies"]
-        for r in results:  # categories follow the current definitions
-            for e in r["episodes"]:
-                e["category"] = categorise(e)
+    if args.gather:
+        gathered, results = gather(args.gather, groups)
+        for x, y in zip(gathered, configs, strict=True):  # setups 50-199 are regenerated, equal to rounding across OSes
+            for k in x:
+                np.testing.assert_allclose(x[k], y[k], rtol=0, atol=1e-12, err_msg="gathered episodes ran on other setups")
+        out.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(dict(configs=gathered, policies=results)))
+        results = load_results(out)
+    elif args.from_cache:
+        results = load_results(out)
     else:
-        results = run(args.workers)
-        args.out.mkdir(parents=True, exist_ok=True)
+        results = run(args.workers, None if args.set == "local" and not args.only else groups)
+        out.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(dict(configs=configs, policies=results)))
-    if not any(d.is_dir() and any(d.glob("*/seed*/policy.zip")) for d in RUNS.glob("push_rewards_firmup_*")):
+    if args.set == "local" and not any(d.is_dir() and any(d.glob("*/seed*/policy.zip")) for d in RUNS.glob("push_rewards_firmup_*")):
         print("no runs/push_rewards_firmup_*/**/policy.zip on this machine; firm-up policies not rescored")
 
     bad = [r for r in _check_reproduction(results) if not r["ok"]]
     if bad:
         raise SystemExit("stored 50-setup scores not reproduced, nothing written:\n" +
                          "\n".join(f"  {r['policy']}: stored {r['stored']}, rescored {r['rescored']}" for r in bad))
-    summary = analyse(results, configs)
-    (args.out / "summary.json").write_text(json.dumps(summary, indent=1))
+    if args.score_only:
+        print(f"{len(results)} policies reproduce their stored 50-setup scores; episodes in {cache}")
+        return None
+    summary = analyse(results, configs, COMPARISONS if args.set == "local" else [])
+    (out / "summary.json").write_text(json.dumps(summary, indent=1))
     md = markdown(summary)
-    (args.out / "summary.md").write_text(md)
+    if args.set != "local":
+        md = with_seed_table(md, summary) + ("\n" + machine_notes(summary) if machine_notes(summary) else "")
+    (out / "summary.md").write_text(md)
     print(md)
     return summary
 

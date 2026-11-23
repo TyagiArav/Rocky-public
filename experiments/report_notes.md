@@ -189,11 +189,38 @@ Report due Dec 10.
 | oneshot vs manual | first 50 | 0-4 (5, 5) | +6.0 | 1.74 | 7.9 | 0.121 |
 
 - Per-policy shifts from 50 to 200 setups are large: video seed 0 94.0% -> 85.0%; oneshot seed 4 68.0% -> 79.0%; manual seed 2 58.0% -> 64.5%. (rescore, "Per policy")
-- PENDING: 200-setup rescore of the 40 SCC firm-up policies (manual 5-9, oneshot_1..4, video_r2_rev4, numbers_r1_rev4, numbers_r2_rev4). Expected output `experiments/results/push_rewards_rescore_firmup/` and `combined.md|json` (`rocky/learn/rescore.py` `--set firmup`, `--combine`). Slot:
-  - [ ] Table: all 10 groups on 200 setups, n, mean, SD, CI. Source: ___
-  - [ ] Welch tests of `stats.COMPARISONS` on 200 setups. Source: ___
-  - [ ] Failure categories and tipping for all 10 groups. Source: ___
-  - [ ] Machine that scored each policy (rescore records it). Check SCC-scored first-50 scores reproduce the stored ones.
+### 4d. 200 held-out setups, all 10 groups, 65 policies (`experiments/results/push_rewards_rescore_firmup/combined.md|json`)
+- Added 2026-11-23. The 40 SCC policies were scored on the SCC; the 25 Mac policies on the Mac. All 65 reproduce their stored 50-setup scores exactly.
+- Use this table as the main results table.
+
+| Group | n | Mean (200) | Sample SD (pts) | 95% CI | Mean on first 50 | Upright-only success (200), 95% CI |
+| --- | --- | --- | --- | --- | --- | --- |
+| manual | 10 | 71.0% | 5.6 | 67.0 to 75.1% | 66.8% | 63.8% (60.0 to 67.5) |
+| oneshot_0 | 10 | 80.7% | 6.0 | 76.4 to 84.9% | 79.0% | 69.0% (66.3 to 71.8) |
+| oneshot_1 | 5 | 79.9% | 2.9 | 76.3 to 83.5% | 78.4% | 69.3% (66.6 to 72.0) |
+| oneshot_2 | 5 | 73.5% | 2.4 | 70.6 to 76.4% | 70.8% | 66.8% (65.2 to 68.4) |
+| oneshot_3 | 5 | 81.0% | 2.6 | 77.7 to 84.3% | 82.8% | 67.9% (64.7 to 71.1) |
+| oneshot_4 | 5 | 73.1% | 9.2 | 61.6 to 84.6% | 72.8% | 64.2% (55.3 to 73.1) |
+| video_r1_rev4 (judge-selected) | 10 | 86.9% | 3.5 | 84.5 to 89.4% | 87.0% | 68.5% (65.5 to 71.4) |
+| video_r2_rev4 (discarded) | 5 | 77.7% | 5.3 | 71.1 to 84.3% | 75.6% | 64.8% (62.5 to 67.1) |
+| numbers_r1_rev4 (discarded) | 5 | 81.9% | 4.5 | 76.3 to 87.5% | 78.4% | 68.6% (67.5 to 69.7) |
+| numbers_r2_rev4 (discarded) | 5 | 79.2% | 2.7 | 75.9 to 82.5% | 75.6% | 70.2% (65.9 to 74.5) |
+
+- Upright-only column is DERIVED (success and not `ended_tipped`, from both `episodes.json` files); not yet in a committed results file.
+
+| Welch comparison (combined) | Seeds | Diff on 200 (pts) | p on 200 | Diff, p on 50 |
+| --- | --- | --- | --- | --- |
+| oneshot_0 vs manual | all (10, 10) | +9.6 | 0.002 | +12.2, 0.003 |
+| video_r1_rev4 vs oneshot_0 | all (10, 10) | +6.3 | 0.012 | +8.0, 0.024 |
+| video_r1_rev4 vs oneshot_3 | 0-4 (5, 5) | +5.2 | 0.030 | +2.8, 0.456 |
+| video_r2_rev4 vs oneshot_0 | 0-4 (5, 5) | -0.2 | 0.95 | +2.0, 0.527 |
+| numbers_r1_rev4 vs oneshot_0 | 0-4 (5, 5) | +4.0 | 0.18 | +4.8, 0.315 |
+| numbers_r2_rev4 vs oneshot_0 | 0-4 (5, 5) | +1.3 | 0.58 | +2.0, 0.543 |
+
+- One-shot spread on seeds 0-4, 200 setups: between-reward SD 3.6 pts; ANOVA F=2.66, p=0.063.
+- Changed versus 50 setups: video_r1_rev4 now beats the best fresh one-shot (oneshot_3) at p=0.030, n=5 per side. Suggestive, not settled; it would not survive a multiple-comparison correction. The discarded revisions are still not distinguishable from oneshot_0.
+- Upright-only: every Gemini reward is between 64% and 70%; the as-scored differences between Gemini rewards come mostly from tipped blocks that land within 2 cm.
+- CPU dependence: MuJoCo rollouts differ between CPU generations on the SCC. The same policy's 200-setup score moves by up to about 4 points between Broadwell and Cascade Lake nodes. Each policy's kept score is from the first scoring that reproduces its stored 50-setup score. With the other CPU's scores, video_r1_rev4 vs oneshot_3 is p=0.037. (`combined.md`, "Same policy, different CPU")
 
 ## 5. Failure analysis (rescore; 25 Mac policies, 200 setups each)
 
@@ -321,7 +348,7 @@ Needed:
 
 ## 10. Open items before submission
 
-- [ ] PENDING: firm-up rescore on 200 setups (40 SCC policies) -> fill 4c slot and redo 4c/5 tables for 10 groups.
+- [x] Firm-up rescore on 200 setups: done, section 4d. Failure-category tables in section 5 still cover the 25 Mac policies only; the 10-group version is in `push_rewards_rescore_firmup/combined.md`.
 - [ ] PENDING: can runs with revision-2 reward -> fill section 6 slot.
 - [ ] Commit the upright-only success analysis (DERIVED) as code, e.g. a column in `rocky/learn/rescore.py`, so the table is reproducible. Scratch script was not committed.
 - [ ] Decide the headline measure: fixed check (pre-registered) as primary; upright-only as secondary.

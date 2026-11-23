@@ -62,3 +62,92 @@ def test_order_and_features():
     # the near-miss boundary: 3 cm is a near miss, just beyond is not
     assert categorise_trajectory(traj(hold([0.2701, 0.0]))) == "near_miss"
     assert categorise_trajectory(traj(hold([0.2699, 0.0]))) == "stalled_short"
+
+
+# ---- scoring arbitrary sets and combining them -----------------------------------------
+def test_firmup_groups_are_the_cluster_sources_of_stats():
+    from rocky.learn import rescore, stats
+
+    want = {g: [tuple(s.split("/")) for s in srcs if s.startswith("push_rewards_firmup_")] for g, (_, srcs) in stats.GROUPS.items()}
+    assert rescore.FIRMUP_GROUPS == {g: s for g, s in want.items() if s}
+    for g, exp_labels in rescore.GROUPS.items():  # every local source belongs to the stats group it is renamed to
+        assert all(f"{e}/{lab}" in stats.GROUPS[rescore.LOCAL_TO_STATS[g]][1] for e, lab in exp_labels)
+    assert rescore.find_policies({}) == []  # an explicit set does not pick up stray copied firm-up runs
+
+
+def _fake(group, exp, label, seed, wins, machine=None):
+    ok = traj(hold([0.295, 0.0]))
+    bad = traj(hold([0.25, 0.0]), final_quat=ON_ITS_SIDE)
+    eps = [dict(trajectory_features(ok if w else bad), shim_rejected_steps=0) for w in wins]
+    for e in eps:
+        e["category"] = categorise(e)
+    r = dict(group=group, experiment=exp, label=label, seed=seed, policy=f"runs/{exp}/{label}/seed{seed}/policy.zip",
+             stored_heldout_success=float(np.mean(wins[:50])), episodes=eps)
+    if machine:
+        r["machine"] = machine
+    return r
+
+
+def test_merge_analyse_and_seed_table():
+    import pytest
+
+    from rocky.learn import rescore
+
+    rng = np.random.default_rng(0)
+    n = 60
+    configs = [dict(block_xy=[0.2, 0.05 * (i % 3 - 1)], target_xy=[0.3, 0.0], block_half_size=[0.02, 0.02, 0.02 + 0.001 * (i % 7)],
+                    block_yaw=0.1 * i, block_mass=0.05, friction=0.5 + 0.01 * (i % 5)) for i in range(n)]
+    local = [_fake("manual", "push_rewards_3seed", "A_manual", s, rng.random(n) < 0.6) for s in range(3)]
+    local += [_fake("oneshot", "push_rewards_3seed", "B_oneshot", s, rng.random(n) < 0.8) for s in range(3)]
+    firm = [_fake("manual", "push_rewards_firmup_manual", "manual", s, rng.random(n) < 0.6, "Linux x86_64") for s in (5, 6)]
+    results = rescore.merge(local, firm)
+    assert [(r["group"], r["seed"]) for r in results] == [("manual", s) for s in (0, 1, 2, 5, 6)] + [("oneshot_0", s) for s in range(3)]
+    assert results[0]["machine"] == rescore.LOCAL_MACHINE
+
+    s = rescore.analyse(results, configs, [("oneshot_0", "manual", None), ("oneshot_0", "manual", range(3))])
+    g = s["groups"]["manual"]
+    assert g["n"] == 5 and g["seeds"] == [0, 1, 2, 5, 6]
+    assert abs(g["sd"] - np.std(g["per_seed_200"], ddof=1)) < 1e-12
+    assert g["machines"] == {rescore.LOCAL_MACHINE: 3, "Linux x86_64": 2}
+    assert g["categories"]["tipped"] == g["failures"] > 0
+    assert [(c["on"], c["seeds"], c["n_b"]) for c in s["comparisons"]] == [
+        ("success_200", "all", 5), ("success_first50", "all", 5), ("success_200", "0-2", 3), ("success_first50", "0-2", 3)]
+    table = rescore.seed_table(s, {"manual": "hand-written"})
+    assert "manual: hand-written" in table and "Linux x86_64 x2" in table and "0-2" not in table
+    md = rescore.with_seed_table(rescore.markdown(s), s)
+    assert md.index("seed by seed") < md.index("## Failure categories")
+
+    with pytest.raises(ValueError, match="duplicate"):
+        rescore.merge([], [_fake("manual", "push_rewards_firmup_manual", "manual", 5, [True])] * 2)
+    with pytest.raises(ValueError, match="not a source"):
+        rescore.merge([], [_fake("oneshot_1", "push_rewards_firmup_manual", "manual", 5, [True])])
+
+
+def test_only_rejects_groups_outside_the_set():
+    import pytest
+
+    from rocky.learn import rescore
+
+    with pytest.raises(SystemExit):
+        rescore.main(["--set", "firmup", "--only", "oneshot_0", "--score-only"])  # oneshot_0 is a local group
+
+
+def test_gather_keeps_the_scoring_that_reproduces(tmp_path):
+    import json
+
+    from rocky.learn import rescore
+
+    wins_a = [True] * 30 + [False] * 30  # 50-setup score 0.6
+    wins_b = [True] * 25 + [False] * 35  # 0.5
+    a = _fake("oneshot_2", "push_rewards_firmup_oneshot_2", "oneshot_2", 1, wins_a, "cascadelake")
+    b = _fake("oneshot_2", "push_rewards_firmup_oneshot_2", "oneshot_2", 1, wins_b, "broadwell")
+    a["stored_heldout_success"] = b["stored_heldout_success"] = 0.5
+    m = _fake("manual", "push_rewards_firmup_manual", "manual", 5, wins_a, "cascadelake")
+    for name, rs in (("x", [a, m]), ("y", [b])):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "episodes.json").write_text(json.dumps(dict(configs=[{"k": 1}], policies=rs)))
+    configs, results = rescore.gather([tmp_path / "x", tmp_path / "y"], rescore.FIRMUP_GROUPS)
+    assert configs == [{"k": 1}]
+    assert [(r["group"], r["machine"]) for r in results] == [("manual", "cascadelake"), ("oneshot_2", "broadwell")]
+    assert results[0]["other_scorings"] == []
+    assert results[1]["other_scorings"] == [dict(machine="cascadelake", reproduced=False, success_first50=0.6, success_200=0.5)]
