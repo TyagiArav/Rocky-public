@@ -14,8 +14,9 @@ One pass:
   6. The policy is scored by the fixed success check on 200 held-out setups of the new task. It joins
      the library only if it passes `min_success`; the `push_learned` skill can then use it.
   7. If it fails and a Gemini client is given, the failures are diagnosed on separate validation setups.
-     When a specific problem shows up (so far: the object tipping over), Gemini revises the reward for
-     that problem once, and steps 5 and 6 run again with the revised reward.
+     When a specific problem shows up (the object tipping over, or the arm not pushing it at all), Gemini
+     revises the reward for that problem, and steps 5 and 6 run again with the revised reward. One
+     revision by default.
 
 Nothing here commands a robot. Training and scoring happen in MuJoCo; the result is a file in the
 library. Not in v0: Gemini proposing the interaction (always push).
@@ -110,10 +111,12 @@ def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: i
 
 
 def revise_reward(client, policy_zip: Path, reward_file: str, env_kwargs: dict, train_steps: int, name: str,
-                  out_dir: Path | None = None, n: int = DIAGNOSIS_N, clips: int = 3, log=print) -> dict:
+                  out_dir: Path | None = None, n: int = DIAGNOSIS_N, clips: int = 3, earlier: list[dict] = (),
+                  revision: int = 1, log=print) -> dict:
     """Diagnose a trained policy and, if a specific problem shows up, have Gemini revise the reward for it.
 
     The diagnosis uses validation setups, so the held-out score stays independent of the reward.
+    `earlier` lists the rewards tried before this one as {reward_file, diagnosis, train_steps}, oldest first.
     Returns the diagnosis, and `reward_file` (the revised reward, sandbox-validated) when one was written.
     """
     from stable_baselines3 import SAC
@@ -124,18 +127,19 @@ def revise_reward(client, policy_zip: Path, reward_file: str, env_kwargs: dict, 
     policy = sb3_policy(SAC.load(policy_zip, device="cpu"))
     configs = make_configs(n, VALIDATION_SEED, env_kwargs=env_kwargs)
     d = diagnose(policy, configs, env_kwargs)
-    out = dict(diagnosis=d, reward_file=None, based_on=reward_file)
+    out = dict(diagnosis=d, reward_file=None, based_on=reward_file, train_steps=train_steps)
     log(f"  diagnosis on {n} validation setups: {d['success_rate']:.0%} success, failures {d['failures']}, problem: {d['problem']}")
     if d["problem"] is None:
         return out
     reward = load_reward(REPO / reward_file)
-    shown = rollouts(policy, reward, [configs[i] for i in d["tipped_setups"][:clips]], env_kwargs, record=True)
+    shown = rollouts(policy, reward, [configs[i] for i in d["problem_setups"][:clips]], env_kwargs, record=True)
     clip, n_clips = failure_clips(shown, max_clips=clips)
-    prompt = problem_prompt(reward.source, d, train_steps, env_kwargs["max_episode_steps"], env_kwargs, n_clips)
-    written = write_reward(client, prompt, tag=f"curiosity/{name}/{d['problem']}", nonce=name, video=clip)
+    before = [dict(source=(REPO / e["reward_file"]).read_text(), diagnosis=e["diagnosis"], train_steps=e["train_steps"]) for e in earlier]
+    prompt = problem_prompt(reward.source, d, train_steps, env_kwargs["max_episode_steps"], env_kwargs, n_clips, before)
+    written = write_reward(client, prompt, tag=f"curiosity/{name}/rev{revision}_{d['problem']}", nonce=name, video=clip)
     out.update(attempts=written.attempts, cost_usd=written.cost_usd, reasoning=written.reasoning, saw_clips=n_clips)
     if written.ok:
-        path = (out_dir or REWARDS) / f"{name}_{d['problem']}.py"
+        path = (out_dir or REWARDS) / f"{name}_rev{revision}_{d['problem']}.py"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(written.source)
         out["reward_file"] = str(path.relative_to(REPO)) if path.is_relative_to(REPO) else str(path)
@@ -155,12 +159,12 @@ def familiarity(spec, library: SkillLibrary) -> list[dict]:
 def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_file: str = DEFAULT_REWARD,
                  min_success: float = MIN_SUCCESS, runs_root: Path | None = None, force_train: bool = False,
                  heldout_n: int = HELDOUT_N, fine_tune: bool = True, checkpoint_every: int | None = None,
-                 client=None, rewards_dir: Path | None = None, log=print) -> dict:
+                 client=None, rewards_dir: Path | None = None, max_revisions: int = 1, log=print) -> dict:
     """Get a push skill for one object: reuse a library skill that already works on it, or train one.
 
     With `fine_tune`, training starts from the closest library skill instead of from random weights.
-    With `client` (Gemini), a policy that fails the gate gets one reward revision aimed at the problem
-    its failures show, and one more training run.
+    With `client` (Gemini), a policy that fails the gate gets a reward revision aimed at the problem
+    its failures show, and another training run, up to `max_revisions` times.
     """
     from rocky.learn.sandbox import validate_reward
 
@@ -169,7 +173,7 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
     configs = make_configs(heldout_n, HELDOUT_SEED, env_kwargs=env_kwargs)
     name = library.unique_name(f"push_{obj.name}")
     report = dict(object=obj.name, shape=obj.shape, half_extents=[round(v, 4) for v in obj.aabb], size_ranges=ranges,
-                  env_kwargs=env_kwargs, min_success=min_success, tried=[], trained=None, revision=None, registered=None)
+                  env_kwargs=env_kwargs, min_success=min_success, tried=[], trained=None, revisions=[], registered=None)
     cover = dict(shape=obj.shape, half_size_low=[r[0] for r in ranges], half_size_high=[r[1] for r in ranges])
 
     # What is already known comes first: a skill for the same shape may work on this size without training.
@@ -206,12 +210,17 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
 
     policy, result = attempt(reward_file)
     report["trained"] = result
-    if result["success_rate"] < min_success and client is not None:
-        rev = revise_reward(client, policy, reward_file, env_kwargs, steps, name, rewards_dir, log=log)
-        report["revision"] = rev
-        if rev["reward_file"]:
-            policy, result = attempt(rev["reward_file"], "_" + rev["diagnosis"]["problem"])
-            rev["trained"] = result
+    tried = []  # rewards before the current one, for the next revision prompt
+    while result["success_rate"] < min_success and client is not None and len(report["revisions"]) < max_revisions:
+        k = len(report["revisions"]) + 1
+        rev = revise_reward(client, policy, result["reward_file"], env_kwargs, steps, name, rewards_dir, earlier=tried,
+                            revision=k, log=log)
+        report["revisions"].append(rev)
+        if not rev["reward_file"]:
+            break
+        tried.append(dict(reward_file=result["reward_file"], diagnosis=rev["diagnosis"], train_steps=steps))
+        policy, result = attempt(rev["reward_file"], f"_rev{k}_{rev['diagnosis']['problem']}")
+        rev["trained"] = result
     if result["success_rate"] >= min_success:
         report["registered"] = library.add(name, policy, env_kwargs=env_kwargs, heldout_success=result["success_rate"],
                                            learned_by="fine-tuning" if start else "training",

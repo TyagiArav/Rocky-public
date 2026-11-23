@@ -74,7 +74,7 @@
    193
   ]
  },
- "reward_file": "experiments/rewards/curiosity/push_blue_cylinder_tipping.py",
+ "reward_file": "experiments/rewards/curiosity/push_blue_cylinder_rev1_tipping.py",
  "based_on": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
  "attempts": [
   {

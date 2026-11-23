@@ -155,9 +155,10 @@ def test_task_text_names_the_object_and_keeps_the_experiment_wording():
 def test_diagnose_finds_tipping_and_the_prompt_reports_it():
     configs = make_configs(6, 3, env_kwargs=CAN_TASK)
     d = diagnose(lambda obs: np.zeros(5, dtype=np.float32), configs, CAN_TASK)  # an arm that never moves
-    assert d["n"] == 6 and d["success_rate"] == 0 and d["failures"] == {"never_moved": 6} and d["problem"] is None
+    assert d["n"] == 6 and d["success_rate"] == 0 and d["failures"] == {"never_moved": 6}
+    assert d["problem"] == "not_pushing" and d["problem_setups"] == list(range(6))
     with pytest.raises(ValueError):
-        problem_prompt(GOOD, d, 1000)
+        problem_prompt(GOOD, dict(d, problem=None), 1000)
 
     tipped = dict(d, failures={"tipped": 4, "overshot": 2}, tilted_share=0.7, success_when_tilted=0.2, success_when_upright=0.9,
                   ended_tipped_share=0.6, median_steps_contact_to_tilt=5.0, median_dist_at_tilt_cm=5.5, problem="tipping")
@@ -165,3 +166,6 @@ def test_diagnose_finds_tipping_and_the_prompt_reports_it():
     for needle in ("upright cylinder", "- tipped: 4", "Success rate when it tilted: 20%", "stayed upright: 90%",
                    "5 control steps after the arm first touches", "block_quat", "2 evaluation episodes", GOOD.strip()):
         assert needle in p
+    p = problem_prompt(GOOD + "# second\n", d, 300_000, 150, CAN_TASK, earlier=[dict(source=GOOD, diagnosis=tipped, train_steps=2_000_000)])
+    assert p.index("Reward 1, trained for 2,000,000") < p.index("- tipped: 4") < p.index("Reward 2, trained for 300,000") < p.index("# second")
+    assert "does not push the block" in p and "without bringing back the problems of the earlier rewards" in p

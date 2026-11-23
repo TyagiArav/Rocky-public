@@ -1,0 +1,48 @@
+{
+ "object": "blue_cylinder",
+ "reward_file": "experiments/rewards/curiosity/push_blue_cylinder_rev1_tipping.py",
+ "heldout_n": 200,
+ "note": "First tipping revision. From scratch the policy learned to leave the can alone; the three from-scratch runs were stopped at about 325k steps with 0% validation success in all of them (seed 0 checkpoint at 250k scored below). The fine-tune from the box skill ran its full 400k steps.",
+ "from_scratch_seed0_250k": {
+  "success": 0.0,
+  "tilted": 0.035,
+  "failures": {
+   "never_moved": 174,
+   "stalled_short": 9,
+   "pushed_off_line": 6,
+   "tipped": 7,
+   "out_of_time": 4
+  }
+ },
+ "fine_tune_from_push_block": {
+  "steps": 400000,
+  "seed": 0,
+  "success": 0.21,
+  "tilted": 0.12,
+  "failures": {
+   "never_moved": 66,
+   "stalled_short": 42,
+   "tipped": 13,
+   "near_miss": 11,
+   "out_of_time": 8,
+   "overshot": 9,
+   "pushed_off_line": 8,
+   "left_workspace": 1
+  },
+  "checkpoints_success": {
+   "50000": 0.12,
+   "150000": 0.125,
+   "300000": 0.19
+  }
+ },
+ "baselines_old_reward": {
+  "box_skill_untrained": 0.59,
+  "from_scratch_2M_seeds": [
+   0.56,
+   0.41,
+   0.44
+  ],
+  "tilted_box_skill": 0.52,
+  "tilted_from_scratch_seed0": 0.34
+ }
+}

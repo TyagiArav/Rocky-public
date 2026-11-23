@@ -251,6 +251,17 @@ def failure_clips(episodes: list[dict], max_clips: int = 3, fps: int = 10) -> tu
 
 # ---- revising a reward for one specific problem -----------------------------------------
 TIPPING_SHARE = 0.3  # tipping is "the problem" when at least this share of failed episodes end tipped over
+NOT_PUSHING_SHARE = 0.5  # not pushing is "the problem" when the object never moved in this share of failed episodes
+PROBLEMS = {  # problem -> (failure category it is read from, what the prompt says about it)
+    "not_pushing": ("never_moved",
+                    "The main problem is that the arm does not push the block: in most episodes the block never moves. "
+                    "Compare what the reward pays per step for staying clear of the block with what it pays for a push that "
+                    "may go wrong; a policy that leaves the block alone must not be the safe, well-paid choice."),
+    "tipping": ("tipped",
+                "The main problem is that the arm tips the block over. A block lying on its side rolls or slides unpredictably "
+                "and rarely ends on the target. `block_quat`, `block_pos[2]`, `block_size`, `ee_pos` and `joint_vel` are all "
+                "in `state`, so a reward can tell a clean push from one that knocks the block over."),
+}
 
 
 def diagnose(policy, configs: list[dict], env_kwargs: dict | None = None) -> dict:
@@ -278,8 +289,10 @@ def diagnose(policy, configs: list[dict], env_kwargs: dict | None = None) -> dic
         tilted_share_short=float(was_tilted[slender < np.median(slender)].mean()),
         median_height_over_width=float(np.median(slender)),
     )
-    d["problem"] = "tipping" if failed and d["failures"].get("tipped", 0) / len(failed) >= TIPPING_SHARE else None
-    d["tipped_setups"] = [i for i, e in enumerate(eps) if e["category"] == "tipped"]
+    share = lambda k: d["failures"].get(k, 0) / len(failed) if failed else 0.0  # noqa: E731
+    d["problem"] = ("not_pushing" if share("never_moved") >= NOT_PUSHING_SHARE else
+                    "tipping" if share("tipped") >= TIPPING_SHARE else None)
+    d["problem_setups"] = [i for i, e in enumerate(eps) if d["problem"] and e["category"] == PROBLEMS[d["problem"]][0]]
     return d
 
 
@@ -302,21 +315,25 @@ def format_diagnosis(d: dict) -> str:
 
 
 def problem_prompt(source: str, diagnosis: dict, train_steps: int, episode_steps: int = 100, env_kwargs: dict | None = None,
-                   n_clips: int = 0) -> str:
-    """Ask for a revision of one reward that fixes one observed problem (only tipping is handled so far)."""
-    if diagnosis["problem"] != "tipping":
+                   n_clips: int = 0, earlier: list[dict] = ()) -> str:
+    """Ask for a revision of one reward that fixes the one problem its policy shows.
+
+    `earlier`: [{source, diagnosis, train_steps}] for the rewards tried before this one, oldest first, so a
+    revision that traded one problem for another is visible.
+    """
+    if diagnosis["problem"] not in PROBLEMS:
         raise ValueError(f"no revision prompt for problem {diagnosis['problem']!r}")
-    parts = [task_text(episode_steps, env_kwargs), "",
-             f"This reward was used to train a policy from scratch for {train_steps:,} SAC steps:", "",
-             "```python", source.rstrip(), "```", "", format_diagnosis(diagnosis), "",
-             "The main problem is that the arm tips the block over. A block lying on its side rolls or slides unpredictably "
-             "and rarely ends on the target. The reward above never looks at the block's orientation or height, so it "
-             "cannot tell a clean push from one that knocks the block over. `block_quat`, `block_pos[2]`, `block_size`, "
-             "`ee_pos` and `joint_vel` are all in `state`."]
+    attempts = [*earlier, dict(source=source, diagnosis=diagnosis, train_steps=train_steps)]
+    parts = [task_text(episode_steps, env_kwargs), "", "Each reward below was used to train a policy from scratch, with these results."
+             if len(attempts) > 1 else "The reward below was used to train a policy from scratch, with these results."]
+    for i, a in enumerate(attempts):
+        parts += ["", f"--- Reward {i + 1}, trained for {a['train_steps']:,} SAC steps ---", "```python", a["source"].rstrip(), "```", "",
+                  format_diagnosis(a["diagnosis"])]
+    parts += ["", f"About reward {len(attempts)}, the latest: " + PROBLEMS[diagnosis["problem"]][1]]
     if n_clips:
-        parts += ["", f"The attached video shows {n_clips} evaluation episodes where the block was tipped over, one after "
+        parts += ["", f"The attached video shows {n_clips} evaluation episodes of the latest policy with this problem, one after "
                   "another (red block, green target marker, yellow arm)."]
-    parts += ["", "Revise the reward so the policy learns to push the block to the target without tipping it. "
-              "Change only what this problem needs; keep the parts that work, since the policy already succeeds in most "
-              "episodes where the block stays upright."]
+    parts += ["", "Revise the latest reward so the policy learns to push the block to the target without this problem"
+              + (" and without bringing back the problems of the earlier rewards. " if earlier else ". ")
+              + "Change only what the problem needs and keep the parts that work."]
     return "\n".join(parts)

@@ -159,15 +159,16 @@ def test_failed_policy_gets_one_reward_revision_for_tipping(tmp_path, monkeypatc
     def tipping(policy, configs, env_kwargs=None):  # an untrained policy never touches the can; say it tipped it
         assert len(configs) == curiosity.DIAGNOSIS_N
         d = real(policy, configs[:3], env_kwargs)
-        return dict(d, failures={"tipped": 3}, problem="tipping", tipped_setups=[0, 1])
+        return dict(d, failures={"tipped": 3}, problem="tipping", problem_setups=[0, 1])
 
     monkeypatch.setattr(reward_loop, "diagnose", tipping)
     rep = curiosity.learn_object(CAN, SkillLibrary(tmp_path / "lib"), steps=1500, min_success=1.01, runs_root=tmp_path / "runs",
                                  heldout_n=3, client=client, rewards_dir=tmp_path / "rewards", log=lambda m: None)
-    rev = rep["revision"]
+    assert len(rep["revisions"]) == 1
+    rev = rep["revisions"][0]
     assert rev["diagnosis"]["problem"] == "tipping" and rev["saw_clips"] == 2 and seen[0]["media"] == ["video/mp4"]
     assert "tips the block over" in seen[0]["prompt"] and "upright cylinder" in seen[0]["prompt"]
-    assert (tmp_path / "rewards" / "push_can_tipping.py").read_text() == revised
-    assert rev["trained"]["reward_file"].endswith("push_can_tipping.py") and rev["trained"]["run_dir"].endswith("_tipping")
+    assert (tmp_path / "rewards" / "push_can_rev1_tipping.py").read_text() == revised
+    assert rev["trained"]["reward_file"].endswith("push_can_rev1_tipping.py") and rev["trained"]["run_dir"].endswith("_rev1_tipping")
     assert rep["trained"]["reward_file"] == curiosity.DEFAULT_REWARD and rep["registered"] is None
     json.dumps(rep)

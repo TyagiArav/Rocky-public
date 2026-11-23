@@ -9,6 +9,9 @@ tb/ (TensorBoard), policy.zip (final), best_policy.zip (best validation success)
 `--init-policy other/policy.zip` continues from an existing policy instead of starting from random
 weights (fine-tuning): the networks and the learned entropy weight carry over, the replay buffer
 starts empty. `--checkpoint-every N` also saves checkpoints/policy_<steps>.zip.
+
+`--stop-at-success 0.65` ends the run before the step budget once the policy is confirmed at that
+success rate on validation setups (see EarlyStop); early_stop.json then says when and why.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.monitor import Monitor
 
 import rocky.sim  # noqa: F401
-from rocky.learn.evaluate import VALIDATION_SEED, evaluate, make_configs, sb3_policy
+from rocky.learn.evaluate import VALIDATION_SEED, evaluate, make_configs, run_episode, sb3_policy
 from rocky.learn.reward_io import load_reward
 
 REPO = Path(__file__).resolve().parents[2]
@@ -94,15 +97,84 @@ def measure_speed(cfg: dict, steps: int = 3000) -> float:
     return sps
 
 
+STOP_TRIGGER_MARGIN = 0.05  # default gap between the stop level and the routine score that triggers a confirmation
+STOP_CONFIRM_EPISODES = 200
+STOP_RETRY_AFTER = 4  # routine evaluations
+
+
+class EarlyStop:
+    """Decides when a run has learned enough to stop before its step budget. Validation setups only.
+
+    The routine check (20 episodes) is too noisy to stop on: its standard error near 60% is 11 points.
+    So a routine score at or above `trigger` only asks for a confirmation on `confirm_episodes` further
+    validation setups, and the run stops when that confirmation is at or above `stop_at`. `stop_at` sits
+    a margin above the gate the policy must pass later on held-out setups, because the first confirmation
+    to pass out of several is on average a little lucky.
+
+    After a failed confirmation the next one waits until the routine score is higher than the one that
+    failed, or until `retry_after` routine evaluations have passed (the policy has kept training, and
+    the routine setups are fixed, so waiting for a higher score alone could wait forever). A run that
+    hovers at the trigger without improving is therefore confirmed at most every `retry_after`
+    evaluations instead of at every one.
+    """
+
+    def __init__(self, stop_at: float, trigger: float | None = None, confirm_episodes: int = STOP_CONFIRM_EPISODES,
+                 retry_after: int = STOP_RETRY_AFTER):
+        self.stop_at = stop_at
+        self.trigger = stop_at - STOP_TRIGGER_MARGIN if trigger is None else trigger
+        self.confirm_episodes = confirm_episodes
+        self.retry_after = retry_after
+        self.failed_at = -1.0  # routine score at the last failed confirmation
+        self.since_failed = 0  # routine evaluations since then
+        self.confirmations: list[dict] = []
+        self.stopped_at: int | None = None
+
+    def settings(self) -> dict:
+        return dict(stop_at=self.stop_at, trigger=self.trigger, confirm_episodes=self.confirm_episodes, retry_after=self.retry_after)
+
+    def needed(self) -> int:
+        """Successes a confirmation needs to reach the stop level."""
+        return int(np.ceil(self.stop_at * self.confirm_episodes - 1e-9))
+
+    def check(self, steps: int, routine: float, confirm) -> bool:
+        """True if training should stop now. `confirm()` runs the confirmation and returns (successes, episodes run)."""
+        self.since_failed += 1
+        if routine < self.trigger - 1e-9 or (routine <= self.failed_at and self.since_failed < self.retry_after):
+            return False
+        successes, n = confirm()
+        passed = successes >= self.needed()
+        self.confirmations.append(dict(steps=steps, routine_success_rate=routine, successes=successes, episodes=n, passed=passed))
+        if passed:
+            self.stopped_at = steps
+        else:
+            self.failed_at, self.since_failed = routine, 0
+        return passed
+
+    def report(self, steps: int, total_steps: int) -> dict:
+        if self.stopped_at is None:
+            reason = f"step budget reached; no confirmation reached {self.stop_at:.0%}"
+        else:
+            c = self.confirmations[-1]
+            reason = (f"validation success {c['successes']}/{c['episodes']} at {self.stopped_at:,} steps "
+                      f"is at or above the stop level {self.stop_at:.0%}")
+        return dict(stopped_early=self.stopped_at is not None, steps=steps, total_steps=total_steps, reason=reason,
+                    **self.settings(), confirmations=self.confirmations)
+
+
 class ValidationCallback(BaseCallback):
     """Every `every` steps, score the deterministic policy on fixed validation configs."""
 
-    def __init__(self, cfg: dict, run_dir: Path, checkpoint_every: int | None = None):
+    def __init__(self, cfg: dict, run_dir: Path, checkpoint_every: int | None = None, early_stop: EarlyStop | None = None):
         super().__init__()
         self.run_dir = run_dir
         self.every = cfg["eval_every"]
         self.checkpoint_every = checkpoint_every
-        self.configs = make_configs(cfg["eval_episodes"], VALIDATION_SEED, cfg["env_id"], env_kwargs(cfg))
+        self.early_stop = early_stop
+        n = cfg["eval_episodes"]
+        # One seeded stream: the confirmation setups follow the routine ones, so the two never overlap
+        # and the confirmation is not biased by the routine score that triggered it.
+        configs = make_configs(n + (early_stop.confirm_episodes if early_stop else 0), VALIDATION_SEED, cfg["env_id"], env_kwargs(cfg))
+        self.configs, self.confirm_configs = configs[:n], configs[n:]
         self.env = make_env(cfg)
         self.best = -1.0
         self.t0 = time.time()
@@ -128,13 +200,27 @@ class ValidationCallback(BaseCallback):
         if r["success_rate"] > self.best:
             self.best = r["success_rate"]
             self.model.save(self.run_dir / "best_policy")
+        return r["success_rate"]
+
+    def _confirm(self) -> tuple[int, int]:
+        """Successes on the confirmation setups, ending as soon as the stop level is out of reach."""
+        policy, allowed, successes = sb3_policy(self.model), len(self.confirm_configs) - self.early_stop.needed(), 0
+        for i, c in enumerate(self.confirm_configs, 1):
+            successes += run_episode(self.env, policy, c)["success"]
+            if i - successes > allowed:
+                break
+        print(f"[{self.num_timesteps:>8} steps] confirmation on validation setups: {successes}/{i} "
+              f"(stops at {self.early_stop.needed()}/{len(self.confirm_configs)})", flush=True)
+        return successes, i
 
     def _on_step(self) -> bool:
+        stop = False
         if self.num_timesteps % self.every == 0:
-            self._evaluate()
+            routine = self._evaluate()
+            stop = self.early_stop is not None and self.early_stop.check(self.num_timesteps, routine, self._confirm)
         if self.checkpoint_every and self.num_timesteps % self.checkpoint_every == 0:
             self.model.save(self.run_dir / "checkpoints" / f"policy_{self.num_timesteps}")
-        return True
+        return not stop  # False ends learn() before the next gradient update, so the saved policy is the confirmed one
 
     def _on_training_end(self):
         if self.num_timesteps % self.every != 0:
@@ -153,6 +239,13 @@ def main(argv=None):
     p.add_argument("--skip-benchmark", action="store_true")
     p.add_argument("--init-policy", type=Path, help="continue training from this policy.zip instead of from scratch")
     p.add_argument("--checkpoint-every", type=int, help="also save checkpoints/policy_<steps>.zip this often")
+    p.add_argument("--stop-at-success", type=float, help="stop early once a confirmation on validation setups reaches "
+                   "this success rate (set it a margin above the gate, e.g. 0.65 for a 0.6 gate); off by default")
+    p.add_argument("--stop-trigger", type=float, help="routine validation success that triggers a confirmation "
+                   f"(default: the stop level minus {STOP_TRIGGER_MARGIN})")
+    p.add_argument("--stop-confirm-episodes", type=int, default=STOP_CONFIRM_EPISODES)
+    p.add_argument("--stop-retry-after", type=int, default=STOP_RETRY_AFTER,
+                   help="routine evaluations before a failed confirmation is retried at a score that is no higher")
     args = p.parse_args(argv)
 
     cfg = yaml.safe_load(args.config.read_text())
@@ -168,8 +261,12 @@ def main(argv=None):
 
     run_dir = args.run_dir or REPO / "runs" / (args.name or f"{args.config.stem}_seed{args.seed}")
     run_dir.mkdir(parents=True, exist_ok=True)
+    early_stop = None
+    if args.stop_at_success is not None:
+        early_stop = EarlyStop(args.stop_at_success, args.stop_trigger, args.stop_confirm_episodes, args.stop_retry_after)
     (run_dir / "config.json").write_text(json.dumps(dict(
-        cfg, seed=args.seed, measured_sps=sps, init_policy=str(args.init_policy) if args.init_policy else None), indent=1))
+        cfg, seed=args.seed, measured_sps=sps, init_policy=str(args.init_policy) if args.init_policy else None,
+        early_stop=early_stop.settings() if early_stop else None), indent=1))
 
     env = make_env(cfg, run_dir / "monitor.csv")
     if args.init_policy:
@@ -178,7 +275,11 @@ def main(argv=None):
         model = make_model(cfg, env, args.seed, run_dir / "tb")
     print(f"training {cfg['total_steps']:,} steps, seed {args.seed}, logging to {run_dir}"
           + (f", starting from {args.init_policy}" if args.init_policy else ""), flush=True)
-    model.learn(cfg["total_steps"], callback=ValidationCallback(cfg, run_dir, args.checkpoint_every), tb_log_name="sac")
+    model.learn(cfg["total_steps"], callback=ValidationCallback(cfg, run_dir, args.checkpoint_every, early_stop), tb_log_name="sac")
+    if early_stop:  # written before policy.zip, whose presence marks the run as finished
+        report = early_stop.report(model.num_timesteps, cfg["total_steps"])
+        (run_dir / "early_stop.json").write_text(json.dumps(report, indent=1))
+        print(("stopped early: " if report["stopped_early"] else "not stopped early: ") + report["reason"], flush=True)
     model.save(run_dir / "policy")
     env.close()
     print(f"saved {run_dir / 'policy.zip'} (best validation policy: best_policy.zip)")
