@@ -46,6 +46,19 @@ Policy: `runs/curiosity/push_blue_cylinder_seed0_2000000/policy.zip`. Showing su
 | [setup_003_success.mp4](videos/03_can_from_scratch/setup_003_success.mp4) | 3 | success | 8.6 cm | 0.6 cm | 0 deg | 2.4 x 2.4 x 3.1 | 110 g | 1.0 |
 | [setup_004_success.mp4](videos/03_can_from_scratch/setup_004_success.mp4) | 4 | success | 7.3 cm | 1.28 cm | 0 deg | 1.6 x 1.6 x 2.8 | 28 g | 0.83 |
 
+## Can, revised reward (push_blue_cylinder)
+
+Can skill trained from scratch for 2M steps (seed 0) with the second reward revision: 67% on 200 held-out setups, registered.
+
+Policy: `data/skills/push_blue_cylinder/policy.zip`. Showing successful episodes only: 4 of the first 7 setups succeeded.
+
+| Video | Setup | Result | Start distance | Final distance | Final tilt | Object half-size (cm) | Mass | Friction |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [setup_002_success.mp4](videos/04_can_revised_reward/setup_002_success.mp4) | 2 | success | 14.1 cm | 1.26 cm | 0 deg | 1.9 x 1.9 x 2.4 | 144 g | 0.58 |
+| [setup_003_success.mp4](videos/04_can_revised_reward/setup_003_success.mp4) | 3 | success | 8.6 cm | 1.1 cm | 0 deg | 2.4 x 2.4 x 3.1 | 110 g | 1.0 |
+| [setup_005_success.mp4](videos/04_can_revised_reward/setup_005_success.mp4) | 5 | success | 10.8 cm | 0.34 cm | 0 deg | 2.0 x 2.0 x 2.4 | 95 g | 0.57 |
+| [setup_006_success.mp4](videos/04_can_revised_reward/setup_006_success.mp4) | 6 | success | 7.2 cm | 0.58 cm | 0 deg | 2.2 x 2.2 x 2.7 | 91 g | 0.7 |
+
 ## EC518 A: hand-written reward
 
 Class experiment, seed 0, 1M steps, 1.5 rad/s speed cap. Hand-written reward: 71% mean on 200 setups over 5 seeds.

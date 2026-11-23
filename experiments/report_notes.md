@@ -281,10 +281,15 @@ Report due Dec 10.
   - Result: failed. From scratch, the arm learned to leave the can alone: 0% at 250k (never_moved 174 of 200); three from-scratch seeds stopped near 325k at 0% validation. Fine-tune from box skill, 400k: 21% on 200. (`curiosity/blue_cylinder_rev1_tipping_training.json`; commit 0f9ee41)
   - Cause given: the per-step upright payment made not touching the can the safe choice. (commit 0f9ee41 message)
 - Revision 2 ("not_pushing" problem, $0.0654): written from the rev1 policy's 250k checkpoint diagnosis (0% success, never_moved 166 of 200). Removes the unconditional upright reward; keeps upright gating only on near-goal and success terms. (`curiosity/blue_cylinder_revision2.json`; `experiments/rewards/curiosity/push_blue_cylinder_rev2_not_pushing.py`)
-- PENDING: can runs with revision 2 (in progress at time of writing: `runs/curiosity/push_blue_cylinder_seed{0,1,2}_2000000_rev2`, `runs/curiosity/push_blue_cylinder_seed0_400000_from_push_block_rev2`). Slot:
-  - [ ] From scratch, 2M, seeds 0-2: success on 200 held-out, tilted share, failure categories. Source: ___
-  - [ ] Fine-tune from box skill, 400k: same. Source: ___
-  - [ ] Registered or not (gate 60% on 200). Baselines to beat: box skill untrained 59%; from-scratch old reward 56/41/44%.
+- Can runs with revision 2 (all on the Mac, early stopping off, scored on 200 held-out setups):
+  - From scratch, 2M steps, final policy: seed 0 67%, seed 1 61%, seed 2 52.5% (mean 60.2%). Same seeds with the earlier reward: 56%, 41%, 44% (mean 47%); every seed is higher, by 8.5 to 20 points. (`curiosity/blue_cylinder_rev2_scratch.json`; `curiosity/blue_cylinder_seeds.json`)
+  - Can tilted past 20 degrees in 19%, 12.5%, 14.5% of episodes (seeds 0, 1, 2). Earlier reward, seed 0: 34%. Box skill untrained: 52%.
+  - Failures by category (of 200), seeds 0 / 1 / 2: tipped 21 / 14 / 20; never_moved 14 / 27 / 26; stalled_short 16 / 11 / 18; near_miss 5 / 13 / 13; pushed_off_line 5 / 8 / 5; out_of_time 3 / 2 / 9; overshot 2 / 3 / 3; left_workspace 0 / 0 / 1.
+  - Slow start: 3.5 to 6% at 250k and 11 to 15% at 500k; seed 0 passes 50% at 1.25M, seeds 1 and 2 at 1.75M. Still rising at 2M on all three seeds.
+  - Caveat: the 2M checkpoint and the final policy differ by a few gradient steps and score 65.5 vs 67, 61 vs 61, 58 vs 52.5, so a single 200-setup score moves by up to about 5 points. Seeds 1 and 2 are within that distance of the gate.
+  - Fine-tune from the box skill, 400k, seed 0: 41% (25.5% at 50k, rising); tilted 27.5%; failures tipped 38, never_moved 26, overshot 17, stalled_short 17, near_miss 8, pushed_off_line 8, out_of_time 4. Below the untrained box skill (59%). (`curiosity/blue_cylinder_rev2_finetune.json`)
+  - Registered: yes. Seed 0 (the loop's default seed), final policy, 67% against the 60% gate; it replaces the earlier can policy in `data/skills/push_blue_cylinder` (56% on 200). Fine-tuned policy not registered. Videos: `evidence/videos/04_can_revised_reward/`.
+  - Weak evidence for the fine-tune (one seed); three seeds for from-scratch, no confidence interval computed.
 
 ## 7. Threats to validity and caveats
 
@@ -344,12 +349,12 @@ Needed:
 - [ ] Success as scored vs upright-only success per reward (DERIVED).
 - [ ] Tip rate and failure rate vs slenderness (rescore table).
 - [ ] Learning curves for 10 seeds (existing figure uses 5).
-- [ ] Optional: can results bar (box skill untrained, from scratch 3 seeds, fine-tune x2, tipping rev1, rev2 PENDING).
+- [ ] Optional: can results bar (box skill untrained, from scratch 3 seeds, fine-tune x2, tipping rev1, rev2). Data now complete: `curiosity/blue_cylinder_rev2_scratch.json`, `curiosity/blue_cylinder_rev2_finetune.json`.
 
 ## 10. Open items before submission
 
 - [x] Firm-up rescore on 200 setups: done, section 4d. Failure-category tables in section 5 still cover the 25 Mac policies only; the 10-group version is in `push_rewards_rescore_firmup/combined.md`.
-- [ ] PENDING: can runs with revision-2 reward -> fill section 6 slot.
+- [x] Can runs with revision-2 reward: done, section 6 (67 / 61 / 52.5% from scratch; seed 0 registered).
 - [ ] Commit the upright-only success analysis (DERIVED) as code, e.g. a column in `rocky/learn/rescore.py`, so the table is reproducible. Scratch script was not committed.
 - [ ] Decide the headline measure: fixed check (pre-registered) as primary; upright-only as secondary.
 - [ ] Decide how to present the platform caveat: e.g. report manual seeds 0-4 only (all Mac) alongside 0-9.

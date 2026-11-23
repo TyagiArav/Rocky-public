@@ -1,0 +1,511 @@
+{
+ "object": "blue_cylinder",
+ "reward_file": "experiments/rewards/curiosity/push_blue_cylinder_rev2_not_pushing.py",
+ "init_skill": null,
+ "steps": 2000000,
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "heldout_n": 200,
+ "min_success": 0.6,
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "final_success": {
+  "0": 0.67,
+  "1": 0.61,
+  "2": 0.525
+ },
+ "old_reward_final_success": {
+  "0": 0.56,
+  "1": 0.41,
+  "2": 0.44
+ },
+ "registered": {
+  "name": "push_blue_cylinder",
+  "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/policy.zip",
+  "seed": 0,
+  "heldout_success": 0.67,
+  "replaces": "runs/curiosity/push_blue_cylinder_seed0_2000000/policy.zip (56% on 200, registered under the old 50-setup gate)"
+ },
+ "note": "Final policy.zip of each run is the one held against the gate; seed 0 is the loop's default seed. Checkpoints and best_policy.zip are listed for the learning curve only, not used for selection. tilted = share of episodes where the can tilted more than 20 degrees at some step. All three trained and scored on the Mac, early stopping off.",
+ "scores": [
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_250000.zip",
+   "success": 0.035,
+   "tilted": 0.215,
+   "ended_tipped": 0.18,
+   "failures": {
+    "tipped": 33,
+    "stalled_short": 50,
+    "never_moved": 79,
+    "out_of_time": 5,
+    "pushed_off_line": 17,
+    "near_miss": 6,
+    "overshot": 2,
+    "left_workspace": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_500000.zip",
+   "success": 0.11,
+   "tilted": 0.135,
+   "ended_tipped": 0.115,
+   "failures": {
+    "tipped": 20,
+    "never_moved": 89,
+    "stalled_short": 43,
+    "near_miss": 14,
+    "overshot": 5,
+    "pushed_off_line": 5,
+    "left_workspace": 1,
+    "out_of_time": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_750000.zip",
+   "success": 0.335,
+   "tilted": 0.2,
+   "ended_tipped": 0.16,
+   "failures": {
+    "tipped": 24,
+    "out_of_time": 5,
+    "near_miss": 10,
+    "never_moved": 49,
+    "overshot": 10,
+    "pushed_off_line": 10,
+    "stalled_short": 25
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_1000000.zip",
+   "success": 0.42,
+   "tilted": 0.16,
+   "ended_tipped": 0.135,
+   "failures": {
+    "tipped": 24,
+    "never_moved": 51,
+    "near_miss": 13,
+    "overshot": 8,
+    "stalled_short": 15,
+    "pushed_off_line": 3,
+    "out_of_time": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_1250000.zip",
+   "success": 0.55,
+   "tilted": 0.13,
+   "ended_tipped": 0.115,
+   "failures": {
+    "tipped": 20,
+    "stalled_short": 14,
+    "never_moved": 30,
+    "overshot": 7,
+    "near_miss": 11,
+    "pushed_off_line": 6,
+    "out_of_time": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_1500000.zip",
+   "success": 0.545,
+   "tilted": 0.16,
+   "ended_tipped": 0.145,
+   "failures": {
+    "stalled_short": 20,
+    "tipped": 26,
+    "never_moved": 31,
+    "near_miss": 3,
+    "overshot": 4,
+    "out_of_time": 3,
+    "pushed_off_line": 4
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_1750000.zip",
+   "success": 0.595,
+   "tilted": 0.175,
+   "ended_tipped": 0.145,
+   "failures": {
+    "never_moved": 23,
+    "stalled_short": 15,
+    "tipped": 27,
+    "pushed_off_line": 1,
+    "near_miss": 9,
+    "overshot": 2,
+    "left_workspace": 1,
+    "out_of_time": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/checkpoints/policy_2000000.zip",
+   "success": 0.655,
+   "tilted": 0.19,
+   "ended_tipped": 0.125,
+   "failures": {
+    "stalled_short": 16,
+    "near_miss": 8,
+    "tipped": 19,
+    "never_moved": 14,
+    "pushed_off_line": 6,
+    "left_workspace": 2,
+    "overshot": 3,
+    "out_of_time": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/policy.zip",
+   "success": 0.67,
+   "tilted": 0.19,
+   "ended_tipped": 0.125,
+   "failures": {
+    "stalled_short": 16,
+    "near_miss": 5,
+    "tipped": 21,
+    "never_moved": 14,
+    "pushed_off_line": 5,
+    "overshot": 2,
+    "out_of_time": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000_rev2/best_policy.zip",
+   "success": 0.57,
+   "tilted": 0.165,
+   "ended_tipped": 0.125,
+   "failures": {
+    "tipped": 18,
+    "overshot": 6,
+    "near_miss": 11,
+    "out_of_time": 2,
+    "never_moved": 31,
+    "stalled_short": 13,
+    "pushed_off_line": 4,
+    "left_workspace": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_250000.zip",
+   "success": 0.045,
+   "tilted": 0.21,
+   "ended_tipped": 0.195,
+   "failures": {
+    "stalled_short": 44,
+    "tipped": 35,
+    "never_moved": 84,
+    "pushed_off_line": 17,
+    "out_of_time": 4,
+    "overshot": 3,
+    "near_miss": 4
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_500000.zip",
+   "success": 0.15,
+   "tilted": 0.215,
+   "ended_tipped": 0.18,
+   "failures": {
+    "out_of_time": 1,
+    "tipped": 28,
+    "stalled_short": 51,
+    "never_moved": 60,
+    "pushed_off_line": 15,
+    "near_miss": 10,
+    "overshot": 5
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_750000.zip",
+   "success": 0.2,
+   "tilted": 0.255,
+   "ended_tipped": 0.215,
+   "failures": {
+    "never_moved": 54,
+    "stalled_short": 32,
+    "tipped": 30,
+    "overshot": 12,
+    "near_miss": 20,
+    "out_of_time": 2,
+    "pushed_off_line": 9,
+    "left_workspace": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_1000000.zip",
+   "success": 0.22,
+   "tilted": 0.14,
+   "ended_tipped": 0.125,
+   "failures": {
+    "tipped": 21,
+    "never_moved": 63,
+    "pushed_off_line": 9,
+    "stalled_short": 37,
+    "near_miss": 16,
+    "overshot": 7,
+    "out_of_time": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_1250000.zip",
+   "success": 0.47,
+   "tilted": 0.15,
+   "ended_tipped": 0.105,
+   "failures": {
+    "stalled_short": 18,
+    "overshot": 9,
+    "never_moved": 40,
+    "near_miss": 19,
+    "tipped": 16,
+    "pushed_off_line": 2,
+    "out_of_time": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_1500000.zip",
+   "success": 0.49,
+   "tilted": 0.1,
+   "ended_tipped": 0.09,
+   "failures": {
+    "never_moved": 43,
+    "near_miss": 20,
+    "stalled_short": 18,
+    "tipped": 16,
+    "pushed_off_line": 3,
+    "out_of_time": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_1750000.zip",
+   "success": 0.52,
+   "tilted": 0.135,
+   "ended_tipped": 0.095,
+   "failures": {
+    "stalled_short": 23,
+    "never_moved": 27,
+    "near_miss": 10,
+    "pushed_off_line": 4,
+    "overshot": 11,
+    "tipped": 18,
+    "out_of_time": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/checkpoints/policy_2000000.zip",
+   "success": 0.61,
+   "tilted": 0.125,
+   "ended_tipped": 0.09,
+   "failures": {
+    "near_miss": 12,
+    "tipped": 15,
+    "never_moved": 29,
+    "out_of_time": 4,
+    "pushed_off_line": 4,
+    "stalled_short": 11,
+    "overshot": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/policy.zip",
+   "success": 0.61,
+   "tilted": 0.125,
+   "ended_tipped": 0.09,
+   "failures": {
+    "near_miss": 13,
+    "tipped": 14,
+    "never_moved": 27,
+    "out_of_time": 2,
+    "pushed_off_line": 8,
+    "overshot": 3,
+    "stalled_short": 11
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed1_2000000_rev2/best_policy.zip",
+   "success": 0.635,
+   "tilted": 0.12,
+   "ended_tipped": 0.1,
+   "failures": {
+    "tipped": 18,
+    "near_miss": 10,
+    "never_moved": 25,
+    "out_of_time": 3,
+    "overshot": 4,
+    "left_workspace": 1,
+    "stalled_short": 9,
+    "pushed_off_line": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_250000.zip",
+   "success": 0.06,
+   "tilted": 0.18,
+   "ended_tipped": 0.17,
+   "failures": {
+    "never_moved": 88,
+    "near_miss": 9,
+    "stalled_short": 39,
+    "tipped": 29,
+    "pushed_off_line": 19,
+    "out_of_time": 4
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_500000.zip",
+   "success": 0.15,
+   "tilted": 0.23,
+   "ended_tipped": 0.2,
+   "failures": {
+    "tipped": 35,
+    "never_moved": 70,
+    "pushed_off_line": 12,
+    "stalled_short": 37,
+    "near_miss": 10,
+    "out_of_time": 3,
+    "overshot": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_750000.zip",
+   "success": 0.175,
+   "tilted": 0.09,
+   "ended_tipped": 0.07,
+   "failures": {
+    "tipped": 11,
+    "never_moved": 68,
+    "near_miss": 16,
+    "overshot": 8,
+    "stalled_short": 43,
+    "pushed_off_line": 17,
+    "out_of_time": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_1000000.zip",
+   "success": 0.28,
+   "tilted": 0.1,
+   "ended_tipped": 0.07,
+   "failures": {
+    "tipped": 11,
+    "never_moved": 71,
+    "near_miss": 10,
+    "stalled_short": 36,
+    "pushed_off_line": 10,
+    "overshot": 3,
+    "left_workspace": 1,
+    "out_of_time": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_1250000.zip",
+   "success": 0.345,
+   "tilted": 0.175,
+   "ended_tipped": 0.135,
+   "failures": {
+    "tipped": 25,
+    "stalled_short": 27,
+    "never_moved": 40,
+    "pushed_off_line": 16,
+    "out_of_time": 4,
+    "overshot": 10,
+    "near_miss": 9
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_1500000.zip",
+   "success": 0.47,
+   "tilted": 0.15,
+   "ended_tipped": 0.1,
+   "failures": {
+    "tipped": 19,
+    "never_moved": 43,
+    "stalled_short": 19,
+    "overshot": 8,
+    "out_of_time": 2,
+    "near_miss": 12,
+    "pushed_off_line": 3
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_1750000.zip",
+   "success": 0.51,
+   "tilted": 0.11,
+   "ended_tipped": 0.08,
+   "failures": {
+    "tipped": 13,
+    "out_of_time": 4,
+    "never_moved": 43,
+    "near_miss": 17,
+    "stalled_short": 14,
+    "overshot": 3,
+    "pushed_off_line": 4
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/checkpoints/policy_2000000.zip",
+   "success": 0.58,
+   "tilted": 0.155,
+   "ended_tipped": 0.11,
+   "failures": {
+    "never_moved": 26,
+    "stalled_short": 13,
+    "pushed_off_line": 6,
+    "near_miss": 10,
+    "tipped": 20,
+    "out_of_time": 7,
+    "overshot": 2
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/policy.zip",
+   "success": 0.525,
+   "tilted": 0.145,
+   "ended_tipped": 0.11,
+   "failures": {
+    "tipped": 20,
+    "never_moved": 26,
+    "stalled_short": 18,
+    "near_miss": 13,
+    "pushed_off_line": 5,
+    "out_of_time": 9,
+    "overshot": 3,
+    "left_workspace": 1
+   }
+  },
+  {
+   "policy": "runs/curiosity/push_blue_cylinder_seed2_2000000_rev2/best_policy.zip",
+   "success": 0.455,
+   "tilted": 0.15,
+   "ended_tipped": 0.12,
+   "failures": {
+    "tipped": 23,
+    "never_moved": 50,
+    "stalled_short": 19,
+    "near_miss": 7,
+    "overshot": 2,
+    "pushed_off_line": 6,
+    "out_of_time": 2
+   }
+  }
+ ]
+}
