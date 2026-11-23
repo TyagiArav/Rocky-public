@@ -94,12 +94,28 @@ def test_push_learned_runs_through_the_shim(tmp_path, monkeypatch):
     assert not r.success  # target outside the workspace is refused before any motion
 
 
+def test_closest_skill_prefers_same_task_then_shape_then_size(tmp_path):
+    lib = SkillLibrary(tmp_path / "lib")
+    policy = tmp_path / "p.zip"
+    policy.write_bytes(b"x")
+    kw = curiosity.task_for(CAN)
+    assert curiosity.closest_skill(lib, "cylinder", CAN.aabb, kw) is None
+    lib.add("push_box", policy, "box", [0.015] * 3, [0.025] * 3, kw, 0.8)
+    assert curiosity.closest_skill(lib, "cylinder", CAN.aabb, kw)["name"] == "push_box"  # another shape beats nothing
+    lib.add("push_big_can", policy, "cylinder", [0.03, 0.03, 0.03], [0.04, 0.04, 0.04], kw, 0.7)
+    lib.add("push_small_can", policy, "cylinder", [0.015, 0.015, 0.025], [0.02, 0.02, 0.03], kw, 0.7)
+    assert curiosity.closest_skill(lib, "cylinder", CAN.aabb, kw)["name"] == "push_small_can"
+    assert curiosity.closest_skill(lib, "box", [0.02] * 3, kw)["name"] == "push_box"
+    fast = dict(kw, max_joint_speed=1.5, max_episode_steps=100)  # a skill trained under other limits is not a start
+    assert curiosity.closest_skill(lib, "cylinder", CAN.aabb, fast) is None
+
+
 @pytest.mark.slow
 def test_learn_object_trains_registers_then_transfers(tmp_path):
     lib = SkillLibrary(tmp_path / "lib")
     logs = []
     rep = curiosity.learn_object(CAN, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
-    assert rep["trained"]["steps"] == 1500 and rep["registered"]["learned_by"] == "training"
+    assert rep["trained"]["steps"] == 1500 and rep["registered"]["learned_by"] == "training" and rep["trained"]["init_skill"] is None
     assert lib.find("cylinder", CAN.aabb)["name"] == "push_can" and lib.policy_path(lib.get("push_can")).exists()
     bigger = ObjectSpec(name="tin", shape="cylinder", size=(0.028, 0.03), pos=(0.22, 0.0))
     assert lib.find("cylinder", bigger.aabb) is None
@@ -110,4 +126,13 @@ def test_learn_object_trains_registers_then_transfers(tmp_path):
     ball = ObjectSpec(name="ball", shape="sphere", size=(0.02,), pos=(0.22, 0.0))
     rep = curiosity.learn_object(ball, lib, steps=1500, min_success=1.01, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
     assert rep["registered"] is None and lib.find("sphere", ball.aabb) is None
+    assert rep["trained"]["init_skill"] == "push_can"  # no sphere skill, so it fine-tuned from the nearest one
     json.dumps(rep)
+    # Fine-tuning continues from the library policy and is recorded on the new skill.
+    wide = ObjectSpec(name="drum", shape="cylinder", size=(0.035, 0.03), pos=(0.22, 0.0))
+    rep = curiosity.learn_object(wide, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3,
+                                 force_train=True, checkpoint_every=500, log=logs.append)
+    assert rep["trained"]["init_skill"] in ("push_can", "push_tin") and rep["registered"]["learned_by"] == "fine-tuning"
+    run = tmp_path / "runs" / f"push_drum_seed0_1500_from_{rep['trained']['init_skill']}"
+    assert json.loads((run / "config.json").read_text())["init_policy"].endswith("policy.zip")
+    assert (run / "checkpoints" / "policy_1000.zip").exists()

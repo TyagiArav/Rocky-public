@@ -9,8 +9,9 @@ One pass:
      +/- 25% of what the camera measured. Mass, friction, start and target are randomized as usual.
   4. Skills already in the library for that shape are tried on the new task first. If one passes,
      it is recorded as covering the new object and nothing is trained.
-  5. Otherwise SAC trains in sim on a reward file that has passed the sandbox.
-  6. The policy is scored by the fixed success check on 50 held-out setups of the new task. It joins
+  5. Otherwise SAC trains in sim on a reward file that has passed the sandbox. Training starts from
+     the closest skill in the library when there is one (fine-tuning), and from scratch otherwise.
+  6. The policy is scored by the fixed success check on 200 held-out setups of the new task. It joins
      the library only if it passes `min_success`; the `push_learned` skill can then use it.
 
 Nothing here commands a robot. Training and scoring happen in MuJoCo; the result is a file in the
@@ -39,7 +40,7 @@ DEFAULT_REWARD = "experiments/rewards/manual.py"
 RESULTS = REPO / "experiments" / "results" / "curiosity"
 SIZE_SPREAD = 0.25  # train on sizes within this fraction of the measured one
 MIN_SUCCESS = 0.6
-HELDOUT_N = 50
+HELDOUT_N = 200  # 50 was too few: a skill that scored 64% on 50 setups scored 56% on 200
 EPISODE_STEPS = 150  # 100 steps at the experiments' 1.5 rad/s cap is the same motion budget
 
 
@@ -67,7 +68,22 @@ def _score(policy_zip: Path, configs: list[dict], env_kwargs: dict) -> dict:
     return dict(success_rate=r["success_rate"], mean_final_dist_cm=round(r["mean_final_dist"] * 100, 2), n=r["n"])
 
 
-def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: int) -> Path:
+def closest_skill(library: SkillLibrary, shape: str, half_extents, env_kwargs: dict, interaction: str = "push") -> dict | None:
+    """The library skill to start fine-tuning from: same speed cap and episode length, same shape if
+    there is one, then the nearest trained size. None if no skill qualifies."""
+    h = np.asarray(half_extents, dtype=float)
+    same_task = [e for e in library.entries() if e["interaction"] == interaction
+                 and all(e["env_kwargs"].get(k) == env_kwargs.get(k) for k in ("max_joint_speed", "max_episode_steps"))]
+
+    def distance(e):
+        centre = (np.asarray(e["half_size_low"]) + np.asarray(e["half_size_high"])) / 2
+        return (e["shape"] != shape, float(np.linalg.norm(centre - h)))
+
+    return min(same_task, key=distance) if same_task else None
+
+
+def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: int, init_policy: Path | None = None,
+          checkpoint_every: int | None = None) -> Path:
     """One SAC run on the task. Returns the policy path; a finished run is not repeated."""
     policy = run_dir / "policy.zip"
     if policy.exists():
@@ -79,7 +95,9 @@ def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: i
     (run_dir / "train_config.yaml").write_text(yaml.safe_dump(cfg))
     with (run_dir / "train.log").open("w") as log:
         proc = subprocess.run([sys.executable, "-m", "rocky.learn.train", "--config", str(run_dir / "train_config.yaml"),
-                               "--seed", str(seed), "--run-dir", str(run_dir), "--skip-benchmark"],
+                               "--seed", str(seed), "--run-dir", str(run_dir), "--skip-benchmark"]
+                              + (["--init-policy", str(init_policy)] if init_policy else [])
+                              + (["--checkpoint-every", str(checkpoint_every)] if checkpoint_every else []),
                               cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
     if proc.returncode != 0 or not policy.exists():
         raise RuntimeError(f"training failed; see {run_dir / 'train.log'}")
@@ -98,8 +116,11 @@ def familiarity(spec, library: SkillLibrary) -> list[dict]:
 
 def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_file: str = DEFAULT_REWARD,
                  min_success: float = MIN_SUCCESS, runs_root: Path | None = None, force_train: bool = False,
-                 heldout_n: int = HELDOUT_N, log=print) -> dict:
-    """Get a push skill for one object: reuse a library skill that already works on it, or train one."""
+                 heldout_n: int = HELDOUT_N, fine_tune: bool = True, checkpoint_every: int | None = None, log=print) -> dict:
+    """Get a push skill for one object: reuse a library skill that already works on it, or train one.
+
+    With `fine_tune`, training starts from the closest library skill instead of from random weights.
+    """
     from rocky.learn.sandbox import validate_reward
 
     env_kwargs = task_for(obj)
@@ -126,16 +147,21 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
     check = validate_reward((REPO / reward_file).read_text())
     if not check.ok:
         raise ValueError(f"reward file {reward_file} failed sandbox validation: {check.errors}")
-    run_dir = (runs_root or REPO / "runs" / "curiosity") / f"{name}_seed{seed}_{steps}"
-    log(f"  training {name}: {steps:,} steps, seed {seed}, reward {reward_file}")
-    policy = train(run_dir, env_kwargs, reward_file, steps, seed)
+    start = closest_skill(library, obj.shape, obj.aabb, env_kwargs) if fine_tune else None
+    run_dir = (runs_root or REPO / "runs" / "curiosity") / (f"{name}_seed{seed}_{steps}" + (f"_from_{start['name']}" if start else ""))
+    log(f"  training {name}: {steps:,} steps, seed {seed}, reward {reward_file}"
+        + (f", starting from {start['name']}" if start else ", from scratch"))
+    policy = train(run_dir, env_kwargs, reward_file, steps, seed,
+                   init_policy=library.policy_path(start) if start else None, checkpoint_every=checkpoint_every)
     s = _score(policy, configs, env_kwargs)
-    report["trained"] = dict(run_dir=str(run_dir.relative_to(REPO)) if run_dir.is_relative_to(REPO) else str(run_dir),
+    report["trained"] = dict(init_skill=start["name"] if start else None,
+                             run_dir=str(run_dir.relative_to(REPO)) if run_dir.is_relative_to(REPO) else str(run_dir),
                              steps=steps, seed=seed, reward_file=reward_file, **s)
     log(f"  held-out success on {obj.name}: {s['success_rate']:.0%} (needs {min_success:.0%})")
     if s["success_rate"] >= min_success:
         report["registered"] = library.add(name, policy, env_kwargs=env_kwargs, heldout_success=s["success_rate"],
-                                           learned_by="training", steps=steps, seed=seed, reward_file=reward_file,
+                                           learned_by="fine-tuning" if start else "training",
+                                           init_skill=start["name"] if start else None, steps=steps, seed=seed, reward_file=reward_file,
                                            object=obj.name, **cover)
     return report
 
@@ -180,6 +206,8 @@ def main(argv=None):
     p.add_argument("--reward-file", default=DEFAULT_REWARD)
     p.add_argument("--min-success", type=float, default=MIN_SUCCESS)
     p.add_argument("--force-train", action="store_true", help="train even if an existing skill already passes")
+    p.add_argument("--from-scratch", action="store_true", help="do not fine-tune from the closest library skill")
+    p.add_argument("--checkpoint-every", type=int, help="save training checkpoints this often (steps)")
     p.add_argument("--out", type=Path, help="write the report JSON here")
     a = p.parse_args(argv)
 
@@ -190,7 +218,8 @@ def main(argv=None):
 
     scene = SceneSpec.from_dict(json.loads(a.scene.read_text())) if a.scene else None
     report = explore(Rocky(SimBackend(scene)), GeminiClient.from_config(mode=a.gemini_mode), steps=a.steps, seed=a.seed,
-                     reward_file=a.reward_file, min_success=a.min_success, force_train=a.force_train)
+                     reward_file=a.reward_file, min_success=a.min_success, force_train=a.force_train,
+                     fine_tune=not a.from_scratch, checkpoint_every=a.checkpoint_every)
     out = a.out or RESULTS / f"{(report.get('learned') or {}).get('object', 'nothing_new')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1))

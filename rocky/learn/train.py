@@ -5,6 +5,10 @@
 Prints measured steps per second first, then trains. Writes to runs/<name>/:
 progress.csv (validation success over time), monitor.csv (training episodes),
 tb/ (TensorBoard), policy.zip (final), best_policy.zip (best validation success).
+
+`--init-policy other/policy.zip` continues from an existing policy instead of starting from random
+weights (fine-tuning): the networks and the learned entropy weight carry over, the replay buffer
+starts empty. `--checkpoint-every N` also saves checkpoints/policy_<steps>.zip.
 """
 
 from __future__ import annotations
@@ -52,6 +56,19 @@ def make_model(cfg: dict, env: gym.Env, seed: int, tb_dir: Path | None = None) -
                tensorboard_log=str(tb_dir) if tb_dir else None, **sac)
 
 
+FINE_TUNE_WARMUP_STEPS = 1000  # steps collected before the first gradient update when fine-tuning
+
+
+def load_model(cfg: dict, env: gym.Env, seed: int, init_policy: Path, tb_dir: Path | None = None) -> SAC:
+    """An existing policy set up to keep learning on `env`, with this run's SAC settings where they can change."""
+    sac = {k: v for k, v in cfg["sac"].items() if k != "net_arch"}
+    sac["learning_starts"] = min(sac.get("learning_starts", FINE_TUNE_WARMUP_STEPS), FINE_TUNE_WARMUP_STEPS)
+    model = SAC.load(init_policy, env=env, device="cpu", tensorboard_log=str(tb_dir) if tb_dir else None,
+                     custom_objects=sac)
+    model.set_random_seed(seed)
+    return model
+
+
 def measure_speed(cfg: dict, steps: int = 3000) -> float:
     """SAC steps per second with gradient updates running (the number that sets wall time)."""
     bench = {**cfg, "sac": {**cfg["sac"], "learning_starts": 500, "buffer_size": 10_000}}
@@ -68,10 +85,11 @@ def measure_speed(cfg: dict, steps: int = 3000) -> float:
 class ValidationCallback(BaseCallback):
     """Every `every` steps, score the deterministic policy on fixed validation configs."""
 
-    def __init__(self, cfg: dict, run_dir: Path):
+    def __init__(self, cfg: dict, run_dir: Path, checkpoint_every: int | None = None):
         super().__init__()
         self.run_dir = run_dir
         self.every = cfg["eval_every"]
+        self.checkpoint_every = checkpoint_every
         self.configs = make_configs(cfg["eval_episodes"], VALIDATION_SEED, cfg["env_id"], env_kwargs(cfg))
         self.env = make_env(cfg)
         self.best = -1.0
@@ -102,6 +120,8 @@ class ValidationCallback(BaseCallback):
     def _on_step(self) -> bool:
         if self.num_timesteps % self.every == 0:
             self._evaluate()
+        if self.checkpoint_every and self.num_timesteps % self.checkpoint_every == 0:
+            self.model.save(self.run_dir / "checkpoints" / f"policy_{self.num_timesteps}")
         return True
 
     def _on_training_end(self):
@@ -119,6 +139,8 @@ def main(argv=None):
     p.add_argument("--run-dir", type=Path, help="write here instead of runs/<name>")
     p.add_argument("--threads", type=int, default=1, help="torch CPU threads; 1 lets several seeds share the machine")
     p.add_argument("--skip-benchmark", action="store_true")
+    p.add_argument("--init-policy", type=Path, help="continue training from this policy.zip instead of from scratch")
+    p.add_argument("--checkpoint-every", type=int, help="also save checkpoints/policy_<steps>.zip this often")
     args = p.parse_args(argv)
 
     cfg = yaml.safe_load(args.config.read_text())
@@ -134,12 +156,17 @@ def main(argv=None):
 
     run_dir = args.run_dir or REPO / "runs" / (args.name or f"{args.config.stem}_seed{args.seed}")
     run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "config.json").write_text(json.dumps(dict(cfg, seed=args.seed, measured_sps=sps), indent=1))
+    (run_dir / "config.json").write_text(json.dumps(dict(
+        cfg, seed=args.seed, measured_sps=sps, init_policy=str(args.init_policy) if args.init_policy else None), indent=1))
 
     env = make_env(cfg, run_dir / "monitor.csv")
-    model = make_model(cfg, env, args.seed, run_dir / "tb")
-    print(f"training {cfg['total_steps']:,} steps, seed {args.seed}, logging to {run_dir}", flush=True)
-    model.learn(cfg["total_steps"], callback=ValidationCallback(cfg, run_dir), tb_log_name="sac")
+    if args.init_policy:
+        model = load_model(cfg, env, args.seed, args.init_policy, run_dir / "tb")
+    else:
+        model = make_model(cfg, env, args.seed, run_dir / "tb")
+    print(f"training {cfg['total_steps']:,} steps, seed {args.seed}, logging to {run_dir}"
+          + (f", starting from {args.init_policy}" if args.init_policy else ""), flush=True)
+    model.learn(cfg["total_steps"], callback=ValidationCallback(cfg, run_dir, args.checkpoint_every), tb_log_name="sac")
     model.save(run_dir / "policy")
     env.close()
     print(f"saved {run_dir / 'policy.zip'} (best validation policy: best_policy.zip)")
