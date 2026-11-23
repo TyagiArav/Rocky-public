@@ -1,0 +1,48 @@
+{
+ "skill": "push_blue_cylinder",
+ "reward_file": "experiments/results/push_rewards_3seed/D_iter_video/rewards/reward_4.py",
+ "steps": 2000000,
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "n_setups": 200,
+ "note": "seed 0 trained on the Mac, seeds 1 and 2 on the SCC; all scored on the Mac. The first 50 setups are the gate's.",
+ "seeds": [
+  {
+   "seed": 0,
+   "success_200": 0.56,
+   "mean_final_dist_cm_200": 3.7,
+   "success_first_50": 0.64
+  },
+  {
+   "seed": 1,
+   "success_200": 0.41,
+   "mean_final_dist_cm_200": 5.25,
+   "success_first_50": 0.54
+  },
+  {
+   "seed": 2,
+   "success_200": 0.44,
+   "mean_final_dist_cm_200": 5.33,
+   "success_first_50": 0.56
+  }
+ ]
+}
