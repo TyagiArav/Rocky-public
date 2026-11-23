@@ -136,3 +136,38 @@ def test_learn_object_trains_registers_then_transfers(tmp_path):
     run = tmp_path / "runs" / f"push_drum_seed0_1500_from_{rep['trained']['init_skill']}"
     assert json.loads((run / "config.json").read_text())["init_policy"].endswith("policy.zip")
     assert (run / "checkpoints" / "policy_1000.zip").exists()
+
+
+@pytest.mark.slow
+def test_failed_policy_gets_one_reward_revision_for_tipping(tmp_path, monkeypatch):
+    from datetime import datetime
+
+    from rocky.brain.gemini import GeminiClient
+    from rocky.learn import reward_loop
+
+    revised = (curiosity.REPO / curiosity.DEFAULT_REWARD).read_text() + "\n# revised\n"
+    seen = []
+
+    def transport(model, system, prompt, media, options):
+        seen.append(dict(prompt=prompt, media=[m.mime_type for m in media]))
+        return dict(text=f"```python\n{revised}```\nKeeps it upright.", input_tokens=2000, output_tokens=400, function_calls=[])
+
+    client = GeminiClient({"reward": "cheap"}, {"cheap": {"input": 1.0, "output": 4.0}}, 10.0, tmp_path / "logs", "auto",
+                          transport=transport, clock=lambda: datetime(2026, 11, 23, 12))
+    real = reward_loop.diagnose
+
+    def tipping(policy, configs, env_kwargs=None):  # an untrained policy never touches the can; say it tipped it
+        assert len(configs) == curiosity.DIAGNOSIS_N
+        d = real(policy, configs[:3], env_kwargs)
+        return dict(d, failures={"tipped": 3}, problem="tipping", tipped_setups=[0, 1])
+
+    monkeypatch.setattr(reward_loop, "diagnose", tipping)
+    rep = curiosity.learn_object(CAN, SkillLibrary(tmp_path / "lib"), steps=1500, min_success=1.01, runs_root=tmp_path / "runs",
+                                 heldout_n=3, client=client, rewards_dir=tmp_path / "rewards", log=lambda m: None)
+    rev = rep["revision"]
+    assert rev["diagnosis"]["problem"] == "tipping" and rev["saw_clips"] == 2 and seen[0]["media"] == ["video/mp4"]
+    assert "tips the block over" in seen[0]["prompt"] and "upright cylinder" in seen[0]["prompt"]
+    assert (tmp_path / "rewards" / "push_can_tipping.py").read_text() == revised
+    assert rev["trained"]["reward_file"].endswith("push_can_tipping.py") and rev["trained"]["run_dir"].endswith("_tipping")
+    assert rep["trained"]["reward_file"] == curiosity.DEFAULT_REWARD and rep["registered"] is None
+    json.dumps(rep)

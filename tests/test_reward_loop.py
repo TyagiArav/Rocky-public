@@ -9,8 +9,8 @@ from rocky.brain.gemini import GeminiClient
 from rocky.learn.evaluate import make_configs
 from rocky.learn.experiment import REPO, Experiment
 from rocky.learn.reward_io import compile_reward, load_reward
-from rocky.learn.reward_loop import (extract_code, failure_clips, feedback, format_feedback, oneshot_prompt,
-                                     revision_prompt, rollouts, write_reward)
+from rocky.learn.reward_loop import (diagnose, extract_code, failure_clips, feedback, format_feedback, object_text,
+                                     oneshot_prompt, problem_prompt, revision_prompt, rollouts, task_text, write_reward)
 from rocky.learn.sandbox import sample_states
 
 GOOD = '''import numpy as np
@@ -139,3 +139,29 @@ def test_runner_runs_all_conditions_and_resumes(tmp_path):
                                if not (j["run_dir"] / "policy.zip").exists()]
     out2 = exp2.run()
     assert t2.seen == [] and json.dumps(out2, sort_keys=True) == json.dumps(out, sort_keys=True)
+
+
+CAN_TASK = dict(object_shape="cylinder", randomization=dict(block_half_size=[[0.015, 0.025], [0.015, 0.025], [0.0225, 0.0375]]),
+                max_joint_speed=1.0, max_episode_steps=30)
+
+
+def test_task_text_names_the_object_and_keeps_the_experiment_wording():
+    assert "(a box with half-extents 1.25 to 2.5 cm, mass 20 to 150 g" in task_text()  # logged prompts replay by this text
+    assert object_text(CAN_TASK).startswith("an upright cylinder, like a can, with radius 1.5 to 2.5 cm and half-height 2.2 to 3.8 cm")
+    assert "a ball with radius 2.0 to 3.0 cm" in object_text(dict(object_shape="sphere", randomization=dict(block_half_size=(0.02, 0.03))))
+    assert "cylinder" in task_text(150, CAN_TASK) and "150 control steps" in task_text(150, CAN_TASK)
+
+
+def test_diagnose_finds_tipping_and_the_prompt_reports_it():
+    configs = make_configs(6, 3, env_kwargs=CAN_TASK)
+    d = diagnose(lambda obs: np.zeros(5, dtype=np.float32), configs, CAN_TASK)  # an arm that never moves
+    assert d["n"] == 6 and d["success_rate"] == 0 and d["failures"] == {"never_moved": 6} and d["problem"] is None
+    with pytest.raises(ValueError):
+        problem_prompt(GOOD, d, 1000)
+
+    tipped = dict(d, failures={"tipped": 4, "overshot": 2}, tilted_share=0.7, success_when_tilted=0.2, success_when_upright=0.9,
+                  ended_tipped_share=0.6, median_steps_contact_to_tilt=5.0, median_dist_at_tilt_cm=5.5, problem="tipping")
+    p = problem_prompt(GOOD, tipped, 400_000, 150, CAN_TASK, n_clips=2)
+    for needle in ("upright cylinder", "- tipped: 4", "Success rate when it tilted: 20%", "stayed upright: 90%",
+                   "5 control steps after the arm first touches", "block_quat", "2 evaluation episodes", GOOD.strip()):
+        assert needle in p

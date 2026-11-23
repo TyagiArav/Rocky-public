@@ -6,6 +6,11 @@ Pieces used by the experiment runner (rocky.learn.experiment):
   revision_prompt  conditions C and D: previous code plus training feedback
   feedback         numbers Gemini sees after a run: curve, success, component statistics
   failure_clips    condition D: short low-resolution videos of failed rollouts
+
+Pieces used by the curiosity loop (rocky.brain.curiosity), where a reward is revised only when a
+specific problem shows up in the trained policy:
+  diagnose         what went wrong in each failed episode, and whether the object tipping over is the problem
+  problem_prompt   the reward, the evidence for that one problem, and a request to fix it
 """
 
 from __future__ import annotations
@@ -38,7 +43,7 @@ SYSTEM = (
 TASK = """\
 Task: a 5-joint SO-101 robot arm with a closed gripper must push a small block across a table so that the
 block's centre ends within 2 cm of a target point. Each episode is {steps} control steps of 0.05 s. The block
-(a box with half-extents 1.25 to 2.5 cm, mass 20 to 150 g, friction 0.3 to 1.0) and the target start 5 to 15 cm
+({object}, mass 20 to 150 g, friction 0.3 to 1.0) and the target start 5 to 15 cm
 apart at random positions in front of the robot. The gripper tip starts about 8 cm above the table.
 
 The policy is trained with Soft Actor-Critic (gamma 0.98) for a fixed budget of environment steps. Success is
@@ -59,8 +64,27 @@ while loops, or global state. Return finite Python floats; keep each step's rewa
 Do not modify `state`."""
 
 
-def task_text(episode_steps: int = 100) -> str:
-    return TASK.format(steps=episode_steps, state_spec=STATE_SPEC)
+BOX = "a box with half-extents 1.25 to 2.5 cm"
+
+
+def object_text(env_kwargs: dict | None) -> str:
+    """The object a task variant uses, in the words of the task description."""
+    kw = env_kwargs or {}
+    shape, size = kw.get("object_shape", "box"), (kw.get("randomization") or {}).get("block_half_size")
+    if shape == "box" and size is None:
+        return BOX
+    r = np.asarray(size if size is not None else (0.0125, 0.025), dtype=float) * 100
+    r = np.tile(r, (3, 1)) if r.ndim == 1 else r
+    x, z = (f"{lo:.1f} to {hi:.1f} cm" for lo, hi in (r[0], r[2]))
+    if shape == "cylinder":
+        return f"an upright cylinder, like a can, with radius {x} and half-height {z}; it is still called the block"
+    if shape == "sphere":
+        return f"a ball with radius {x}; it is still called the block"
+    return "a box with half-extents " + ", ".join(f"{lo:.1f} to {hi:.1f} cm" for lo, hi in r) + " (x, y, z)"
+
+
+def task_text(episode_steps: int = 100, env_kwargs: dict | None = None) -> str:
+    return TASK.format(steps=episode_steps, state_spec=STATE_SPEC, object=object_text(env_kwargs))
 
 
 def oneshot_prompt(episode_steps: int = 100) -> str:
@@ -223,3 +247,76 @@ def failure_clips(episodes: list[dict], max_clips: int = 3, fps: int = 10) -> tu
     buf = io.BytesIO()
     iio.imwrite(buf, np.stack(frames), extension=".mp4", fps=fps, codec="libx264")
     return buf.getvalue(), len(failed)
+
+
+# ---- revising a reward for one specific problem -----------------------------------------
+TIPPING_SHARE = 0.3  # tipping is "the problem" when at least this share of failed episodes end tipped over
+
+
+def diagnose(policy, configs: list[dict], env_kwargs: dict | None = None) -> dict:
+    """Run the policy on fixed setups and say how the failures happened (categories from rocky.learn.rescore)."""
+    from rocky.learn.rescore import CATEGORIES, ended_tipped, record_episode
+
+    env = gym.make("RockyPush-v0", **(env_kwargs or {}))
+    eps = [record_episode(env, policy, c) for c in configs]
+    env.close()
+    failed = [e for e in eps if not e["success"]]
+    tilted = [e for e in eps if e["tip_step"] is not None]
+    upright = [e for e in eps if e["tip_step"] is None]
+    slender = np.array([c["block_half_size"][2] / max(c["block_half_size"][:2]) for c in configs])
+    was_tilted = np.array([e["tip_step"] is not None for e in eps])
+    contact_to_tip = [e["tip_step"] - e["first_contact_step"] for e in tilted if e["first_contact_step"] is not None]
+    rate = lambda xs: float(np.mean([e["success"] for e in xs])) if xs else None  # noqa: E731
+    d = dict(
+        n=len(eps), success_rate=rate(eps),
+        failures={k: sum(e["category"] == k for e in failed) for k in CATEGORIES if any(e["category"] == k for e in failed)},
+        tilted_share=len(tilted) / len(eps), success_when_tilted=rate(tilted), success_when_upright=rate(upright),
+        ended_tipped_share=float(np.mean([ended_tipped(e) for e in eps])),
+        median_steps_contact_to_tilt=float(np.median(contact_to_tip)) if contact_to_tip else None,
+        median_dist_at_tilt_cm=float(np.median([e["dist_at_tip"] for e in tilted]) * 100) if tilted else None,
+        tilted_share_tall=float(was_tilted[slender >= np.median(slender)].mean()),
+        tilted_share_short=float(was_tilted[slender < np.median(slender)].mean()),
+        median_height_over_width=float(np.median(slender)),
+    )
+    d["problem"] = "tipping" if failed and d["failures"].get("tipped", 0) / len(failed) >= TIPPING_SHARE else None
+    d["tipped_setups"] = [i for i, e in enumerate(eps) if e["category"] == "tipped"]
+    return d
+
+
+def format_diagnosis(d: dict) -> str:
+    from rocky.learn.rescore import CATEGORIES, TILT_DEG
+
+    pct = lambda v: "n/a" if v is None else f"{v:.0%}"  # noqa: E731
+    lines = [f"Evaluation: {d['n']} fixed episodes, deterministic policy. Success rate (independent check): {d['success_rate']:.0%}", "",
+             "How the failed episodes ended (each failure has one category):"]
+    lines += [f"- {k}: {n}  ({CATEGORIES[k]})" for k, n in sorted(d["failures"].items(), key=lambda kv: -kv[1])]
+    lines += ["", f"The block tilted more than {TILT_DEG:.0f} degrees from upright at some step in {d['tilted_share']:.0%} of episodes "
+              f"and was still tipped over at the end in {d['ended_tipped_share']:.0%}.",
+              f"Success rate when it tilted: {pct(d['success_when_tilted'])}. Success rate when it stayed upright: {pct(d['success_when_upright'])}."]
+    if d["median_steps_contact_to_tilt"] is not None:
+        lines.append(f"The tilt starts {d['median_steps_contact_to_tilt']:.0f} control steps after the arm first touches the block (median), "
+                     f"with the block still {d['median_dist_at_tilt_cm']:.1f} cm from the target, so it is knocked over at first contact.")
+    lines.append(f"Blocks taller than the median height-to-width ratio ({d['median_height_over_width']:.2f}) tilted in "
+                 f"{d['tilted_share_tall']:.0%} of episodes; shorter ones in {d['tilted_share_short']:.0%}.")
+    return "\n".join(lines)
+
+
+def problem_prompt(source: str, diagnosis: dict, train_steps: int, episode_steps: int = 100, env_kwargs: dict | None = None,
+                   n_clips: int = 0) -> str:
+    """Ask for a revision of one reward that fixes one observed problem (only tipping is handled so far)."""
+    if diagnosis["problem"] != "tipping":
+        raise ValueError(f"no revision prompt for problem {diagnosis['problem']!r}")
+    parts = [task_text(episode_steps, env_kwargs), "",
+             f"This reward was used to train a policy from scratch for {train_steps:,} SAC steps:", "",
+             "```python", source.rstrip(), "```", "", format_diagnosis(diagnosis), "",
+             "The main problem is that the arm tips the block over. A block lying on its side rolls or slides unpredictably "
+             "and rarely ends on the target. The reward above never looks at the block's orientation or height, so it "
+             "cannot tell a clean push from one that knocks the block over. `block_quat`, `block_pos[2]`, `block_size`, "
+             "`ee_pos` and `joint_vel` are all in `state`."]
+    if n_clips:
+        parts += ["", f"The attached video shows {n_clips} evaluation episodes where the block was tipped over, one after "
+                  "another (red block, green target marker, yellow arm)."]
+    parts += ["", "Revise the reward so the policy learns to push the block to the target without tipping it. "
+              "Change only what this problem needs; keep the parts that work, since the policy already succeeds in most "
+              "episodes where the block stays upright."]
+    return "\n".join(parts)
