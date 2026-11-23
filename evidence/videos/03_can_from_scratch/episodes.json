@@ -1,0 +1,97 @@
+{
+ "name": "03_can_from_scratch",
+ "title": "Can, trained from scratch (2M steps)",
+ "note": "Trained on the can from random weights for 2M steps with the same reward as the box skill: 56% on 200 held-out setups, not registered.",
+ "policy": "runs/curiosity/push_blue_cylinder_seed0_2000000/policy.zip",
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "outcome_filter": "success",
+ "setups": "held-out (seed 5182026), in order",
+ "tried": 5,
+ "succeeded_among_tried": 4,
+ "episodes": [
+  {
+   "file": "setup_000_success.mp4",
+   "setup": 0,
+   "success": true,
+   "start_dist_cm": 7.8,
+   "final_dist_cm": 0.58,
+   "final_tilt_deg": 90.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.8,
+    1.8,
+    3.7
+   ],
+   "mass_g": 20,
+   "friction": 0.62
+  },
+  {
+   "file": "setup_002_success.mp4",
+   "setup": 2,
+   "success": true,
+   "start_dist_cm": 14.1,
+   "final_dist_cm": 0.45,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.9,
+    1.9,
+    2.4
+   ],
+   "mass_g": 144,
+   "friction": 0.58
+  },
+  {
+   "file": "setup_003_success.mp4",
+   "setup": 3,
+   "success": true,
+   "start_dist_cm": 8.6,
+   "final_dist_cm": 0.6,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    2.4,
+    2.4,
+    3.1
+   ],
+   "mass_g": 110,
+   "friction": 1.0
+  },
+  {
+   "file": "setup_004_success.mp4",
+   "setup": 4,
+   "success": true,
+   "start_dist_cm": 7.3,
+   "final_dist_cm": 1.28,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.6,
+    1.6,
+    2.8
+   ],
+   "mass_g": 28,
+   "friction": 0.83
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "name": "12_ec518_video_revised_reward",
+ "title": "EC518 D: Gemini reward revised with video",
+ "note": "Class experiment, seed 0. Reward after four Gemini revisions that saw failure videos: 87% mean on 200 setups over 10 seeds.",
+ "policy": "runs/push_rewards_3seed/D_iter_video/seed0/policy.zip",
+ "env_kwargs": {},
+ "outcome_filter": "success",
+ "setups": "held-out (seed 5182026), in order",
+ "tried": 4,
+ "succeeded_among_tried": 4,
+ "episodes": [
+  {
+   "file": "setup_000_success.mp4",
+   "setup": 0,
+   "success": true,
+   "start_dist_cm": 7.8,
+   "final_dist_cm": 0.9,
+   "final_tilt_deg": 90.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    1.6,
+    1.5,
+    2.5
+   ],
+   "mass_g": 20,
+   "friction": 0.62
+  },
+  {
+   "file": "setup_001_success.mp4",
+   "setup": 1,
+   "success": true,
+   "start_dist_cm": 12.7,
+   "final_dist_cm": 1.27,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    1.7,
+    2.1,
+    1.9
+   ],
+   "mass_g": 87,
+   "friction": 0.74
+  },
+  {
+   "file": "setup_002_success.mp4",
+   "setup": 2,
+   "success": true,
+   "start_dist_cm": 14.1,
+   "final_dist_cm": 0.21,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    1.6,
+    2.3,
+    1.4
+   ],
+   "mass_g": 144,
+   "friction": 0.58
+  },
+  {
+   "file": "setup_003_success.mp4",
+   "setup": 3,
+   "success": true,
+   "start_dist_cm": 8.6,
+   "final_dist_cm": 0.95,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    2.3,
+    2.1,
+    2.0
+   ],
+   "mass_g": 110,
+   "friction": 1.0
+  }
+ ]
+}

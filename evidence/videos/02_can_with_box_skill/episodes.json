@@ -1,0 +1,97 @@
+{
+ "name": "02_can_with_box_skill",
+ "title": "Can, pushed by the box skill",
+ "note": "The box skill used on the can with no further training: 59% on 200 held-out setups, one point under the 60% gate. It tips the can in about half the episodes; these are episodes that still ended on the target.",
+ "policy": "runs/curiosity/push_block_seed0_1000000/policy.zip",
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0154,
+     0.0256
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "outcome_filter": "success",
+ "setups": "held-out (seed 5182026), in order",
+ "tried": 6,
+ "succeeded_among_tried": 4,
+ "episodes": [
+  {
+   "file": "setup_001_success.mp4",
+   "setup": 1,
+   "success": true,
+   "start_dist_cm": 12.7,
+   "final_dist_cm": 1.83,
+   "final_tilt_deg": 90.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.9,
+    1.9,
+    3.0
+   ],
+   "mass_g": 87,
+   "friction": 0.74
+  },
+  {
+   "file": "setup_002_success.mp4",
+   "setup": 2,
+   "success": true,
+   "start_dist_cm": 14.1,
+   "final_dist_cm": 0.51,
+   "final_tilt_deg": 90.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.9,
+    1.9,
+    2.4
+   ],
+   "mass_g": 144,
+   "friction": 0.58
+  },
+  {
+   "file": "setup_003_success.mp4",
+   "setup": 3,
+   "success": true,
+   "start_dist_cm": 8.6,
+   "final_dist_cm": 1.24,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    2.4,
+    2.4,
+    3.1
+   ],
+   "mass_g": 110,
+   "friction": 1.0
+  },
+  {
+   "file": "setup_005_success.mp4",
+   "setup": 5,
+   "success": true,
+   "start_dist_cm": 10.8,
+   "final_dist_cm": 0.15,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    2.0,
+    2.0,
+    2.4
+   ],
+   "mass_g": 95,
+   "friction": 0.57
+  }
+ ]
+}

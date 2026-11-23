@@ -1,0 +1,77 @@
+{
+ "name": "11_ec518_oneshot_reward",
+ "title": "EC518 B: one-shot Gemini reward",
+ "note": "Class experiment, seed 0. Reward written by Gemini in one call: 81% mean on 200 setups over 10 seeds.",
+ "policy": "runs/push_rewards_3seed/B_oneshot/seed0/policy.zip",
+ "env_kwargs": {},
+ "outcome_filter": "success",
+ "setups": "held-out (seed 5182026), in order",
+ "tried": 5,
+ "succeeded_among_tried": 4,
+ "episodes": [
+  {
+   "file": "setup_001_success.mp4",
+   "setup": 1,
+   "success": true,
+   "start_dist_cm": 12.7,
+   "final_dist_cm": 1.05,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    1.7,
+    2.1,
+    1.9
+   ],
+   "mass_g": 87,
+   "friction": 0.74
+  },
+  {
+   "file": "setup_002_success.mp4",
+   "setup": 2,
+   "success": true,
+   "start_dist_cm": 14.1,
+   "final_dist_cm": 1.41,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    1.6,
+    2.3,
+    1.4
+   ],
+   "mass_g": 144,
+   "friction": 0.58
+  },
+  {
+   "file": "setup_003_success.mp4",
+   "setup": 3,
+   "success": true,
+   "start_dist_cm": 8.6,
+   "final_dist_cm": 1.13,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    2.3,
+    2.1,
+    2.0
+   ],
+   "mass_g": 110,
+   "friction": 1.0
+  },
+  {
+   "file": "setup_004_success.mp4",
+   "setup": 4,
+   "success": true,
+   "start_dist_cm": 7.3,
+   "final_dist_cm": 0.77,
+   "final_tilt_deg": 0.0,
+   "steps": 100,
+   "object_half_size_cm": [
+    1.3,
+    1.4,
+    1.7
+   ],
+   "mass_g": 28,
+   "friction": 0.83
+  }
+ ]
+}

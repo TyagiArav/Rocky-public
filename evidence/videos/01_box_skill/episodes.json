@@ -1,0 +1,97 @@
+{
+ "name": "01_box_skill",
+ "title": "Box skill (push_block)",
+ "note": "The library's box skill: 86% on 200 held-out setups, trained 1M steps at the 1.0 rad/s speed cap with the Gemini video-revised reward.",
+ "policy": "runs/curiosity/push_block_seed0_1000000/policy.zip",
+ "env_kwargs": {
+  "object_shape": "box",
+  "randomization": {
+   "block_half_size": [
+    [
+     0.015,
+     0.025
+    ],
+    [
+     0.015,
+     0.025
+    ],
+    [
+     0.015,
+     0.025
+    ]
+   ]
+  },
+  "max_joint_speed": 1.0,
+  "max_episode_steps": 150
+ },
+ "outcome_filter": "success",
+ "setups": "held-out (seed 5182026), in order",
+ "tried": 5,
+ "succeeded_among_tried": 4,
+ "episodes": [
+  {
+   "file": "setup_000_success.mp4",
+   "setup": 0,
+   "success": true,
+   "start_dist_cm": 7.8,
+   "final_dist_cm": 0.27,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.8,
+    1.7,
+    2.5
+   ],
+   "mass_g": 20,
+   "friction": 0.62
+  },
+  {
+   "file": "setup_001_success.mp4",
+   "setup": 1,
+   "success": true,
+   "start_dist_cm": 12.7,
+   "final_dist_cm": 0.4,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.8,
+    2.2,
+    2.0
+   ],
+   "mass_g": 87,
+   "friction": 0.74
+  },
+  {
+   "file": "setup_002_success.mp4",
+   "setup": 2,
+   "success": true,
+   "start_dist_cm": 14.1,
+   "final_dist_cm": 0.87,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.8,
+    2.4,
+    1.6
+   ],
+   "mass_g": 144,
+   "friction": 0.58
+  },
+  {
+   "file": "setup_004_success.mp4",
+   "setup": 4,
+   "success": true,
+   "start_dist_cm": 7.3,
+   "final_dist_cm": 0.49,
+   "final_tilt_deg": 0.0,
+   "steps": 150,
+   "object_half_size_cm": [
+    1.6,
+    1.6,
+    1.9
+   ],
+   "mass_g": 28,
+   "friction": 0.83
+  }
+ ]
+}
