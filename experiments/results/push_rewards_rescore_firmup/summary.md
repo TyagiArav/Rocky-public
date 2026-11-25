@@ -50,16 +50,18 @@ Reproduction of the stored 50-setup scores: 40/40 policies match exactly.
 
 ## Per reward (200 setups; sample SD, 95% t interval over seeds)
 
-| Reward | n | Mean | SD (points) | 95% CI | Mean on first 50 | Mean final distance (cm) |
-| --- | --- | --- | --- | --- | --- | --- |
-| manual | 5 | 71.2% | 6.9 | 62.7% to 79.7% | 66.0% | 2.28 |
-| oneshot_1 | 5 | 79.9% | 2.9 | 76.3% to 83.5% | 78.4% | 2.09 |
-| oneshot_2 | 5 | 73.5% | 2.4 | 70.6% to 76.4% | 70.8% | 2.55 |
-| oneshot_3 | 5 | 81.0% | 2.6 | 77.7% to 84.3% | 82.8% | 2.17 |
-| oneshot_4 | 5 | 73.1% | 9.2 | 61.6% to 84.6% | 72.8% | 2.67 |
-| video_r2_rev4 | 5 | 77.7% | 5.3 | 71.1% to 84.3% | 75.6% | 2.23 |
-| numbers_r1_rev4 | 5 | 81.9% | 4.5 | 76.3% to 87.5% | 78.4% | 2.05 |
-| numbers_r2_rev4 | 5 | 79.2% | 2.7 | 75.9% to 82.5% | 75.6% | 2.15 |
+| Reward | n | Mean | SD (points) | 95% CI | Mean on first 50 | Upright finishes only | Mean final distance (cm) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| manual | 5 | 71.2% | 6.9 | 62.7% to 79.7% | 66.0% | 63.0% (55.8% to 70.2%) | 2.28 |
+| oneshot_1 | 5 | 79.9% | 2.9 | 76.3% to 83.5% | 78.4% | 69.3% (66.6% to 72.0%) | 2.09 |
+| oneshot_2 | 5 | 73.5% | 2.4 | 70.6% to 76.4% | 70.8% | 66.8% (65.2% to 68.4%) | 2.55 |
+| oneshot_3 | 5 | 81.0% | 2.6 | 77.7% to 84.3% | 82.8% | 67.9% (64.7% to 71.1%) | 2.17 |
+| oneshot_4 | 5 | 73.1% | 9.2 | 61.6% to 84.6% | 72.8% | 64.2% (55.3% to 73.1%) | 2.67 |
+| video_r2_rev4 | 5 | 77.7% | 5.3 | 71.1% to 84.3% | 75.6% | 64.8% (62.5% to 67.1%) | 2.23 |
+| numbers_r1_rev4 | 5 | 81.9% | 4.5 | 76.3% to 87.5% | 78.4% | 68.6% (67.5% to 69.7%) | 2.05 |
+| numbers_r2_rev4 | 5 | 79.2% | 2.7 | 75.9% to 82.5% | 75.6% | 70.2% (65.9% to 74.5%) | 2.15 |
+
+"Upright finishes only" is not the success measure: it counts an episode only when the block ends within the threshold and has not ended on another face (mean over seeds, 95% t interval). `success_upright_200` rows below test it.
 
 | Comparison (Welch) | Scores | Seeds | Difference (points) | t | df | p |
 | --- | --- | --- | --- | --- | --- | --- |

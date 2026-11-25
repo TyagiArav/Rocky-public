@@ -343,10 +343,10 @@ Exist (`rocky/learn/plots.py`; reads committed result files):
 
 Needed:
 - [ ] Held-out dot plot for all 10 stats groups (per-seed dots, mean, 95% CI), marking Mac vs SCC seeds. Not produced by `plots.py` (it reads one experiment folder).
-- [ ] Same on 200 setups once the firm-up rescore is in.
-- [ ] One-shot sampling spread: five one-shot rewards side by side with video_r1_rev4.
-- [ ] Failure categories stacked bar per reward (from rescore).
-- [ ] Success as scored vs upright-only success per reward (DERIVED).
+- [x] All 10 groups on 200 setups, per-seed dots and mean (also shows the one-shot sampling spread beside video_r1_rev4): `experiments/results/push_rewards_rescore_firmup/plots/rescore_rewards.{png,pdf}`. No CI bars and no Mac/SCC marking.
+- [x] Failure categories stacked bar per reward: `.../plots/rescore_failures.{png,pdf}` (tipped, overshot, near miss, other; failed episodes per 100).
+- [x] Success as scored vs upright-only success per reward: `.../plots/rescore_upright.{png,pdf}`.
+- Made by `uv run python -m rocky.learn.plots --rescore experiments/results/push_rewards_rescore_firmup/combined.json`.
 - [ ] Tip rate and failure rate vs slenderness (rescore table).
 - [ ] Learning curves for 10 seeds (existing figure uses 5).
 - [ ] Optional: can results bar (box skill untrained, from scratch 3 seeds, fine-tune x2, tipping rev1, rev2). Data now complete: `curiosity/blue_cylinder_rev2_scratch.json`, `curiosity/blue_cylinder_rev2_finetune.json`.
@@ -355,11 +355,11 @@ Needed:
 
 - [x] Firm-up rescore on 200 setups: done, section 4d. Failure-category tables in section 5 still cover the 25 Mac policies only; the 10-group version is in `push_rewards_rescore_firmup/combined.md`.
 - [x] Can runs with revision-2 reward: done, section 6 (67 / 61 / 52.5% from scratch; seed 0 registered).
-- [ ] Commit the upright-only success analysis (DERIVED) as code, e.g. a column in `rocky/learn/rescore.py`, so the table is reproducible. Scratch script was not committed.
+- [x] Upright-only success is now code: `success_upright_200` per policy, an "Upright finishes only" column and `success_upright_200` Welch rows in `rocky/learn/rescore.py`; all three summaries regenerated from cached episodes. On all 10 seeds: oneshot_0 vs manual +5.3 pts (p=0.021); video_r1_rev4 vs oneshot_0 -0.6 (p=0.743); video_r1_rev4 vs oneshot_3 +0.6 (p=0.793); discarded revisions vs oneshot_0 p=0.16 to 0.32. (`push_rewards_rescore_firmup/combined.md`)
 - [ ] Decide the headline measure: fixed check (pre-registered) as primary; upright-only as secondary.
 - [ ] Decide how to present the platform caveat: e.g. report manual seeds 0-4 only (all Mac) alongside 0-9.
 - [ ] Rerun `experiments/scc/firmup_summary.sh` or ignore: each `push_rewards_firmup_*/summary.md|json` holds only one seed (see inconsistencies).
-- [ ] Make the new figures listed in section 9.
+- [x] Three of the new figures in section 9 are made (10-group dots, failure categories, upright-only). Still open there: 50-setup 10-group plot, slenderness, 10-seed learning curves, can bar.
 - [ ] Optional, if time: one push seed trained on both Mac and SCC to measure the platform effect.
 - [ ] Quote the prompt text in an appendix (`rocky/learn/reward_loop.py` TASK, `revision_prompt`) and the three reward files (manual, oneshot_0, video_r1_rev4).
 

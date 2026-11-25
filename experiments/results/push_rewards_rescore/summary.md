@@ -35,18 +35,22 @@ Reproduction of the stored 50-setup scores: 25/25 policies match exactly.
 
 ## Per reward (200 setups; sample SD, 95% t interval over seeds)
 
-| Reward | n | Mean | SD (points) | 95% CI | Mean on first 50 | Mean final distance (cm) |
-| --- | --- | --- | --- | --- | --- | --- |
-| manual | 5 | 70.9% | 4.9 | 64.8% to 77.0% | 67.6% | 2.29 |
-| oneshot | 10 | 80.7% | 6.0 | 76.4% to 84.9% | 79.0% | 2.03 |
-| video_rev4 | 10 | 86.9% | 3.5 | 84.5% to 89.4% | 87.0% | 1.82 |
+| Reward | n | Mean | SD (points) | 95% CI | Mean on first 50 | Upright finishes only | Mean final distance (cm) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| manual | 5 | 70.9% | 4.9 | 64.8% to 77.0% | 67.6% | 64.5% (58.0% to 71.0%) | 2.29 |
+| oneshot | 10 | 80.7% | 6.0 | 76.4% to 84.9% | 79.0% | 69.0% (66.3% to 71.8%) | 2.03 |
+| video_rev4 | 10 | 86.9% | 3.5 | 84.5% to 89.4% | 87.0% | 68.4% (65.5% to 71.4%) | 1.82 |
+
+"Upright finishes only" is not the success measure: it counts an episode only when the block ends within the threshold and has not ended on another face (mean over seeds, 95% t interval). `success_upright_200` rows below test it.
 
 | Comparison (Welch) | Scores | Seeds | Difference (points) | t | df | p |
 | --- | --- | --- | --- | --- | --- | --- |
 | video_rev4 vs oneshot | success_200 | all (n=10, 10) | +6.3 | 2.87 | 14.4 | 0.012 |
 | video_rev4 vs oneshot | success_first50 | all (n=10, 10) | +8.0 | 2.54 | 13.4 | 0.024 |
+| video_rev4 vs oneshot | success_upright_200 | all (n=10, 10) | -0.6 | -0.33 | 17.9 | 0.743 |
 | oneshot vs manual | success_200 | 0-4 (n=5, 5) | +7.0 | 2.43 | 7.8 | 0.042 |
 | oneshot vs manual | success_first50 | 0-4 (n=5, 5) | +6.0 | 1.74 | 7.9 | 0.121 |
+| oneshot vs manual | success_upright_200 | 0-4 (n=5, 5) | +2.6 | 0.98 | 6.2 | 0.364 |
 
 ## Failure categories
 

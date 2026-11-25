@@ -9,6 +9,12 @@ figures to <results>/plots/:
   heldout           held-out success per seed and mean, every condition
   judging           scores of the short runs that judged each reward in the iterative conditions
 
+With --rescore <combined.json> (from rocky.learn.rescore --combine), next to that file under plots/:
+
+  rescore_rewards   success on the larger held-out set per seed and mean, every reward
+  rescore_upright   mean success under the fixed check against counting only blocks that end upright
+  rescore_failures  failed episodes per 100 by failure category, every reward
+
 Colour encodes which reward trained the policy (hand-written, Gemini one-shot, Gemini revised),
 not the condition, because conditions that fall back to the one-shot reward share its runs.
 """
@@ -243,6 +249,122 @@ def judging(results: Path, data: dict, out: Path) -> list[Path]:
     return _save(fig, out, "judging")
 
 
+RESCORE_ROWS = {  # group in rocky.learn.stats -> (row label, colour of the reward that trained it)
+    "manual": ("Hand-written", MANUAL),
+    "oneshot_0": ("One-shot 0 (used in the experiment)", ONESHOT),
+    "oneshot_1": ("One-shot 1", ONESHOT), "oneshot_2": ("One-shot 2", ONESHOT),
+    "oneshot_3": ("One-shot 3", ONESHOT), "oneshot_4": ("One-shot 4", ONESHOT),
+    "video_r1_rev4": ("Video revision, kept by the judge", REVISED),
+    "video_r2_rev4": ("Video revision, discarded", REVISED),
+    "numbers_r1_rev4": ("Numbers revision 1, discarded", REVISED),
+    "numbers_r2_rev4": ("Numbers revision 2, discarded", REVISED),
+}
+OTHER = "#8a8984"
+# Failure categories get their own colours: the reward colours above already mean something else in these figures.
+FAILURE_PARTS = [("tipped", "Tipped over", "#6b4fc8", "white"), ("overshot", "Overshot", OTHER, "white"),
+                 ("near_miss", "Near miss", "#b5b4ae", INK), (None, "Other", "#d6d5cf", INK)]  # None: every remaining category
+
+
+def _rescore_rows(summary: dict) -> list[tuple[str, str, str, dict]]:
+    return [(g, *RESCORE_ROWS.get(g, (g, OTHER)), r) for g, r in summary["groups"].items()]
+
+
+def _rows_axis(ax, labels: list[str]) -> None:
+    ax.set_yticks(range(len(labels)), labels)
+    ax.tick_params(axis="y", length=0, labelcolor=INK)
+    ax.set_ylim(len(labels) - 0.45, -0.55)
+    ax.grid(axis="y", visible=False)
+    ax.spines["left"].set_visible(False)
+
+
+def rescore_rewards(summary: dict, out: Path) -> list[Path]:
+    """Success on all held-out setups: one dot per seed, a triangle and number for the mean, one row per reward."""
+    rows = _rescore_rows(summary)
+    fig, ax = plt.subplots(figsize=(7.4, 0.56 * len(rows) + 1.5))
+    used = []
+    for row, (_, _, colour, r) in enumerate(rows):
+        if colour not in used:
+            used.append(colour)
+        values = np.array(r["per_seed_200"])
+        ax.scatter(values, row + _stack(values, 0.16), s=52, color=colour, edgecolor=SURFACE, linewidth=1.4, zorder=3)
+        _mean_mark(ax, values.mean(), row)
+        ax.annotate(f"{100 * values.mean():.1f}%", (1.0, row), xytext=(10, 0), textcoords="offset points", va="center",
+                    color=INK, fontsize=10, fontweight="bold", annotation_clip=False)
+        ax.annotate(f"n = {len(values)}", (0.42, row), va="center", color=INK_2, fontsize=8.5)
+    _rows_axis(ax, [label for _, label, _, _ in rows])
+    ax.set_xlim(0.4, 1)
+    ax.xaxis.set_major_formatter(PercentFormatter(1.0))
+    ax.set_xlabel(f"Held-out success ({summary['n_setups']} unseen setups) after 1M steps; axis starts at 40%")
+    ax.annotate("mean", (1.0, -0.55), xytext=(10, 2), textcoords="offset points", color=INK_2, fontsize=8.5,
+                annotation_clip=False, va="bottom")
+    _legend(ax, used, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncols=len(used), columnspacing=1.6)
+    _title(fig, ax, "Held-out success of every reward: dots are seeds, triangle marks the mean")
+    return _save(fig, out, "rescore_rewards")
+
+
+def rescore_upright(summary: dict, out: Path) -> list[Path]:
+    """Mean success under the fixed check against success counting only blocks that end upright, per reward."""
+    rows = _rescore_rows(summary)
+    fig, ax = plt.subplots(figsize=(7.4, 0.56 * len(rows) + 1.5))
+    for row, (_, _, colour, r) in enumerate(rows):
+        fixed, upright = r["mean"], r["upright"]["mean"]
+        ax.plot([upright, fixed], [row, row], color=colour, linewidth=2, solid_capstyle="round", zorder=2)
+        ax.scatter(fixed, row, s=64, color=colour, edgecolor=SURFACE, linewidth=1.6, zorder=3)
+        ax.scatter(upright, row, s=56, facecolor=SURFACE, edgecolor=colour, linewidth=2, zorder=3)
+        ax.annotate(f"{100 * upright:.1f}%", (upright, row), xytext=(-9, 0), textcoords="offset points", ha="right",
+                    va="center", color=INK_2, fontsize=9)
+        ax.annotate(f"{100 * fixed:.1f}%", (fixed, row), xytext=(9, 0), textcoords="offset points", va="center",
+                    color=INK, fontsize=9, fontweight="bold")
+    _rows_axis(ax, [label for _, label, _, _ in rows])
+    ax.set_xlim(0.5, 1)
+    ax.xaxis.set_major_formatter(PercentFormatter(1.0))
+    ax.set_xlabel(f"Mean success over seeds ({summary['n_setups']} held-out setups); axis starts at 50%")
+    handles = [Line2D([], [], marker="o", linestyle="", markersize=7, markerfacecolor=SURFACE, markeredgecolor=INK_2,
+                      markeredgewidth=2, label="Block must also end upright"),
+               Line2D([], [], marker="o", linestyle="", markersize=7, color=INK_2, label="Fixed success check (within 2 cm)")]
+    handles += [Line2D([], [], marker="s", linestyle="", markersize=7, color=c, label=REWARD_NAMES[c])
+                for c in dict.fromkeys(c for _, _, c, _ in rows) if c in REWARD_NAMES]
+    ax.legend(handles=handles, handletextpad=0.2, borderaxespad=0, loc="upper center", bbox_to_anchor=(0.5, -0.13),
+              ncols=2, columnspacing=1.6)
+    _title(fig, ax, "Success with and without blocks that end tipped over")
+    return _save(fig, out, "rescore_upright")
+
+
+def rescore_failures(summary: dict, out: Path) -> list[Path]:
+    """Failed episodes per 100, split by failure category, one stacked bar per reward."""
+    rows = _rescore_rows(summary)
+    named = {c for c, *_ in FAILURE_PARTS if c}
+    fig, ax = plt.subplots(figsize=(7.4, 0.56 * len(rows) + 1.5))
+    for row, (_, _, _, r) in enumerate(rows):
+        left = 0.0
+        for cat, _, colour, ink in FAILURE_PARTS:
+            k = r["categories"][cat] if cat else sum(v for c, v in r["categories"].items() if c not in named)
+            width = 100 * k / r["episodes"]
+            ax.barh(row, width, left=left, height=0.62, color=colour, edgecolor=SURFACE, linewidth=2)
+            if width >= 2.2:
+                ax.annotate(f"{width:.0f}", (left + width / 2, row), ha="center", va="center", color=ink, fontsize=8.5,
+                            fontweight="bold")
+            left += width
+        ax.annotate(f"{left:.1f}", (left, row), xytext=(6, 0), textcoords="offset points", va="center", color=INK,
+                    fontsize=9.5, fontweight="bold")
+    _rows_axis(ax, [label for _, label, _, _ in rows])
+    ax.set_xlim(0, 32)
+    ax.set_xlabel(f"Failed episodes per 100 (all seeds, {summary['n_setups']} held-out setups each)")
+    handles = [Line2D([], [], marker="s", linestyle="", markersize=8, color=c, label=label) for _, label, c, _ in FAILURE_PARTS]
+    ax.legend(handles=handles, handletextpad=0.2, borderaxespad=0, loc="upper center", bbox_to_anchor=(0.5, -0.13),
+              ncols=len(handles), columnspacing=1.6)
+    _title(fig, ax, "How episodes fail: tipping is the largest category for every reward")
+    return _save(fig, out, "rescore_failures")
+
+
+def make_rescore(combined: Path, out: Path | None = None) -> list[Path]:
+    """Figures from rescore's combined.json (all rewards on the larger held-out set)."""
+    combined = Path(combined)
+    summary = json.loads(combined.read_text())
+    out = Path(out) if out else combined.parent / "plots"
+    return rescore_rewards(summary, out) + rescore_upright(summary, out) + rescore_failures(summary, out)
+
+
 def make_all(results: Path, out: Path | None = None) -> list[Path]:
     results = Path(results)
     data = _load(results)
@@ -252,9 +374,14 @@ def make_all(results: Path, out: Path | None = None) -> list[Path]:
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--results", type=Path, required=True, help="experiment results directory with summary.json")
+    p.add_argument("--results", type=Path, help="experiment results directory with summary.json")
+    p.add_argument("--rescore", type=Path, metavar="COMBINED_JSON",
+                   help="rescore's combined.json: figures for all rewards on the larger held-out set")
     args = p.parse_args(argv)
-    for path in make_all(args.results):
+    if not args.results and not args.rescore:
+        p.error("give --results or --rescore")
+    paths = (make_all(args.results) if args.results else []) + (make_rescore(args.rescore) if args.rescore else [])
+    for path in paths:
         print(path)
 
 

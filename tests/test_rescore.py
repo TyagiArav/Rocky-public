@@ -111,7 +111,11 @@ def test_merge_analyse_and_seed_table():
     assert g["machines"] == {rescore.LOCAL_MACHINE: 3, "Linux x86_64": 2}
     assert g["categories"]["tipped"] == g["failures"] > 0
     assert [(c["on"], c["seeds"], c["n_b"]) for c in s["comparisons"]] == [
-        ("success_200", "all", 5), ("success_first50", "all", 5), ("success_200", "0-2", 3), ("success_first50", "0-2", 3)]
+        (on, seeds, k) for seeds, k in (("all", 5), ("0-2", 3)) for on in ("success_200", "success_first50", "success_upright_200")]
+    # upright-only success never exceeds the fixed check, and here every failure is a tipped block that missed
+    for pol in s["policies"]:
+        assert pol["success_upright_200"] <= pol["success_200"]
+    assert g["upright"]["n"] == 5 and g["per_seed_upright_200"] == [p_["success_upright_200"] for p_ in s["policies"][:5]]
     table = rescore.seed_table(s, {"manual": "hand-written"})
     assert "manual: hand-written" in table and "Linux x86_64 x2" in table and "0-2" not in table
     md = rescore.with_seed_table(rescore.markdown(s), s)

@@ -318,6 +318,8 @@ def analyse(results: list[dict], configs: list[dict], comparisons=COMPARISONS) -
             success_first50=float(np.mean([e["success"] for e in ep[:50]])),
             success_200=float(np.mean([e["success"] for e in ep])),
             success_new150=float(np.mean([e["success"] for e in ep[50:]])),
+            # stricter than the fixed check: within the threshold and not ended on another face
+            success_upright_200=float(np.mean([e["success"] and not ended_tipped(e) for e in ep])),
             mean_final_dist_m=float(np.mean([e["final_dist"] for e in ep])),
             failures=int(sum(cats.values())), categories={c: cats.get(c, 0) for c in CATEGORIES}))
         for k in ("machine", "other_scorings"):
@@ -332,13 +334,15 @@ def analyse(results: list[dict], configs: list[dict], comparisons=COMPARISONS) -
         groups[g] = dict(seeds=[p["seed"] for p in ps], per_seed_200=[p["success_200"] for p in ps],
                          **describe(p["success_200"] for p in ps),
                          first50=describe(p["success_first50"] for p in ps),
+                         upright=describe(p["success_upright_200"] for p in ps),
+                         per_seed_upright_200=[p["success_upright_200"] for p in ps],
                          mean_final_dist_m=float(np.mean([p["mean_final_dist_m"] for p in ps])),
                          episodes=n * len(ps), failures=sum(cats.values()), categories=cats)
         if all("machine" in p for p in ps):
             groups[g]["machines"] = dict(Counter(p["machine"] for p in ps))
     tests = []
     for a, b, seeds in comparisons:
-        for key in ("success_200", "success_first50"):
+        for key in ("success_200", "success_first50", "success_upright_200"):
             xa = [p[key] for p in by_group.get(a, []) if seeds is None or p["seed"] in seeds]
             xb = [p[key] for p in by_group.get(b, []) if seeds is None or p["seed"] in seeds]
             if len(xa) > 1 and len(xb) > 1:
@@ -447,12 +451,15 @@ def markdown(s: dict) -> str:
         L.append(f"| {p['group']} | {p['label']} | {p['seed']} | {pct(p['stored_heldout_success'])} | {pct(p['success_first50'])} | "
                  f"{pct(p['success_new150'])} | {pct(p['success_200'])} | {100 * p['mean_final_dist_m']:.2f} |")
     L += ["", "## Per reward (200 setups; sample SD, 95% t interval over seeds)", "",
-          "| Reward | n | Mean | SD (points) | 95% CI | Mean on first 50 | Mean final distance (cm) |",
-          "| --- | --- | --- | --- | --- | --- | --- |"]
+          "| Reward | n | Mean | SD (points) | 95% CI | Mean on first 50 | Upright finishes only | Mean final distance (cm) |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for g, r in s["groups"].items():
         L.append(f"| {g} | {r['n']} | {pct(r['mean'])} | {100 * r['sd']:.1f} | {pct(r['ci95'][0])} to {pct(r['ci95'][1])} | "
-                 f"{pct(r['first50']['mean'])} | {100 * r['mean_final_dist_m']:.2f} |")
-    L += ["", "| Comparison (Welch) | Scores | Seeds | Difference (points) | t | df | p |", "| --- | --- | --- | --- | --- | --- | --- |"]
+                 f"{pct(r['first50']['mean'])} | {pct(r['upright']['mean'])} ({pct(r['upright']['ci95'][0])} to "
+                 f"{pct(r['upright']['ci95'][1])}) | {100 * r['mean_final_dist_m']:.2f} |")
+    L += ["", "\"Upright finishes only\" is not the success measure: it counts an episode only when the block ends within the "
+          "threshold and has not ended on another face (mean over seeds, 95% t interval). `success_upright_200` rows below "
+          "test it.", "", "| Comparison (Welch) | Scores | Seeds | Difference (points) | t | df | p |", "| --- | --- | --- | --- | --- | --- | --- |"]
     L += [f"| {c['a']} vs {c['b']} | {c['on']} | {c['seeds']} (n={c['n_a']}, {c['n_b']}) | {100 * c['diff']:+.1f} | {c['t']:.2f} | "
           f"{c['df']:.1f} | {c['p']:.3f} |" for c in s["comparisons"]]
     L += ["", "## Failure categories", "", "Checked in this order; the first that applies is the category.", ""]
