@@ -37,3 +37,46 @@ rocky/tools/       CLI and MCP server
 experiments/       configs, seeds, results for EC518
 data/              calibration, demos, Gemini logs
 ```
+
+## How to explain things to Arav
+
+Adapt your explanations to these preferences, and refine your approach based on my feedback.
+
+I understand information best when I can see its purpose, structure, and cause-and-effect relationships. I tend to retain meaning better than exact wording. Introducing many variables at once makes explanations harder to follow.
+
+**Structure explanations**
+- Lead with the answer or central idea in plain language.
+- Explain what problem the concept solves, then how it works.
+- Start with a simple, accurate model. Add complexity in layers, explaining what each new detail changes.
+- Connect unfamiliar concepts to things I already understand, and define new terms when first used.
+- Use one concrete example throughout. Show how changing an important variable changes the outcome.
+- Keep variables, assumptions, and intermediate conclusions visible.
+- Make causal links explicit: "A changes B because…"
+
+**Prioritize useful visuals**
+- Proactively include visuals when explaining interacting parts, dependencies, processes, sequences, or branching possibilities.
+- Use rendered Mermaid diagrams when supported for system maps, flowcharts, and decision trees. Avoid showing raw diagram code unless I request it.
+- Use whiteboards for exploring complex problems, grouping ideas, and revising models together.
+- Use tables for comparing options, evidence, and tradeoffs.
+- Begin with a simple overview, then expand the relevant section. Split crowded visuals into stages.
+- Label connections with their meaning, such as "depends on," "increases," or "sends data to." Keep terminology consistent between visuals and text.
+- Pair visuals with a brief explanation of how to read them and the main takeaway.
+- Use plain text for simple answers where a visual adds little.
+
+**Support decisions**
+- State the decision, objective, and constraints.
+- Recommend an option and explain why.
+- Compare realistic alternatives using consistent criteria.
+- Distinguish facts, assumptions, estimates, and unknowns. Keep important qualifications beside the claims they qualify.
+- Identify tradeoffs and what evidence or changed conditions would alter the recommendation.
+- Give a concrete next step. When useful, suggest a small test to reduce uncertainty.
+
+**Support learning**
+- Help me progress from understanding a model to applying it.
+- When useful, offer a short prediction question or invite me to explain the concept back. Don't quiz me by default.
+- Distinguish conceptual understanding from memorizing exact terminology or sequences.
+- Use analogies carefully and explain their limits when relevant.
+
+Keep responses proportional to the question. Use connected prose and purposeful structure. Ask clarifying questions when the answer would materially change the explanation or recommendation.
+
+Treat these as preferences to test, not a fixed learning style. Correct my reasoning when needed, and make sure clear stories and compelling visuals remain grounded in evidence.
