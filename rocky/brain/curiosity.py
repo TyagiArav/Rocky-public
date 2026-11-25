@@ -50,6 +50,8 @@ REWARDS = REPO / "experiments" / "rewards" / "curiosity"
 DIAGNOSIS_N = 200  # validation setups the failures are diagnosed on; never the held-out ones
 HELDOUT_N = 200  # 50 was too few: a skill that scored 64% on 50 setups scored 56% on 200
 EPISODE_STEPS = 150  # 100 steps at the experiments' 1.5 rad/s cap is the same motion budget
+N_ENVS = 1  # simulation copies per training run. More copies alone gain at most 20% (4 copies), because gradient
+# updates are about 90% of the run time; the gain comes with --update-ratio below 1, which is not the default
 STOP_MARGIN = 0.10  # training stops early at min_success plus this, confirmed on validation setups. 0.05 was too thin:
 # the box skill at 500k steps scored 78% on the confirmation setups and 62% on the held-out ones
 
@@ -101,8 +103,11 @@ def trained_steps(run_dir: Path, steps: int) -> tuple[int, bool]:
 
 def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: int, init_policy: Path | None = None,
           checkpoint_every: int | None = None, stop_at_success: float | None = None, stop_trigger: float | None = None,
-          stop_confirm_episodes: int | None = None) -> Path:
+          stop_confirm_episodes: int | None = None, n_envs: int = 1, update_ratio: float = 1.0) -> Path:
     """One SAC run on the task. Returns the policy path; a finished run is not repeated.
+
+    `n_envs` simulation copies are stepped together and `update_ratio` scales the gradient updates per
+    transition (rocky.learn.train.sac_settings); a finished run is returned whatever settings it used.
 
     With `stop_at_success` the run ends before `steps` once the policy is confirmed at that success rate
     on validation setups; `trained_steps` then says how far it got.
@@ -125,7 +130,9 @@ def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: i
                               + (["--checkpoint-every", str(checkpoint_every)] if checkpoint_every else [])
                               + (["--stop-at-success", str(stop_at_success)] if stop_at_success is not None else [])
                               + (["--stop-trigger", str(stop_trigger)] if stop_trigger is not None else [])
-                              + (["--stop-confirm-episodes", str(stop_confirm_episodes)] if stop_confirm_episodes else []),
+                              + (["--stop-confirm-episodes", str(stop_confirm_episodes)] if stop_confirm_episodes else [])
+                              + (["--n-envs", str(n_envs)] if n_envs != 1 else [])
+                              + (["--update-ratio", str(update_ratio)] if update_ratio != 1.0 else []),
                               cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
     if proc.returncode != 0 or not policy.exists():
         raise RuntimeError(f"training failed; see {run_dir / 'train.log'}")
@@ -182,7 +189,8 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
                  min_success: float = MIN_SUCCESS, runs_root: Path | None = None, force_train: bool = False,
                  heldout_n: int = HELDOUT_N, fine_tune: bool = True, checkpoint_every: int | None = None,
                  client=None, rewards_dir: Path | None = None, max_revisions: int = 1, early_stop: bool = True,
-                 stop_margin: float = STOP_MARGIN, stop_confirm_episodes: int | None = None, log=print) -> dict:
+                 stop_margin: float = STOP_MARGIN, stop_confirm_episodes: int | None = None, n_envs: int = N_ENVS,
+                 update_ratio: float = 1.0, log=print) -> dict:
     """Get a push skill for one object: reuse a library skill that already works on it, or train one.
 
     With `fine_tune`, training starts from the closest library skill instead of from random weights.
@@ -229,7 +237,8 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
         policy = train(run_dir, env_kwargs, reward_file, steps, seed,
                        init_policy=library.policy_path(start) if start else None, checkpoint_every=checkpoint_every,
                        stop_at_success=round(min_success + stop_margin, 6) if early_stop else None,
-                       stop_trigger=min_success if early_stop else None, stop_confirm_episodes=stop_confirm_episodes)
+                       stop_trigger=min_success if early_stop else None, stop_confirm_episodes=stop_confirm_episodes,
+                       n_envs=n_envs, update_ratio=update_ratio)
         done, early = trained_steps(run_dir, steps)
         if early:
             log(f"  stopped early at {done:,} of {steps:,} steps")
@@ -306,6 +315,9 @@ def main(argv=None):
     p.add_argument("--no-early-stop", action="store_true", help="always train the full step budget")
     p.add_argument("--stop-margin", type=float, default=STOP_MARGIN,
                    help="early stopping needs this much validation success above --min-success")
+    p.add_argument("--n-envs", type=int, default=N_ENVS, help="simulation copies stepped together in one training run")
+    p.add_argument("--update-ratio", type=float, default=1.0, help="gradient updates per transition relative to the "
+                   "base config; 0.25 with --n-envs 8 trains about 3x as many steps per minute")
     p.add_argument("--out", type=Path, help="write the report JSON here")
     a = p.parse_args(argv)
 
@@ -319,7 +331,8 @@ def main(argv=None):
     report = explore(Rocky(SimBackend(scene)), client, steps=a.steps, seed=a.seed,
                      reward_file=a.reward_file, min_success=a.min_success, force_train=a.force_train,
                      fine_tune=not a.from_scratch, checkpoint_every=a.checkpoint_every,
-                     revise=not a.no_revision, early_stop=not a.no_early_stop, stop_margin=a.stop_margin)
+                     revise=not a.no_revision, early_stop=not a.no_early_stop, stop_margin=a.stop_margin,
+                     n_envs=a.n_envs, update_ratio=a.update_ratio)
     out = a.out or RESULTS / f"{(report.get('learned') or {}).get('object', 'nothing_new')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1))

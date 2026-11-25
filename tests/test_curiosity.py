@@ -132,10 +132,11 @@ def test_learn_object_trains_registers_then_transfers(tmp_path, monkeypatch):
     # Fine-tuning continues from the library policy and is recorded on the new skill.
     wide = ObjectSpec(name="drum", shape="cylinder", size=(0.035, 0.03), pos=(0.22, 0.0))
     rep = curiosity.learn_object(wide, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3,
-                                 force_train=True, checkpoint_every=500, log=logs.append)
+                                 force_train=True, checkpoint_every=500, n_envs=2, log=logs.append)
     assert rep["trained"]["init_skill"] in ("push_can", "push_tin") and rep["registered"]["learned_by"] == "fine-tuning"
     run = tmp_path / "runs" / f"push_drum_seed0_1500_from_{rep['trained']['init_skill']}"
     assert json.loads((run / "config.json").read_text())["init_policy"].endswith("policy.zip")
+    assert json.loads((run / "config.json").read_text())["n_envs"] == 2  # two simulation copies, on the fine-tuning path
     assert (run / "checkpoints" / "policy_1000.zip").exists()
     # Early stopping: with validation checks every 500 steps and a stop level any policy passes, the run ends at the first.
     import yaml

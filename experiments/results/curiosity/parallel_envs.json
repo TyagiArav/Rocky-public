@@ -1,0 +1,30 @@
+{
+ "question": "Does stepping several simulation copies at once shorten one SAC training run on the laptop?",
+ "task": "box push at curiosity settings (1.0 rad/s cap, 150-step episodes), config runs/curiosity/push_block_seed0_1000000/train_config.yaml, seed 0",
+ "machine": "Darwin arm64, Apple M5 Pro (laptop), 1 torch thread",
+ "time_split_ms": {"gradient_update": 2.28, "env_step": "0.17 to 0.25", "note": "updates are about 90% of run time"},
+ "speed_steps_per_s": [
+  {"n_envs": 1, "update_ratio": 1.0, "sps": 363, "second_run_sps": 402},
+  {"n_envs": 2, "update_ratio": 1.0, "sps": 376},
+  {"n_envs": 4, "update_ratio": 1.0, "sps": 435},
+  {"n_envs": 8, "update_ratio": 1.0, "sps": 425},
+  {"n_envs": 4, "update_ratio": 1.0, "vec_env": "dummy", "sps": 381},
+  {"n_envs": 8, "update_ratio": 1.0, "vec_env": "dummy", "sps": 382},
+  {"n_envs": 4, "update_ratio": 0.5, "sps": 789},
+  {"n_envs": 8, "update_ratio": 0.25, "sps": 1493},
+  {"n_envs": 8, "update_ratio": 0.125, "sps": 2539}
+ ],
+ "quality_one_seed_each": [
+  {"run": "A_n1", "n_envs": 1, "update_ratio": 1.0, "env_steps": 300000, "validation_success_200": 0.465},
+  {"run": "B_n4", "n_envs": 4, "update_ratio": 1.0, "env_steps": 300000, "validation_success_200": 0.43},
+  {"run": "C_n8_r025", "n_envs": 8, "update_ratio": 0.25, "env_steps": 300000, "validation_success_200": 0.275},
+  {"run": "D_n8_r025_1200k", "n_envs": 8, "update_ratio": 0.25, "env_steps": 1200000, "validation_success_200": 0.94, "heldout_success_200": 0.96},
+  {"run": "registered box skill, runs/curiosity/push_block_seed0_1000000", "n_envs": 1, "update_ratio": 1.0, "env_steps": 1000000, "validation_success_200": 0.835, "heldout_success_200": 0.86}
+ ],
+ "notes": [
+  "Policies are in runs/curiosity_parallel/ (not in git).",
+  "The laptop slept about 6 minutes during A, B and D and the four runs shared the machine, so no total wall times are reported; at benchmark speeds D is about 13 minutes and the 1M-step run about 46.",
+  "One seed per setting, box only. Not the default: N_ENVS stays 1 and update_ratio 1 in rocky/brain/curiosity.py.",
+  "D's policy is not registered as the box skill."
+ ]
+}

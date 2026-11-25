@@ -92,3 +92,34 @@ def test_confirmation_setups_extend_the_routine_ones(tmp_path):
     both = make_configs(6, VALIDATION_SEED, env_kwargs=train.env_kwargs(cfg))
     assert cb.configs == both[:2] and cb.confirm_configs == both[2:]
     cb.env.close()
+
+
+@pytest.mark.slow
+def test_several_environment_copies_keep_step_counts_and_update_ratio(tmp_path):
+    from stable_baselines3 import SAC
+
+    cfg = _config(tmp_path, n_envs=4)
+    assert train.sac_settings(yaml.safe_load(cfg.read_text()))["gradient_steps"] == 4  # one update per transition, as with one copy
+    assert train.sac_settings(dict(sac=dict(gradient_steps=1)))["gradient_steps"] == 1
+    assert train.sac_settings(dict(sac=dict(gradient_steps=1), n_envs=8, update_ratio=0.25))["gradient_steps"] == 2
+    with pytest.raises(ValueError):
+        train.sac_settings(dict(sac=dict(gradient_steps=1), n_envs=2, update_ratio=0.25))
+    run = tmp_path / "four"
+    train.main(["--config", str(cfg), "--skip-benchmark", "--checkpoint-every", "500", "--run-dir", str(run)])
+    assert _steps(run) == [500, 1000, 1500]
+    model = SAC.load(run / "policy.zip", device="cpu")
+    assert model.num_timesteps == 1500 and model.n_envs == 4 and model._n_updates == 1400  # (1500 - 100 warm-up) transitions
+    assert sorted(p.name for p in (run / "checkpoints").iterdir()) == ["policy_1000.zip", "policy_1500.zip", "policy_500.zip"]
+    assert len(list(run.glob("env*.monitor.csv"))) == 4
+    # the four copies start from different setups
+    firsts = {(run / f"env{i}.monitor.csv").read_text().splitlines()[2] for i in range(4)}
+    assert len(firsts) == 4
+
+    # a count that does not divide by the copies: evaluations fire at the first step past each multiple,
+    # and --n-envs on the command line overrides the config; stepped in-process here
+    cfg3 = _config(tmp_path, vec_env="dummy")
+    run = tmp_path / "three"
+    train.main(["--config", str(cfg3), "--skip-benchmark", "--n-envs", "3", "--run-dir", str(run),
+                "--stop-at-success", "0.0", "--stop-confirm-episodes", "2"])
+    assert _steps(run) == [501] and json.loads((run / "early_stop.json").read_text())["steps"] == 501
+    assert json.loads((run / "config.json").read_text())["n_envs"] == 3

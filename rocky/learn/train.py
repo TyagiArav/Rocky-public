@@ -12,6 +12,9 @@ starts empty. `--checkpoint-every N` also saves checkpoints/policy_<steps>.zip.
 
 `--stop-at-success 0.65` ends the run before the step budget once the policy is confirmed at that
 success rate on validation setups (see EarlyStop); early_stop.json then says when and why.
+
+`--n-envs N` collects experience from N copies of the simulation at once (see make_train_env). Steps
+still count environment transitions, and there are as many gradient updates per transition as with one.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ import yaml
 from stable_baselines3 import SAC
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.monitor import Monitor
+from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
 import rocky.sim  # noqa: F401
 from rocky.learn.evaluate import VALIDATION_SEED, evaluate, make_configs, run_episode, sb3_policy
@@ -52,8 +56,48 @@ def make_env(cfg: dict, monitor_path: Path | None = None) -> gym.Env:
     return env
 
 
-def make_model(cfg: dict, env: gym.Env, seed: int, tb_dir: Path | None = None) -> SAC:
+def n_envs(cfg: dict) -> int:
+    return int(cfg.get("n_envs") or 1)
+
+
+def make_train_env(cfg: dict, run_dir: Path | None = None):
+    """The environment SAC collects experience from: one, or `n_envs` copies stepped together.
+
+    One copy is the plain environment, exactly as before `n_envs` existed. Several copies run in
+    worker processes (`vec_env: dummy` in the config steps them in this process instead); the model
+    seeds copy i with the run seed + i, so the copies see different setups.
+    """
+    n = n_envs(cfg)
+    if n == 1:
+        return make_env(cfg, run_dir / "monitor.csv" if run_dir else None)
+    # Monitor wraps every copy, with or without a file: it supplies the training success rate.
+    thunks = [lambda i=i: Monitor(make_env(cfg), str(run_dir / f"env{i}.monitor.csv") if run_dir else None,
+                                  info_keywords=("is_success",)) for i in range(n)]
+    return DummyVecEnv(thunks) if cfg.get("vec_env") == "dummy" else SubprocVecEnv(thunks)
+
+
+def sac_settings(cfg: dict) -> dict:
+    """SAC keyword arguments. With several environment copies each collection step yields `n_envs`
+    transitions, so the gradient steps per collection step are multiplied to keep updates per transition.
+
+    `update_ratio` in the config (default 1) scales the updates per transition, e.g. 0.25 with 8 copies
+    gives 2 updates per 8 transitions. Gradient updates are about 90% of the run time on a CPU, so this,
+    not the number of copies, is what shortens a run; it changes what is learned per transition.
+    """
     sac = dict(cfg["sac"])
+    n, ratio = n_envs(cfg), float(cfg.get("update_ratio") or 1.0)
+    if n > 1 or ratio != 1.0:
+        if sac.get("train_freq", 1) != 1:
+            raise ValueError("n_envs > 1 and update_ratio need train_freq 1")
+        steps = sac.get("gradient_steps", 1) * n * ratio
+        if steps < 1 or abs(steps - round(steps)) > 1e-9:
+            raise ValueError(f"gradient_steps x n_envs x update_ratio must be a whole number, got {steps}")
+        sac["gradient_steps"] = round(steps)
+    return sac
+
+
+def make_model(cfg: dict, env, seed: int, tb_dir: Path | None = None) -> SAC:
+    sac = sac_settings(cfg)
     net_arch = sac.pop("net_arch")
     return SAC("MlpPolicy", env, seed=seed, device="cpu", verbose=0, policy_kwargs=dict(net_arch=net_arch),
                tensorboard_log=str(tb_dir) if tb_dir else None, **sac)
@@ -76,7 +120,7 @@ def load_model(cfg: dict, env: gym.Env, seed: int, init_policy: Path, tb_dir: Pa
     updates start from that data. Stable-Baselines3 would act at random during warm-up; a first run that
     did (1,000 random steps, then updates) fell from 59% to 16% success within 50k steps.
     """
-    sac = {k: v for k, v in cfg["sac"].items() if k != "net_arch"}
+    sac = {k: v for k, v in sac_settings(cfg).items() if k != "net_arch"}
     sac["learning_starts"] = cfg.get("fine_tune_warmup_steps", FINE_TUNE_WARMUP_STEPS)
     model = _PolicyWarmupSAC.load(init_policy, env=env, device="cpu", tensorboard_log=str(tb_dir) if tb_dir else None,
                                   custom_objects=sac)
@@ -87,7 +131,7 @@ def load_model(cfg: dict, env: gym.Env, seed: int, init_policy: Path, tb_dir: Pa
 def measure_speed(cfg: dict, steps: int = 3000) -> float:
     """SAC steps per second with gradient updates running (the number that sets wall time)."""
     bench = {**cfg, "sac": {**cfg["sac"], "learning_starts": 500, "buffer_size": 10_000}}
-    env = make_env(bench)
+    env = make_train_env(bench)
     model = make_model(bench, env, seed=0)
     model.learn(1000)  # warm up past learning_starts
     t = time.perf_counter()
@@ -178,6 +222,7 @@ class ValidationCallback(BaseCallback):
         self.env = make_env(cfg)
         self.best = -1.0
         self.t0 = time.time()
+        self._last = 0  # num_timesteps at the previous call
         self._row(["steps", "wall_s", "success_rate", "mean_final_dist_m", "mean_return", "train_success_rate"], "w")
 
     def _row(self, row, mode="a"):
@@ -213,17 +258,24 @@ class ValidationCallback(BaseCallback):
               f"(stops at {self.early_stop.needed()}/{len(self.confirm_configs)})", flush=True)
         return successes, i
 
+    def _reached(self, every: int) -> bool:
+        """True when this call's steps reached a multiple of `every`. With one environment that is
+        num_timesteps % every == 0; with several the count moves n_envs at a time and may step over it."""
+        return self.num_timesteps // every > self._last // every
+
     def _on_step(self) -> bool:
         stop = False
-        if self.num_timesteps % self.every == 0:
+        self._evaluated = self._reached(self.every)
+        if self._evaluated:
             routine = self._evaluate()
             stop = self.early_stop is not None and self.early_stop.check(self.num_timesteps, routine, self._confirm)
-        if self.checkpoint_every and self.num_timesteps % self.checkpoint_every == 0:
+        if self.checkpoint_every and self._reached(self.checkpoint_every):
             self.model.save(self.run_dir / "checkpoints" / f"policy_{self.num_timesteps}")
+        self._last = self.num_timesteps
         return not stop  # False ends learn() before the next gradient update, so the saved policy is the confirmed one
 
     def _on_training_end(self):
-        if self.num_timesteps % self.every != 0:
+        if not getattr(self, "_evaluated", False):  # the last step was not an evaluation step
             self._evaluate()
         self.env.close()
 
@@ -236,6 +288,9 @@ def main(argv=None):
     p.add_argument("--name", help="run name (default: <config>_seed<seed>)")
     p.add_argument("--run-dir", type=Path, help="write here instead of runs/<name>")
     p.add_argument("--threads", type=int, default=1, help="torch CPU threads; 1 lets several seeds share the machine")
+    p.add_argument("--n-envs", type=int, help="simulation copies stepped together (default: n_envs in the config, else 1)")
+    p.add_argument("--update-ratio", type=float, help="gradient updates per transition relative to the config's "
+                   "(default 1); below 1 is faster and learns less per transition")
     p.add_argument("--skip-benchmark", action="store_true")
     p.add_argument("--init-policy", type=Path, help="continue training from this policy.zip instead of from scratch")
     p.add_argument("--checkpoint-every", type=int, help="also save checkpoints/policy_<steps>.zip this often")
@@ -251,6 +306,10 @@ def main(argv=None):
     cfg = yaml.safe_load(args.config.read_text())
     if args.steps:
         cfg["total_steps"] = args.steps
+    if args.n_envs:
+        cfg["n_envs"] = args.n_envs
+    if args.update_ratio:
+        cfg["update_ratio"] = args.update_ratio
     torch.set_num_threads(args.threads)
 
     sps = None
@@ -268,12 +327,12 @@ def main(argv=None):
         cfg, seed=args.seed, measured_sps=sps, init_policy=str(args.init_policy) if args.init_policy else None,
         early_stop=early_stop.settings() if early_stop else None), indent=1))
 
-    env = make_env(cfg, run_dir / "monitor.csv")
+    env = make_train_env(cfg, run_dir)
     if args.init_policy:
         model = load_model(cfg, env, args.seed, args.init_policy, run_dir / "tb")
     else:
         model = make_model(cfg, env, args.seed, run_dir / "tb")
-    print(f"training {cfg['total_steps']:,} steps, seed {args.seed}, logging to {run_dir}"
+    print(f"training {cfg['total_steps']:,} steps, seed {args.seed}, {n_envs(cfg)} environment(s), logging to {run_dir}"
           + (f", starting from {args.init_policy}" if args.init_policy else ""), flush=True)
     model.learn(cfg["total_steps"], callback=ValidationCallback(cfg, run_dir, args.checkpoint_every, early_stop), tb_log_name="sac")
     if early_stop:  # written before policy.zip, whose presence marks the run as finished
