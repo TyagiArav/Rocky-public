@@ -116,7 +116,8 @@ def test_learn_object_trains_registers_then_transfers(tmp_path, monkeypatch):
     logs = []
     rep = curiosity.learn_object(CAN, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, log=logs.append)
     assert rep["trained"]["steps"] == 1500 and rep["registered"]["learned_by"] == "training" and rep["trained"]["init_skill"] is None
-    assert rep["trained"]["steps_trained"] == 1500 and not rep["trained"]["stopped_early"]  # no validation check before the end
+    # eight copies step together, so the count is the next multiple of 8; no validation check before the end
+    assert rep["trained"]["steps_trained"] == 1504 and not rep["trained"]["stopped_early"]
     assert lib.find("cylinder", CAN.aabb)["name"] == "push_can" and lib.policy_path(lib.get("push_can")).exists()
     bigger = ObjectSpec(name="tin", shape="cylinder", size=(0.028, 0.03), pos=(0.22, 0.0))
     assert lib.find("cylinder", bigger.aabb) is None
@@ -132,7 +133,7 @@ def test_learn_object_trains_registers_then_transfers(tmp_path, monkeypatch):
     # Fine-tuning continues from the library policy and is recorded on the new skill.
     wide = ObjectSpec(name="drum", shape="cylinder", size=(0.035, 0.03), pos=(0.22, 0.0))
     rep = curiosity.learn_object(wide, lib, steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3,
-                                 force_train=True, checkpoint_every=500, n_envs=2, log=logs.append)
+                                 force_train=True, checkpoint_every=500, n_envs=2, update_ratio=0.5, log=logs.append)
     assert rep["trained"]["init_skill"] in ("push_can", "push_tin") and rep["registered"]["learned_by"] == "fine-tuning"
     run = tmp_path / "runs" / f"push_drum_seed0_1500_from_{rep['trained']['init_skill']}"
     assert json.loads((run / "config.json").read_text())["init_policy"].endswith("policy.zip")
@@ -147,12 +148,12 @@ def test_learn_object_trains_registers_then_transfers(tmp_path, monkeypatch):
     slab = ObjectSpec(name="slab", shape="box", size=(0.02, 0.02, 0.02), pos=(0.22, 0.0))
     kw = dict(steps=1500, min_success=0.0, runs_root=tmp_path / "runs", heldout_n=3, fine_tune=False, log=logs.append)
     rep = curiosity.learn_object(slab, lib, stop_margin=0.0, stop_confirm_episodes=3, **kw)
-    assert rep["trained"]["steps"] == 1500 and rep["trained"]["steps_trained"] == 500 and rep["trained"]["stopped_early"]
-    assert rep["registered"]["steps"] == 500 and "  stopped early at 500 of 1,500 steps" in logs
+    assert rep["trained"]["steps"] == 1500 and rep["trained"]["steps_trained"] == 504 and rep["trained"]["stopped_early"]
+    assert rep["registered"]["steps"] == 504 and "  stopped early at 504 of 1,500 steps" in logs
     stopped = json.loads((tmp_path / "runs" / "push_slab_seed0_1500" / "early_stop.json").read_text())
     assert stopped["stop_at"] == 0.0 and stopped["trigger"] == 0.0 and stopped["confirmations"][0]["episodes"] == 3
     lib2 = SkillLibrary(tmp_path / "lib2")
-    assert curiosity.learn_object(slab, lib2, **kw)["trained"]["steps_trained"] == 500  # the finished run is reused
+    assert curiosity.learn_object(slab, lib2, **kw)["trained"]["steps_trained"] == 504  # the finished run is reused
     with pytest.raises(RuntimeError, match="stopped early"):  # but not passed off as a full-budget run
         curiosity.learn_object(slab, SkillLibrary(tmp_path / "lib3"), early_stop=False, **kw)
 

@@ -2,29 +2,217 @@
  "question": "Does stepping several simulation copies at once shorten one SAC training run on the laptop?",
  "task": "box push at curiosity settings (1.0 rad/s cap, 150-step episodes), config runs/curiosity/push_block_seed0_1000000/train_config.yaml, seed 0",
  "machine": "Darwin arm64, Apple M5 Pro (laptop), 1 torch thread",
- "time_split_ms": {"gradient_update": 2.28, "env_step": "0.17 to 0.25", "note": "updates are about 90% of run time"},
+ "time_split_ms": {
+  "gradient_update": 2.28,
+  "env_step": "0.17 to 0.25",
+  "note": "updates are about 90% of run time"
+ },
  "speed_steps_per_s": [
-  {"n_envs": 1, "update_ratio": 1.0, "sps": 363, "second_run_sps": 402},
-  {"n_envs": 2, "update_ratio": 1.0, "sps": 376},
-  {"n_envs": 4, "update_ratio": 1.0, "sps": 435},
-  {"n_envs": 8, "update_ratio": 1.0, "sps": 425},
-  {"n_envs": 4, "update_ratio": 1.0, "vec_env": "dummy", "sps": 381},
-  {"n_envs": 8, "update_ratio": 1.0, "vec_env": "dummy", "sps": 382},
-  {"n_envs": 4, "update_ratio": 0.5, "sps": 789},
-  {"n_envs": 8, "update_ratio": 0.25, "sps": 1493},
-  {"n_envs": 8, "update_ratio": 0.125, "sps": 2539}
+  {
+   "n_envs": 1,
+   "update_ratio": 1.0,
+   "sps": 363,
+   "second_run_sps": 402
+  },
+  {
+   "n_envs": 2,
+   "update_ratio": 1.0,
+   "sps": 376
+  },
+  {
+   "n_envs": 4,
+   "update_ratio": 1.0,
+   "sps": 435
+  },
+  {
+   "n_envs": 8,
+   "update_ratio": 1.0,
+   "sps": 425
+  },
+  {
+   "n_envs": 4,
+   "update_ratio": 1.0,
+   "vec_env": "dummy",
+   "sps": 381
+  },
+  {
+   "n_envs": 8,
+   "update_ratio": 1.0,
+   "vec_env": "dummy",
+   "sps": 382
+  },
+  {
+   "n_envs": 4,
+   "update_ratio": 0.5,
+   "sps": 789
+  },
+  {
+   "n_envs": 8,
+   "update_ratio": 0.25,
+   "sps": 1493
+  },
+  {
+   "n_envs": 8,
+   "update_ratio": 0.125,
+   "sps": 2539
+  }
  ],
  "quality_one_seed_each": [
-  {"run": "A_n1", "n_envs": 1, "update_ratio": 1.0, "env_steps": 300000, "validation_success_200": 0.465},
-  {"run": "B_n4", "n_envs": 4, "update_ratio": 1.0, "env_steps": 300000, "validation_success_200": 0.43},
-  {"run": "C_n8_r025", "n_envs": 8, "update_ratio": 0.25, "env_steps": 300000, "validation_success_200": 0.275},
-  {"run": "D_n8_r025_1200k", "n_envs": 8, "update_ratio": 0.25, "env_steps": 1200000, "validation_success_200": 0.94, "heldout_success_200": 0.96},
-  {"run": "registered box skill, runs/curiosity/push_block_seed0_1000000", "n_envs": 1, "update_ratio": 1.0, "env_steps": 1000000, "validation_success_200": 0.835, "heldout_success_200": 0.86}
+  {
+   "run": "A_n1",
+   "n_envs": 1,
+   "update_ratio": 1.0,
+   "env_steps": 300000,
+   "validation_success_200": 0.465
+  },
+  {
+   "run": "B_n4",
+   "n_envs": 4,
+   "update_ratio": 1.0,
+   "env_steps": 300000,
+   "validation_success_200": 0.43
+  },
+  {
+   "run": "C_n8_r025",
+   "n_envs": 8,
+   "update_ratio": 0.25,
+   "env_steps": 300000,
+   "validation_success_200": 0.275
+  },
+  {
+   "run": "D_n8_r025_1200k",
+   "n_envs": 8,
+   "update_ratio": 0.25,
+   "env_steps": 1200000,
+   "validation_success_200": 0.94,
+   "heldout_success_200": 0.96
+  },
+  {
+   "run": "registered box skill, runs/curiosity/push_block_seed0_1000000",
+   "n_envs": 1,
+   "update_ratio": 1.0,
+   "env_steps": 1000000,
+   "validation_success_200": 0.835,
+   "heldout_success_200": 0.86
+  }
  ],
  "notes": [
   "Policies are in runs/curiosity_parallel/ (not in git).",
   "The laptop slept about 6 minutes during A, B and D and the four runs shared the machine, so no total wall times are reported; at benchmark speeds D is about 13 minutes and the 1M-step run about 46.",
-  "One seed per setting, box only. Not the default: N_ENVS stays 1 and update_ratio 1 in rocky/brain/curiosity.py.",
+  "One seed per setting, box only, at the time of these runs; see three_seed_check for the follow-up that made 8 copies at ratio 0.25 the default.",
   "D's policy is not registered as the box skill."
- ]
+ ],
+ "three_seed_check": {
+  "question": "Does 8 copies at update ratio 0.25 hold on three seeds and on the can?",
+  "measure": "fixed success check on 200 held-out setups (and 200 validation setups)",
+  "box": {
+   "fast_1200k_steps": [
+    {
+     "run": "D_n8_r025_1200k",
+     "heldout_200": 0.96,
+     "validation_200": 0.94,
+     "steps": 1200000,
+     "n_envs": 8,
+     "update_ratio": 0.25
+    },
+    {
+     "run": "box_fast_seed1",
+     "heldout_200": 0.94,
+     "validation_200": 0.91,
+     "steps": 1200000,
+     "wall_s": 2038.0,
+     "n_envs": 8,
+     "update_ratio": 0.25
+    },
+    {
+     "run": "box_fast_seed2",
+     "heldout_200": 0.935,
+     "validation_200": 0.935,
+     "steps": 1200000,
+     "wall_s": 2102.0,
+     "n_envs": 8,
+     "update_ratio": 0.25
+    }
+   ],
+   "one_copy_1M_steps": [
+    {
+     "run": "runs/curiosity/push_block_seed0_1000000 (registered box skill)",
+     "heldout_200": 0.86,
+     "validation_200": 0.835,
+     "steps": 1000000,
+     "n_envs": 1,
+     "update_ratio": 1.0
+    },
+    {
+     "run": "box_base_seed1",
+     "heldout_200": 0.87,
+     "validation_200": 0.88,
+     "steps": 1000000,
+     "wall_s": 4179.0,
+     "n_envs": 1,
+     "update_ratio": 1.0
+    },
+    {
+     "run": "box_base_seed2",
+     "heldout_200": 0.86,
+     "validation_200": 0.865,
+     "steps": 1000000,
+     "wall_s": 4272.0,
+     "n_envs": 1,
+     "update_ratio": 1.0
+    }
+   ],
+   "heldout_mean": {
+    "fast": 0.945,
+    "one_copy": 0.8633
+   }
+  },
+  "can_rev2_reward": {
+   "fast_2M_steps": [
+    {
+     "run": "can_fast_seed0",
+     "heldout_200": 0.565,
+     "validation_200": 0.51,
+     "steps": 2000000,
+     "wall_s": 2919.0,
+     "n_envs": 8,
+     "update_ratio": 0.25
+    },
+    {
+     "run": "can_fast_seed1",
+     "heldout_200": 0.6,
+     "validation_200": 0.61,
+     "steps": 2000000,
+     "wall_s": 2883.0,
+     "n_envs": 8,
+     "update_ratio": 0.25
+    },
+    {
+     "run": "can_fast_seed2",
+     "heldout_200": 0.705,
+     "validation_200": 0.68,
+     "steps": 2000000,
+     "wall_s": 2972.0,
+     "n_envs": 8,
+     "update_ratio": 0.25
+    }
+   ],
+   "one_copy_2M_steps_heldout_200": {
+    "seed0": 0.67,
+    "seed1": 0.61,
+    "seed2": 0.525,
+    "source": "experiments/results/curiosity/blue_cylinder_rev2_scratch.json"
+   },
+   "heldout_mean": {
+    "fast": 0.6233,
+    "one_copy": 0.6017
+   }
+  },
+  "notes": [
+   "wall_s is not a clean timing: all seven runs shared the laptop's 15 cores (42 processes). Under that load a fast box run took about 34 minutes, a one-copy box run about 70, a fast can run about 49.",
+   "Box: the fast setting is higher on every seed (it also trains 1.2M steps against 1M). Can: no difference beyond seed spread (means 62.3% and 60.2%, per-seed range 52.5 to 70.5% either way).",
+   "Decision: N_ENVS = 8 and UPDATE_RATIO = 0.25 are now the defaults in rocky/brain/curiosity.py. The registered skills are unchanged (box 86%, can 67%); none of these policies is registered.",
+   "Untested: the fast setting at 1M steps on 200 setups, fine-tuning with the fast setting, and early stopping with it."
+  ]
+ }
 }

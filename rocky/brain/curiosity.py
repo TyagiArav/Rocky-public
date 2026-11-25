@@ -50,8 +50,11 @@ REWARDS = REPO / "experiments" / "rewards" / "curiosity"
 DIAGNOSIS_N = 200  # validation setups the failures are diagnosed on; never the held-out ones
 HELDOUT_N = 200  # 50 was too few: a skill that scored 64% on 50 setups scored 56% on 200
 EPISODE_STEPS = 150  # 100 steps at the experiments' 1.5 rad/s cap is the same motion budget
-N_ENVS = 1  # simulation copies per training run. More copies alone gain at most 20% (4 copies), because gradient
-# updates are about 90% of the run time; the gain comes with --update-ratio below 1, which is not the default
+N_ENVS = 8  # simulation copies per training run, with UPDATE_RATIO gradient updates per transition relative to the
+UPDATE_RATIO = 0.25  # base config. Gradient updates are about 90% of the run time, so copies alone gain at most 20%;
+# 8 copies at a quarter of the updates run about 4x the steps per minute. On 200 held-out setups, three seeds each:
+# box 96 / 94 / 93.5% at 1.2M steps (1 copy, 1M steps: 86 / 87 / 86), can 56.5 / 60 / 70.5% at 2M (1 copy: 67 / 61 / 52.5).
+# Below about 1M steps this setting is worse (box at 300k: 27.5% against 46.5%). --n-envs 1 --update-ratio 1 is the old one
 STOP_MARGIN = 0.10  # training stops early at min_success plus this, confirmed on validation setups. 0.05 was too thin:
 # the box skill at 500k steps scored 78% on the confirmation setups and 62% on the held-out ones
 
@@ -190,7 +193,7 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
                  heldout_n: int = HELDOUT_N, fine_tune: bool = True, checkpoint_every: int | None = None,
                  client=None, rewards_dir: Path | None = None, max_revisions: int = 1, early_stop: bool = True,
                  stop_margin: float = STOP_MARGIN, stop_confirm_episodes: int | None = None, n_envs: int = N_ENVS,
-                 update_ratio: float = 1.0, log=print) -> dict:
+                 update_ratio: float = UPDATE_RATIO, log=print) -> dict:
     """Get a push skill for one object: reuse a library skill that already works on it, or train one.
 
     With `fine_tune`, training starts from the closest library skill instead of from random weights.
@@ -316,8 +319,8 @@ def main(argv=None):
     p.add_argument("--stop-margin", type=float, default=STOP_MARGIN,
                    help="early stopping needs this much validation success above --min-success")
     p.add_argument("--n-envs", type=int, default=N_ENVS, help="simulation copies stepped together in one training run")
-    p.add_argument("--update-ratio", type=float, default=1.0, help="gradient updates per transition relative to the "
-                   "base config; 0.25 with --n-envs 8 trains about 3x as many steps per minute")
+    p.add_argument("--update-ratio", type=float, default=UPDATE_RATIO, help="gradient updates per transition relative to the "
+                   "base config; 1 with --n-envs 1 is the earlier, slower setting")
     p.add_argument("--out", type=Path, help="write the report JSON here")
     a = p.parse_args(argv)
 
