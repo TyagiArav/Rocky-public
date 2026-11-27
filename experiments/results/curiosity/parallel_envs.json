@@ -211,7 +211,8 @@
   "notes": [
    "wall_s is not a clean timing: all seven runs shared the laptop's 15 cores (42 processes). Under that load a fast box run took about 34 minutes, a one-copy box run about 70, a fast can run about 49.",
    "Box: the fast setting is higher on every seed (it also trains 1.2M steps against 1M). Can: no difference beyond seed spread (means 62.3% and 60.2%, per-seed range 52.5 to 70.5% either way).",
-   "Decision: N_ENVS = 8 and UPDATE_RATIO = 0.25 are now the defaults in rocky/brain/curiosity.py. The registered skills are unchanged (box 86%, can 67%); none of these policies is registered.",
+   "Decision: N_ENVS = 8 and UPDATE_RATIO = 0.25 are now the defaults in rocky/brain/curiosity.py.",
+   "Nov 27: D_n8_r025_1200k (96%) replaced the 86% policy as the registered box skill push_block; scored 96% again when loaded through the library. The can skill is unchanged (67%); no fast can policy is registered.",
    "Untested: the fast setting at 1M steps on 200 setups, fine-tuning with the fast setting, and early stopping with it."
   ]
  }

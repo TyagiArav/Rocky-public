@@ -263,7 +263,8 @@ Report due Dec 10.
 
 - Loop: Gemini scene spec from a frame; object not covered by a skill is unfamiliar; build a push task with sizes within +/-25% of measured; try existing skills; else train SAC; gate at 60% on 200 held-out setups of the new task; register on pass. On failure, diagnose on 200 validation setups (never held-out) and revise the reward once for a named problem. (`rocky/brain/curiosity.py` docstring, `MIN_SUCCESS`, `HELDOUT_N`, `DIAGNOSIS_N`)
 - Curiosity settings differ from EC518: 1.0 rad/s cap, 150-step episodes, box half sizes 1.5 to 2.5 cm; reward = video_r1_rev4 (`push_rewards_3seed/D_iter_video/rewards/reward_4.py`). (`experiments/results/curiosity/block.json`)
-- Box skill (`push_block`): 86% on 200 held-out setups, 1M steps, seed 0; registered. (`curiosity/block.json`)
+- Box skill (`push_block`): 86% on 200 held-out setups, 1M steps, seed 0; registered until Nov 27. (`curiosity/block.json`)
+- Box skill replaced Nov 27: 96% on 200 held-out setups, 1.2M steps, seed 0, 8 simulation copies at update ratio 0.25, same reward. Seeds 1 and 2 of that setting: 94%, 93.5%. (`curiosity/parallel_envs.json`)
 - Can (`blue_cylinder`, upright cylinder):
   - No rolling resistance: 2% on 50 at 1M; the tipped cylinder rolled off and SAC learned not to touch it. Fixed by rolling resistance (condim 6). (`curiosity/blue_cylinder_no_rolling_resistance.json`; commit c215364; `rocky/sim/scene.py`)
   - 1M steps from scratch: 48% on 50, below gate. (`curiosity/blue_cylinder_1M.json`)
