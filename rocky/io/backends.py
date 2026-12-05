@@ -1,7 +1,7 @@
 """Robot backends. Skills and tools talk to a backend; a backend talks to motors.
 
-`SimBackend` drives the MuJoCo model. `RealBackend` is a stub until the arms are
-assembled and calibrated. Both send every joint target through the safety shim.
+`SimBackend` drives the MuJoCo model. `RealBackend` (in `rocky/io/real.py`) drives the
+SO-101 follower. Both send every joint target through the safety shim.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from typing import Callable
 import mujoco
 import numpy as np
 
+from rocky.io.real import RealBackend  # noqa: F401  (re-exported: the follower arm)
 from rocky.io.safety import SafetyLimits, SafetyShim
 from rocky.sim.ik import Kinematics
 from rocky.sim.scene import ALL_JOINTS, EE_SITE, ObjectSpec, SceneSpec, build_scene, joint_ids, joint_limits
@@ -128,14 +129,3 @@ class SimBackend:
         if state.get("stopped"):
             b.shim.stop()
         return b
-
-
-class RealBackend:
-    """Placeholder for the LeRobot SO-101 follower. Filled in once the arm is calibrated (Phase 0/1)."""
-
-    name = "real"
-
-    def __init__(self, *_, **__):
-        raise NotImplementedError(
-            "The real arm backend is not built yet: the arms are not assembled. Use --backend sim."
-        )

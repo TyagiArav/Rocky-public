@@ -1,0 +1,17 @@
+{
+ "offsets_deg": {
+  "shoulder_lift": -6.12,
+  "elbow_flex": -2.49,
+  "wrist_flex": -8.66
+ },
+ "before": {
+  "height_rms_mm": 13.200774121159776,
+  "round_gap_mm": 16.680710244518636
+ },
+ "after": {
+  "height_rms_mm": 1.4544558850058922,
+  "round_gap_mm": 3.111518692288971
+ },
+ "made": "2026-12-05 14:13",
+ "source": "table_touches_20261205_141206.json"
+}

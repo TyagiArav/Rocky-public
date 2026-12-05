@@ -126,6 +126,9 @@ def test_cli_round_trip_keeps_sim_state(tmp_path, capsys):
     assert cli.main(state + ["run-skill", "reach", "--args", '{"xyz": [0.2, 0, 0.1]}']) == 0
 
 
-def test_cli_real_backend_is_a_clear_stub(capsys):
+def test_cli_real_backend_without_hardware_file_is_a_clear_error(capsys, monkeypatch, tmp_path):
+    from rocky.io import real
+
+    monkeypatch.setattr(real, "HARDWARE_FILE", tmp_path / "hardware.json")
     assert cli.main(["--backend", "real", "joints"]) == 1
-    assert "not built yet" in capsys.readouterr().out
+    assert "no hardware file" in capsys.readouterr().out

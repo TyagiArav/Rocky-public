@@ -7,7 +7,13 @@ curiosity loop (sim lab trains new skills) share one skill library. Full plan: `
 
 1. Sim first. Every new motion runs in the MuJoCo viewer before it runs on hardware.
 2. No motor writes outside the safety shim (`rocky/io/safety.py`). The shim and its tests come first.
-3. Real-arm runs happen only while Arav is at the desk.
+3. Claude may run the real arm without Arav at the desk (Arav approved this on 2026-12-04), but only
+   while it can see the arm. Before each run: every camera feed is live (`rocky stream`'s `/status.json`,
+   or `rocky --backend real look --camera <name>` for each one; a missing or stale feed means no run), and
+   Claude has looked at every camera and found the workspace clear of pets, cables and anything the task
+   does not use. People may be in view while the arm moves (Arav, 2026-12-05: it is too slow and weak to hurt anyone). Between skill calls and after the run, look again. On anything
+   unexpected (a contact that was not planned, a joint far from its goal, a feed going
+   stale) run `rocky --backend real stop` and tell Arav. Unattended runs never loosen the safety shim's limits.
 4. Generated reward code runs in the sandbox and in sim. It never runs against the arm.
 5. Every Gemini call is logged with its prompt, image, and reply (`data/gemini_logs/`), so experiments can be replayed.
 6. The Gemini key lives in `.env` and is a restricted key (unrestricted keys get a 403).
@@ -23,11 +29,20 @@ Success is always measured by the fixed success check, never by the reward.
 - `uv run python -m rocky.learn.evaluate <policy.zip>` — score on `experiments/heldout.json`
 - `uv run python -m rocky.learn.plots --results experiments/results/push_rewards` — report figures
 - `uv run rocky --help` — tool layer CLI (`look`, `joints`, `run-skill`, `stop`)
+- `uv run rocky calibrate leader` (or `follower`) — by-hand arm calibration, saved to `data/calibration/`
+- `uv run rocky calibrate table` — overhead camera to table position, and the follower's joint-zero corrections, from touching the jaw tip to paper scraps (torque off); saved to `data/calibration/table.json` and `follower_joint_offsets.json`. Redo it if the camera, the arm's mount or the work surface moves
+- `uv run mjpython -m rocky.tools.cli teleop` — leader arm drives the simulated follower in the viewer
+- `uv run rocky teleop --follower real` — leader arm drives the real follower (asks before torque on)
+- `uv run rocky --backend real joints` (or `look`, `stop`) — the real follower; ports in `data/hardware.json`
+- `uv run rocky camera-feed` — Arav runs this in his terminal; it publishes the follower's camera to `runs/cameras/feed.jpg` so `look` works for Claude, whose own commands have no macOS camera permission
+  It publishes every camera in `data/hardware.json` `cameras` (name -> the unique id `rocky cameras` prints, which names the USB port, or a bare index; default: just the wrist one at `camera_index`); the wrist one stays `feed.jpg`, others are `feed_<name>.jpg`
+  A camera mounted turned gets `camera_rotation` in `data/hardware.json` (name -> 90, 180 or 270 degrees clockwise); its feed and `look` are then upright
+- `uv run rocky stream` — read-only phone page of every camera feed on 127.0.0.1:8765 (`--demo` for test pictures, no cameras needed); `ROCKY_STREAM_PASSWORD` in `.env` turns on a password
 
 ## Layout
 
 ```
-rocky/io/          safety shim, robot backends (sim, real stub)
+rocky/io/          safety shim, robot backends (sim, real follower), leader arm
 rocky/perception/  table calibration, Gemini pointing, tracker
 rocky/skills/      scripted skills, policy loader, registry
 rocky/sim/         scene builder, Gymnasium envs, randomization, vendored SO-101 model

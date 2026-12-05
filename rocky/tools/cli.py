@@ -10,6 +10,12 @@
     rocky say "push the block to the target" --gemini-mode auto
     rocky curious --gemini-mode auto --steps 1000000   learn to push an object no learned skill covers
     rocky train-skill --spec '{"reward_file": "experiments/rewards/manual.py", "steps": 200000}'
+    rocky calibrate leader      by-hand calibration of one arm (also: follower); `calibrate table` maps the overhead camera to the table
+    rocky teleop                the leader arm drives the simulated follower (run under mjpython)
+    rocky teleop --follower real   the leader arm drives the real follower
+    rocky --backend real joints    read the real follower (also: look --camera wrist|overhead|...)
+    rocky camera-feed              publish every camera so programs without camera permission can look
+    rocky stream                   phone page with every camera live (see rocky/tools/stream.py)
 
 The sim backend keeps its state in runs/sim_state.json between calls.
 """
@@ -55,7 +61,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("reset", help="fresh sim scene; clears a stop")
     s.add_argument("--scene", type=Path, help="scene spec JSON: {objects: [{name, shape, size, pos, mass, friction}], target: [x, y]}")
     s = sub.add_parser("look", help="save the current camera frame")
-    s.add_argument("--camera", default="overhead", choices=["overhead", "front"])
+    s.add_argument("--camera", help="sim: overhead (default) or front; real: wrist (default) or a name in data/hardware.json")
     s.add_argument("--out", type=Path, default=Path("frame.png"))
     sub.add_parser("joints", help="joint positions (rad)")
     s = sub.add_parser("locate", help="object position on the table (m)")
@@ -79,12 +85,71 @@ def main(argv=None) -> int:
     s.add_argument("--seed", type=int, default=0)
     s = sub.add_parser("train-skill", help="train a policy in sim and score it on the held-out set")
     s.add_argument("--spec", required=True, help='JSON: {"reward_file": ..., "steps": ..., "seed": ...}')
+    s = sub.add_parser("calibrate", help="calibrate one real arm by hand, or the table against the overhead camera (torque stays off)")
+    s.add_argument("role", choices=["leader", "follower", "table"])
+    s = sub.add_parser("teleop", help="the leader arm drives the follower through the safety shim")
+    s.add_argument("--follower", choices=["sim", "real"], default="sim")
+    s.add_argument("--seconds", type=float, help="stop after this long (default: until Ctrl-C)")
+    s = sub.add_parser("cameras", help="save one frame per camera index, to find the follower's camera")
+    s.add_argument("--out", type=Path, default=REPO / "runs" / "cameras")
+    s = sub.add_parser("camera-feed", help="keep the follower's camera open and publish frames for other programs")
+    s.add_argument("--hz", type=float, default=5.0)
+    s = sub.add_parser("stream", help="serve a live page of every camera feed, for a phone")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--cameras", nargs="+", help="camera names (default: from data/hardware.json)")
+    s.add_argument("--demo", action="store_true", help="moving test pictures instead of the feed files")
     a = p.parse_args(argv)
 
+    robot = None
     try:
+        if a.cmd == "stop" and a.backend == "real":
+            from rocky.io.real import cut_torque
+
+            cut_torque()
+            print(json.dumps(dict(stopped=True)))
+            return 0
+        if a.cmd == "look" and a.backend == "real":
+            from PIL import Image
+
+            from rocky.io.real import grab_frame
+
+            camera = a.camera or "wrist"
+            Image.fromarray(grab_frame(camera)).save(a.out)
+            print(json.dumps(dict(saved=str(a.out), camera=camera)))
+            return 0
+        if a.cmd == "camera-feed":
+            from rocky.io.real import serve_camera
+
+            print("Publishing the cameras. Ctrl-C to stop.", file=sys.stderr)
+            print(json.dumps(serve_camera(a.hz)))
+            return 0
+        if a.cmd == "stream":
+            from rocky.tools.stream import serve
+
+            serve(a.host, a.port, a.cameras, a.demo)
+            return 0
+        if a.cmd == "cameras":
+            from rocky.io.real import snapshot_cameras
+
+            print(json.dumps(snapshot_cameras(a.out), indent=1))
+            return 0
+        if a.cmd in ("calibrate", "teleop"):
+            from rocky.tools import teleop
+
+            if a.cmd == "calibrate" and a.role == "table":
+                from rocky.perception import table_setup
+
+                out = table_setup.run()
+            elif a.cmd == "calibrate":
+                out = teleop.calibrate(a.role)
+            else:
+                out = (teleop.teleop_real if a.follower == "real" else teleop.teleop_sim)(a.seconds)
+            print(json.dumps(out, indent=1))
+            return 0
         if a.cmd == "reset":
             if a.backend == "real":
-                RealBackend()
+                raise ValueError("reset is for the sim scene; the real arm has no scene to reset")
             robot = SimBackend(_scene_from_file(a.scene) if a.scene else None)
             _save(robot, a.state)
             print(json.dumps(dict(reset=True, objects=robot.object_names())))
@@ -93,8 +158,9 @@ def main(argv=None) -> int:
         robot = _load(a.backend, a.state)
         rocky = Rocky(robot)
         if a.cmd == "look":
-            rocky.look(a.camera, a.out)
-            out = dict(saved=str(a.out), camera=a.camera)
+            camera = a.camera or "overhead"
+            rocky.look(camera, a.out)
+            out = dict(saved=str(a.out), camera=camera)
         elif a.cmd == "joints":
             out = rocky.joints()
         elif a.cmd == "locate":
@@ -139,9 +205,12 @@ def main(argv=None) -> int:
         elif a.cmd == "train-skill":
             out = rocky.train_skill(json.loads(a.spec))
         _save(robot, a.state)
-    except (NotImplementedError, KeyError, ValueError, LookupError, RuntimeError) as exc:
+    except (NotImplementedError, KeyError, ValueError, LookupError, RuntimeError, ConnectionError) as exc:
         print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc))))
         return 1
+    finally:
+        if isinstance(robot, RealBackend):
+            robot.close()
     print(json.dumps(out, indent=1))
     return 0 if out.get("success", True) else 2
 

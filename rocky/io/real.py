@@ -1,0 +1,528 @@
+"""The real SO-101 arms, on LeRobot's Feetech bus.
+
+`LeaderArm` is only ever read. `RealBackend` is the follower: opening it reads and
+writes nothing that moves a motor, `arm()` turns torque on with the goal set to where
+the arm already is, and `command()` is the single place a goal position is written,
+after the safety shim has filtered it.
+
+Units. LeRobot reports the five arm joints in degrees about the middle of each joint's
+calibrated range and the gripper as 0..100 % of its range. The rest of Rocky uses the
+MuJoCo model's radians, whose zero is that same mid-range pose, so arm joints convert
+by deg <-> rad and the gripper maps linearly onto the model's gripper range.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from rocky.io.safety import SafetyLimits, SafetyShim
+from rocky.sim.scene import ALL_JOINTS
+
+REPO = Path(__file__).resolve().parents[2]
+HARDWARE_FILE = REPO / "data" / "hardware.json"
+CALIBRATION_DIR = REPO / "data" / "calibration"
+CONTROL_HZ = 30.0
+FEED_FILE = REPO / "runs" / "cameras" / "feed.jpg"  # written by `rocky camera-feed`
+FEED_MAX_AGE_S = 2.0
+FEED_DIR = FEED_FILE.parent
+
+
+def feed_path(name: str) -> Path:
+    """Where `rocky camera-feed` publishes camera `name`. The wrist camera keeps the original
+    feed.jpg, which `look` reads; every other camera gets feed_<name>.jpg beside it."""
+    return FEED_FILE if name == "wrist" else FEED_FILE.with_name(f"feed_{name}.jpg")
+
+class HardwareError(RuntimeError):
+    """The arms are not in a state Rocky can use (unplugged, uncalibrated, ports swapped)."""
+
+
+@dataclass(frozen=True)
+class Hardware:
+    follower_port: str
+    leader_port: str
+    camera_index: int | None = None
+    # How far the arm's base sits above the table (a riser or clamp block), metres. The sim
+    # has the base on the table, so the real floor is this much lower in the base frame.
+    base_height_m: float = 0.0
+    # Every camera to publish, by name -> where it is: the camera's unique id as `rocky cameras`
+    # prints it (e.g. {"side": "0x1430000c456366"}; it names the USB port, so it holds however many
+    # cameras are plugged in, until the camera moves to another port), or a bare OpenCV index
+    # (which shifts whenever a camera is plugged in or out). Left out, the only camera is the
+    # wrist one at camera_index.
+    cameras: dict[str, int | str] | None = None
+    # Cameras mounted turned, by name -> degrees clockwise (90, 180 or 270) to turn the picture
+    # so it is upright, e.g. {"side": 90} for a camera on its side. Left out, a camera is upright.
+    camera_rotation: dict[str, int] | None = None
+
+    def rotation(self, camera: str) -> int:
+        degrees = (self.camera_rotation or {}).get(camera, 0)
+        if degrees not in (0, 90, 180, 270):
+            raise HardwareError(f"camera_rotation for {camera!r} is {degrees!r}; it must be 0, 90, 180 or 270")
+        return degrees
+
+    def camera_names(self) -> list[str]:
+        """Every configured camera, plugged in or not."""
+        if self.cameras:
+            return list(self.cameras)
+        return [] if self.camera_index is None else ["wrist"]
+
+    def camera_map(self) -> dict[str, int]:
+        """Name -> OpenCV index for every configured camera that is plugged in right now."""
+        if not self.cameras:
+            return {} if self.camera_index is None else {"wrist": self.camera_index}
+        ids, out = None, {}
+        for name, where in self.cameras.items():
+            if isinstance(where, int):
+                out[name] = where
+                continue
+            if ids is None:
+                ids = [c.get("spcamera_unique-id") for c in system_cameras()]
+            if where in ids:
+                out[name] = ids.index(where)
+        return out
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> "Hardware":
+        path = HARDWARE_FILE if path is None else path
+        if not path.is_file():
+            raise HardwareError(f"no hardware file at {path}; it names the follower and leader serial ports")
+        return cls(**json.loads(path.read_text()))
+
+
+# ---- units ---------------------------------------------------------------------
+JOINT_OFFSETS_FILE = CALIBRATION_DIR / "follower_joint_offsets.json"
+
+
+def joint_offsets(path: Path | None = None) -> np.ndarray:
+    """Radians to add to the follower's joint readings so they match the arm model (zeros if never measured).
+
+    The by-hand calibration calls whatever pose the arm was held in "zero", which can be several degrees
+    from the model's zero. `rocky calibrate table` measures the difference from touches on the flat table.
+    """
+    path = JOINT_OFFSETS_FILE if path is None else path
+    if not path.is_file():
+        return np.zeros(len(ALL_JOINTS))
+    saved = json.loads(path.read_text())["offsets_deg"]
+    return np.deg2rad([float(saved.get(n, 0.0)) for n in ALL_JOINTS])
+
+
+def to_radians(positions: dict[str, float], gripper_range: tuple[float, float]) -> np.ndarray:
+    """LeRobot positions by joint name -> joint vector in the MuJoCo model's radians."""
+    lo, hi = gripper_range
+    q = [np.deg2rad(positions[n]) for n in ALL_JOINTS[:-1]]
+    q.append(lo + (hi - lo) * positions[ALL_JOINTS[-1]] / 100.0)
+    return np.array(q, dtype=float)
+
+
+def from_radians(q, gripper_range: tuple[float, float]) -> dict[str, float]:
+    """Inverse of `to_radians`."""
+    lo, hi = gripper_range
+    q = np.asarray(q, dtype=float)
+    out = {n: float(np.rad2deg(v)) for n, v in zip(ALL_JOINTS[:-1], q[:-1])}
+    out[ALL_JOINTS[-1]] = float((q[-1] - lo) / (hi - lo) * 100.0)
+    return out
+
+
+# ---- bus -----------------------------------------------------------------------
+def _open_bus(port: str, role: str):
+    """A connected bus with the role's calibration loaded and checked against the motors. Reads only."""
+    import draccus
+    from lerobot.motors import Motor, MotorCalibration, MotorNormMode, SerialMotorsBus
+
+    path = CALIBRATION_DIR / f"{role}.json"
+    if not path.is_file():
+        raise HardwareError(f"the {role} arm is not calibrated: {path} is missing. Run `rocky calibrate {role}`.")
+    with open(path) as f, draccus.config_type("json"):
+        calibration = draccus.load(dict[str, MotorCalibration], f)
+    motors = {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(ALL_JOINTS[:-1])}
+    motors[ALL_JOINTS[-1]] = Motor(len(ALL_JOINTS), "sts3215", MotorNormMode.RANGE_0_100)
+    bus = SerialMotorsBus(port=port, motors=motors, calibration=calibration)
+    bus.connect()
+    try:
+        if not bus.is_calibrated:
+            raise HardwareError(
+                f"the {role} arm's motors do not hold the calibration in {path} (is this the {role} port?). "
+                f"Run `rocky calibrate {role}`."
+            )
+    except Exception:
+        bus.disconnect(disable_torque=False)
+        raise
+    return bus
+
+
+def system_cameras() -> list[dict]:
+    """The cameras macOS lists, in OpenCV's index order (by unique id). Empty off macOS, or
+    when the list cannot be read."""
+    if sys.platform != "darwin":
+        return []
+    try:
+        listing = subprocess.run(
+            ["system_profiler", "SPCameraDataType", "-json"], capture_output=True, text=True, timeout=15
+        ).stdout
+        return sorted(json.loads(listing)["SPCameraDataType"], key=lambda c: c.get("spcamera_unique-id", ""))
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        return []
+
+
+def phone_camera_indices() -> dict[int, str]:
+    """Camera indices that are an iPhone or iPad, which macOS offers as a Continuity Camera.
+
+    Opening one takes over the phone, so Rocky never does. OpenCV numbers the Mac's cameras
+    in order of their unique id, so the same order over the system's camera list gives each
+    one's index. Empty off macOS, or when the list cannot be read.
+    """
+    phones = {}
+    for index, camera in enumerate(system_cameras()):
+        name = camera.get("_name", "")
+        if any(word in f"{name} {camera.get('spcamera_model-id', '')}" for word in ("iPhone", "iPad")):
+            phones[index] = name
+    return phones
+
+
+def _open_camera(index: int, name: str):
+    """The camera at `index`, opened. Refuses a phone (see `phone_camera_indices`)."""
+    import cv2
+
+    phones = phone_camera_indices()
+    if index in phones:
+        raise HardwareError(
+            f"the {name} camera is set to index {index}, which is the phone ({phones[index]}), not a camera on "
+            f"the robot. Run `rocky cameras` to see the indices and fix {HARDWARE_FILE.name}."
+        )
+    return cv2.VideoCapture(index)
+
+
+def _upright(frame: np.ndarray, degrees: int) -> np.ndarray:
+    """The frame turned `degrees` clockwise (0, 90, 180 or 270)."""
+    return np.ascontiguousarray(np.rot90(frame, -degrees // 90)) if degrees else frame
+
+
+def grab_frame(
+    camera: str = "wrist", width: int = 640, height: int = 480, camera_index: int | None = None,
+    rotation: int | None = None,
+) -> np.ndarray:
+    """One RGB frame from the named camera. Does not touch the motor bus, so it works during teleop.
+
+    The frame comes out upright (see `Hardware.camera_rotation`; the live feed is already
+    upright). A camera mounted on its side gives a tall picture, which comes out `height`
+    wide and `width` tall instead of being cropped to a wide one.
+
+    Uses the camera's live feed file when `rocky camera-feed` is running (a program without
+    macOS camera permission can still read that file); otherwise opens the camera itself, at
+    `camera_index` or the index `data/hardware.json` gives the name.
+    """
+    import cv2
+
+    frame = _feed_frame(camera)
+    if frame is None:
+        if camera_index is None:
+            hardware = Hardware.load()
+            known = hardware.camera_map()
+            if camera not in known and camera in hardware.camera_names():
+                raise HardwareError(
+                    f"the {camera} camera is not plugged in where {HARDWARE_FILE.name} expects it "
+                    f"({hardware.cameras[camera]}). Run `rocky cameras` to see what is plugged in."
+                )
+            if camera not in known:
+                raise HardwareError(
+                    f"no camera named {camera!r} in {HARDWARE_FILE.name} (it has: {', '.join(known) or 'none'})"
+                )
+            camera_index = known[camera]
+        cap = _open_camera(camera_index, camera)
+        try:
+            ok = False
+            for _ in range(5):  # the first frames after opening are dark while exposure settles
+                ok, frame = cap.read()
+            if not ok or frame is None:
+                raise HardwareError(
+                    f"the {camera} camera (index {camera_index}) gave no frame and no live feed is running. If this "
+                    "program has no macOS camera permission, run `uv run rocky camera-feed` in a terminal that does."
+                )
+        finally:
+            cap.release()
+        if rotation is None:
+            rotation = Hardware.load().rotation(camera) if HARDWARE_FILE.is_file() else 0
+        frame = _upright(frame, rotation)
+    if frame.shape[0] > frame.shape[1]:
+        width, height = height, width
+    return cv2.cvtColor(cv2.resize(_crop_to_aspect(frame, width / height), (width, height)), cv2.COLOR_BGR2RGB)
+
+
+def _feed_frame(camera: str = "wrist") -> np.ndarray | None:
+    """The newest frame from the camera's live feed (BGR), or None if no feed has written one recently."""
+    import cv2
+
+    path = feed_path(camera)
+    try:
+        if time.time() - path.stat().st_mtime > FEED_MAX_AGE_S:
+            return None
+    except OSError:
+        return None
+    return cv2.imread(str(path))
+
+
+def serve_camera(
+    hz: float = 5.0, seconds: float | None = None, capture=None, sleep=time.sleep, captures: dict | None = None,
+    rotations: dict[str, int] | None = None, drop_after: int = 15,
+) -> dict:
+    """Keep every configured camera open and rewrite its feed file `hz` times a second, until Ctrl-C.
+
+    Run by the person at the desk, from a terminal that has camera permission. Frames are
+    written to a temporary file and renamed, so a reader never sees half a picture. A camera
+    turned in `Hardware.camera_rotation` (or `rotations`, by name) is published upright. A camera
+    that gives no frame `drop_after` times in a row (a camera can take a few seconds to start, or
+    miss a frame) has its file removed (the web stream then shows "no signal") and the others
+    carry on; when none is left, this raises.
+    """
+    import cv2
+
+    if captures is None:
+        if capture is not None:
+            captures = {"wrist": capture}
+        else:
+            hardware = Hardware.load()
+            names = hardware.camera_map()
+            if not names:
+                raise HardwareError(f"no camera in {HARDWARE_FILE.name} is plugged in (it names: "
+                                    f"{', '.join(hardware.camera_names()) or 'none'})")
+            for name in set(hardware.camera_names()) - set(names):
+                print(f"the {name} camera is not plugged in; publishing the others", file=sys.stderr)
+            if rotations is None:
+                rotations = {name: hardware.rotation(name) for name in names}
+            captures = {name: _open_camera(index, name) for name, index in names.items()}
+    FEED_DIR.mkdir(parents=True, exist_ok=True)
+    live = dict(captures)
+    start, frames = time.time(), {name: 0 for name in captures}
+    misses = {name: 0 for name in captures}
+    try:
+        while seconds is None or time.time() - start < seconds:
+            for name, cap in list(live.items()):
+                ok, frame = cap.read()
+                path = feed_path(name)
+                if not ok or frame is None:
+                    misses[name] += 1
+                    if misses[name] >= drop_after:
+                        del live[name]
+                        path.unlink(missing_ok=True)
+                        opened = getattr(cap, "isOpened", lambda: True)()
+                        print(
+                            f"the {name} camera gave no frame {drop_after} times in a row "
+                            f"({'it opened' if opened else 'it did not open'}, {frames[name]} frames before); "
+                            "dropping it", file=sys.stderr,
+                        )
+                    continue
+                misses[name] = 0
+                tmp = path.with_name(f"{path.stem}_tmp.jpg")
+                cv2.imwrite(str(tmp), _upright(frame, (rotations or {}).get(name, 0)))
+                tmp.replace(path)
+                frames[name] += 1
+            if not live:
+                raise HardwareError("the camera gave no frame (unplugged, or no macOS camera permission here)")
+            sleep(1.0 / hz)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for name, cap in captures.items():
+            cap.release()
+            feed_path(name).unlink(missing_ok=True)  # a stale picture must not pass for the present
+    out = dict(seconds=round(time.time() - start, 1))
+    out["frames"] = frames["wrist"] if list(frames) == ["wrist"] else frames
+    return out
+
+
+def _crop_to_aspect(frame: np.ndarray, aspect: float) -> np.ndarray:
+    """Centre crop to width/height = aspect, so resizing does not stretch the picture."""
+    h, w = frame.shape[:2]
+    if w / h > aspect:
+        keep = round(h * aspect)
+        x0 = (w - keep) // 2
+        return frame[:, x0:x0 + keep]
+    keep = round(w / aspect)
+    y0 = (h - keep) // 2
+    return frame[y0:y0 + keep]
+
+
+def cut_torque(port: str | None = None) -> None:
+    """Torque off on the follower. Needs no calibration, so `rocky stop` works in any state."""
+    from lerobot.motors import Motor, MotorNormMode, SerialMotorsBus
+
+    motors = {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(ALL_JOINTS)}
+    bus = SerialMotorsBus(port=port or Hardware.load().follower_port, motors=motors)
+    bus.connect(handshake=False)
+    bus.disconnect(disable_torque=True)  # retries, and closes the port even if a motor is silent
+
+
+def _gripper_range_and_limits():
+    """Joint limits and kinematics from the same MuJoCo model the sim backend uses."""
+    from rocky.sim.ik import Kinematics
+    from rocky.sim.scene import SceneSpec, build_scene, joint_limits
+
+    model = build_scene(SceneSpec())
+    low, high = joint_limits(model, ALL_JOINTS)
+    return low, high, Kinematics(model)
+
+
+class LeaderArm:
+    """The hand-moved arm. Its positions are read; the only write is torque off, so it stays limp."""
+
+    def __init__(self, port: str | None = None, bus=None, gripper_range: tuple[float, float] | None = None):
+        if gripper_range is None:
+            low, high, _ = _gripper_range_and_limits()
+            gripper_range = (low[-1], high[-1])
+        self.gripper_range = gripper_range
+        self.bus = bus if bus is not None else _open_bus(port or Hardware.load().leader_port, "leader")
+        self.bus.disable_torque(num_retry=2)
+
+    def joints(self) -> np.ndarray:
+        return to_radians(self.bus.sync_read("Present_Position", num_retry=2), self.gripper_range)
+
+    def close(self) -> None:
+        self.bus.disconnect(disable_torque=True)
+
+
+class RealBackend:
+    """The follower arm. Same surface as `SimBackend` for sensing, `command`, and `stop`."""
+
+    name = "real"
+
+    def __init__(self, port: str | None = None, bus=None, control_dt: float = 1.0 / CONTROL_HZ,
+                 max_joint_speed: float | None = None, camera_index: int | None = None,
+                 base_height_m: float | None = None):
+        from rocky.io.backends import START_SPEED_CAP, WORKSPACE_HIGH, WORKSPACE_LOW
+
+        hardware = None if (bus is not None or port is not None) else Hardware.load()
+        low, high, self.kin = _gripper_range_and_limits()
+        self.gripper_range = (low[-1], high[-1])
+        self.control_dt = control_dt
+        if hardware is not None and camera_index is None:
+            self.cameras = hardware.camera_map()
+        else:
+            self.cameras = {} if camera_index is None else {"wrist": camera_index}
+        self.bus = bus if bus is not None else _open_bus(port or hardware.follower_port, "follower")
+        # measured joint angle = reading + offset; only the arm described by data/hardware.json has measured offsets
+        self.offsets = joint_offsets() if hardware is not None else np.zeros(len(ALL_JOINTS))
+        self.armed = False
+        if base_height_m is None:
+            base_height_m = hardware.base_height_m if hardware else 0.0
+        if not 0.0 <= base_height_m <= 0.5:
+            raise HardwareError(f"base_height_m must be between 0 and 0.5 m, got {base_height_m}")
+        floor = WORKSPACE_LOW - np.array([0.0, 0.0, base_height_m])
+        self.shim = SafetyShim(
+            SafetyLimits(low, high, floor, WORKSPACE_HIGH,
+                         max_joint_speed=START_SPEED_CAP if max_joint_speed is None else max_joint_speed),
+            dt=control_dt, fk=self.kin.fk,
+        )
+        self.shim.on_stop(self._torque_off)
+        self.shim.reset(measured=self.joints())
+
+    # ---- sensing ---------------------------------------------------------------
+    def joints(self) -> np.ndarray:
+        return to_radians(self.bus.sync_read("Present_Position", num_retry=2), self.gripper_range) + self.offsets
+
+    def ee_pos(self) -> np.ndarray:
+        return self.kin.fk(self.joints())
+
+    def look(self, camera: str = "wrist", width: int = 640, height: int = 480) -> np.ndarray:
+        """One RGB frame from a named camera (wrist, or any other in data/hardware.json `cameras`)."""
+        return grab_frame(camera, width, height, self.cameras.get(camera))
+
+    def object_names(self) -> list[str]:
+        return []
+
+    def camera_calibration(self, camera: str = "overhead", width: int = 640, height: int = 480):
+        """(table calibration, camera position) for the overhead camera, from `rocky calibrate table`.
+        The camera's position is not measured, so tall objects get no sideways-view correction."""
+        from rocky.perception.calibration import CameraTableCalibration
+
+        if camera != "overhead":
+            raise HardwareError(f"only the overhead camera is calibrated against the table, not {camera!r}")
+        return CameraTableCalibration.load().for_view(width, height), None
+
+    def locate(self, name: str) -> np.ndarray:
+        raise NotImplementedError("locating objects on the real table needs the table calibration (Phase 1)")
+
+    # ---- acting ------------------------------------------------------------------
+    def arm(self) -> None:
+        """Turn torque on, holding the arm where it is. Nothing moves until `command`."""
+        if self.shim.stopped:
+            raise HardwareError("the stop is latched; build a new backend to clear it")
+        bus = self.bus
+        bus.disable_torque(num_retry=2)
+        bus.configure_motors()
+        for motor in bus.motors:
+            bus.set_operating_mode("position", motor)
+            bus.write("P_Coefficient", motor, 16)  # LeRobot's SO-101 follower gains
+            bus.write("I_Coefficient", motor, 0)
+            bus.write("D_Coefficient", motor, 32)
+        bus.write("Max_Torque_Limit", "gripper", 500)  # half torque and current, so a
+        bus.write("Protection_Current", "gripper", 250)  # blocked gripper does not burn out
+        bus.write("Overload_Torque", "gripper", 25)
+        # A stale goal would make the arm jump the moment torque comes on.
+        present = bus.sync_read("Present_Position", normalize=False, num_retry=2)
+        for motor, raw in present.items():
+            bus.write("Goal_Position", motor, raw, normalize=False)
+        self.shim.reset(measured=self.joints())
+        bus.enable_torque(num_retry=2)
+        self.armed = True
+
+    def command(self, target) -> np.ndarray:
+        """Send one joint target through the shim. The only place a goal position is written."""
+        if not self.armed and not self.shim.stopped:
+            raise HardwareError("the follower is not armed; call arm() first")
+        cmd = self.shim.filter(target, self.joints())
+        if not self.shim.stopped:
+            self.bus.sync_write("Goal_Position", from_radians(cmd - self.offsets, self.gripper_range))
+        return cmd
+
+    def stop(self) -> None:
+        self.shim.stop()
+
+    def _torque_off(self) -> None:
+        self.armed = False
+        self.bus.disable_torque(num_retry=5)
+
+    def close(self) -> None:
+        self.armed = False
+        self.bus.disconnect(disable_torque=True)
+
+
+def snapshot_cameras(out_dir: Path, indices=range(4)) -> dict:
+    """Save one frame from each camera index that opens, to tell which one is on the follower.
+    A phone offered as a Continuity Camera is listed under "skipped" and never opened."""
+    import cv2
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    phones = phone_camera_indices()
+    listed = system_cameras()
+    found = {}
+    for i in indices:
+        path = out_dir / f"camera{i}.jpg"
+        if i in phones:
+            path.unlink(missing_ok=True)  # an old picture must not pass for this run's
+            continue
+        cap = cv2.VideoCapture(i)
+        try:
+            ok, frame = False, None
+            if cap.isOpened():
+                for _ in range(8):
+                    ok, frame = cap.read()
+            if ok and frame is not None:
+                cv2.imwrite(str(path), frame)
+                found[str(i)] = dict(file=str(path), size=[int(frame.shape[1]), int(frame.shape[0])])
+                if i < len(listed):
+                    found[str(i)].update(name=listed[i].get("_name"), id=listed[i].get("spcamera_unique-id"))
+        finally:
+            cap.release()
+    if not found:
+        raise HardwareError("no camera gave a frame; macOS has not granted this program camera access")
+    skipped = {str(i): name for i, name in phones.items() if i in indices}
+    if skipped:
+        found["skipped"] = skipped
+    return found

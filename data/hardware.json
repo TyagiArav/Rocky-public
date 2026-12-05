@@ -1,0 +1,14 @@
+{
+ "follower_port": "/dev/tty.usbmodem5B901008661",
+ "leader_port": "/dev/tty.usbmodem5B790826821",
+ "camera_index": 0,
+ "base_height_m": 0.042,
+ "cameras": {
+  "wrist": "0x11200001e458022",
+  "overhead": "0x1300000c456366",
+  "side": "0x11300000c456366"
+ },
+ "camera_rotation": {
+  "side": 90
+ }
+}
