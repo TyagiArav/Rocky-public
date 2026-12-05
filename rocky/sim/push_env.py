@@ -16,6 +16,10 @@ Each reset randomizes block size, mass, friction, yaw, start, and target, unless
 shape the camera saw). The object is still called "block" in configs and reward state, and its size
 is always the three half-extents of its bounding box, so observations and rewards keep one layout.
 The `block_half_size` range is (low, high) for every axis, or three (low, high) pairs, one per axis.
+
+`table_z` is the table's height in the robot base frame (0 by default; negative when the arm's base sits
+above the work surface, as on the real rig). The block, the target, the home pose and the workspace floor
+all move with it, so a policy trained at one height sees the same task that much lower.
 """
 
 from __future__ import annotations
@@ -52,6 +56,17 @@ DEFAULT_RANDOMIZATION = dict(
 )
 
 
+def home_arm(kin: Kinematics, table_z: float = 0.0) -> np.ndarray:
+    """The home pose for a table at `table_z`: the same tip position over the table and the same gripper tilt."""
+    if not table_z:
+        return HOME_ARM.copy()
+    pitch = float(np.arcsin(-kin.approach(HOME_ARM)[2]))
+    q, err = kin.solve(kin.fk(HOME_ARM) + [0.0, 0.0, table_z], HOME_ARM, pitch=pitch)
+    if err > 2e-3:
+        raise ValueError(f"no home pose for a table at z = {table_z} m (inverse kinematics error {err * 100:.1f} cm)")
+    return q
+
+
 def shape_size(shape: str, half_extents) -> tuple[float, ...]:
     """Bounding-box half-extents -> the scene builder's size for that shape."""
     x, _, z = (float(v) for v in half_extents)
@@ -84,7 +99,9 @@ class RockyPushEnv(gym.Env):
         action_mode: str = "joint",
         ee_step_m: float = 0.015,
         object_shape: str = "box",
+        table_z: float = 0.0,
     ):
+        self.table_z = float(table_z)
         self.object_shape = object_shape
         self.action_mode, self.ee_step_m = action_mode, ee_step_m
         self.relative_obs = relative_obs
@@ -94,7 +111,8 @@ class RockyPushEnv(gym.Env):
         self.render_mode = render_mode
         self.camera = camera
 
-        self.model = build_scene(SceneSpec(objects=[ObjectSpec(name="block", shape=object_shape, size=shape_size(object_shape, (0.02, 0.02, 0.02)))]))
+        self.model = build_scene(SceneSpec(objects=[ObjectSpec(name="block", shape=object_shape, size=shape_size(object_shape, (0.02, 0.02, 0.02)))],
+                                           table_z=self.table_z))
         self.data = mujoco.MjData(self.model)
         self.n_substeps = max(1, round(control_dt / self.model.opt.timestep))
         self.control_dt = self.n_substeps * self.model.opt.timestep
@@ -103,8 +121,9 @@ class RockyPushEnv(gym.Env):
         low, high = joint_limits(self.model, ALL_JOINTS)
         self.gripper_closed = low[-1]
         self.kin = Kinematics(self.model)
+        self.home = home_arm(self.kin, self.table_z)
         self.shim = SafetyShim(
-            SafetyLimits(low, high, WORKSPACE_LOW, WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
+            SafetyLimits(low, high, WORKSPACE_LOW + [0.0, 0.0, self.table_z], WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
             dt=self.control_dt,
             fk=self.kin.fk,
         )
@@ -160,15 +179,15 @@ class RockyPushEnv(gym.Env):
         noise = self.np_random.uniform(-1, 1, len(ARM_JOINTS)) * self.rand["home_noise"]
         if "home_noise" in cfg:  # held-out configs pin the arm's start too
             noise = np.asarray(cfg["home_noise"], dtype=float)
-        q0 = np.append(HOME_ARM + noise, self.gripper_closed)
+        q0 = np.append(self.home + noise, self.gripper_closed)
         self.data.qpos[self.qadr] = q0
         self.data.ctrl[self.act] = q0
         yaw = cfg.get("block_yaw", 0.0)
         self.data.qpos[self._bq : self._bq + 7] = [
-            cfg["block_xy"][0], cfg["block_xy"][1], size[2], np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)
+            cfg["block_xy"][0], cfg["block_xy"][1], self.table_z + size[2], np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)
         ]
-        self._target = np.array([cfg["target_xy"][0], cfg["target_xy"][1], size[2]])
-        self.model.site_pos[self._target_site, :2] = self._target[:2]
+        self._target = np.array([cfg["target_xy"][0], cfg["target_xy"][1], self.table_z + size[2]])
+        self.model.site_pos[self._target_site] = [self._target[0], self._target[1], self.table_z + 0.001]
         mujoco.mj_forward(self.model, self.data)
         self.shim.reset(measured=q0)
         self._prev_block = self._block_pos()

@@ -66,6 +66,11 @@ def test_library_covers_and_finds(tmp_path):
     assert lib.find("box", (0.02, 0.02, 0.03)) is None  # same size, different shape
     assert lib.find("cylinder", (0.03, 0.03, 0.03)) is None  # too wide
     assert lib.unique_name("push_can") == "push_can_2"
+    # a skill is used only on a table at the height it trained at
+    assert lib.find("cylinder", CAN.aabb, table_z=-0.042) is None
+    lib.add("push_can_low", policy, "cylinder", [0.015, 0.015, 0.0225], [0.025, 0.025, 0.0375], dict(kw, table_z=-0.042), 0.9)
+    assert lib.find("cylinder", CAN.aabb, table_z=-0.042)["name"] == "push_can_low"
+    assert lib.find("cylinder", CAN.aabb)["name"] == "push_can"
     with pytest.raises(ValueError):
         lib.add("push_can", policy, "cylinder", [0, 0, 0], [1, 1, 1], kw, 0.5)
     f = curiosity.familiarity(SceneSpec(objects=[CAN, ObjectSpec(name="ball", shape="sphere", size=(0.02,), pos=(0.3, 0.1))]), lib)

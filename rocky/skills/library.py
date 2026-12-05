@@ -19,6 +19,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
 LIBRARY_DIR = REPO / "data" / "skills"
+TABLE_SLACK_M = 0.005  # a policy is used only on a table this close to the height it trained at
 SIZE_SLACK_M = 0.001  # measurement noise allowed at the edge of a trained size range
 
 
@@ -45,9 +46,13 @@ class SkillLibrary:
         return (entry["shape"] == shape and bool(np.all(h >= np.asarray(entry["half_size_low"]) - SIZE_SLACK_M))
                 and bool(np.all(h <= np.asarray(entry["half_size_high"]) + SIZE_SLACK_M)))
 
-    def find(self, shape: str, half_extents, interaction: str = "push") -> dict | None:
-        """The covering skill with the best held-out score, or None if the object is unfamiliar."""
-        hits = [e for e in self.entries() if e["interaction"] == interaction and self.covers(e, shape, half_extents)]
+    def find(self, shape: str, half_extents, interaction: str = "push", table_z: float = 0.0) -> dict | None:
+        """The covering skill with the best held-out score, or None if the object is unfamiliar.
+
+        A skill counts only if it was trained with the table at this height (within TABLE_SLACK_M): the
+        policy sees absolute heights, so one trained at another height is a different task."""
+        hits = [e for e in self.entries() if e["interaction"] == interaction and self.covers(e, shape, half_extents)
+                and abs(e.get("env_kwargs", {}).get("table_z", 0.0) - table_z) <= TABLE_SLACK_M]
         return max(hits, key=lambda e: e["heldout_success"]) if hits else None
 
     def unique_name(self, base: str) -> str:

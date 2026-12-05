@@ -417,6 +417,7 @@ class RealBackend:
             base_height_m = hardware.base_height_m if hardware else 0.0
         if not 0.0 <= base_height_m <= 0.5:
             raise HardwareError(f"base_height_m must be between 0 and 0.5 m, got {base_height_m}")
+        self.table_z = -float(base_height_m)  # the work surface's height in the base frame
         floor = WORKSPACE_LOW - np.array([0.0, 0.0, base_height_m])
         self.shim = SafetyShim(
             SafetyLimits(low, high, floor, WORKSPACE_HIGH,

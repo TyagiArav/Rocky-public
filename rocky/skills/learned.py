@@ -10,7 +10,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from rocky.sim.push_env import HOME_ARM, push_observation
+from rocky.sim.push_env import home_arm, push_observation
 from rocky.sim.rewards import SUCCESS_THRESHOLD_M, push_success
 from rocky.skills.library import SkillLibrary
 from rocky.skills.registry import SkillResult, skill
@@ -26,18 +26,20 @@ def _load(path: str, mtime: float):
     return SAC.load(path, device="cpu")
 
 
-def _go_home(robot, gripper: float, tol: float = 0.02) -> None:
-    home = np.append(HOME_ARM, gripper)
+def _go_home(robot, gripper: float, table_z: float = 0.0, tol: float = 0.02) -> None:
+    home_q = home_arm(robot.kin, table_z)
+    home = np.append(home_q, gripper)
     for _ in range(200):
         robot.command(home)
-        if robot.shim.stopped or np.allclose(robot.joints()[:5], HOME_ARM, atol=tol):
+        if robot.shim.stopped or np.allclose(robot.joints()[:5], home_q, atol=tol):
             return
 
 
-def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: int, relative_obs: bool = True) -> None:
+def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: int, relative_obs: bool = True,
+                    table_z: float = 0.0) -> None:
     """Start from the training home pose, then let the policy act for one episode."""
     gripper = float(robot.shim.limits.joint_low[-1])  # closed, as in training
-    _go_home(robot, gripper)
+    _go_home(robot, gripper, table_z)
     for _ in range(steps):
         if robot.shim.stopped:
             return
@@ -55,10 +57,11 @@ def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: i
        {"object": "object name", "to?": "target [x, y] in metres; defaults to the scene's target marker"})
 def push_learned(robot, object, to=None) -> SkillResult:
     spec = robot.object_spec(object)
-    entry = LIBRARY.find(spec.shape, spec.aabb)
+    table_z = float(getattr(robot, "table_z", 0.0))
+    entry = LIBRARY.find(spec.shape, spec.aabb, table_z=table_z)
     if entry is None:
         return SkillResult(False, f"no learned push skill covers {object} ({spec.shape}, half-extents "
-                                  f"{np.round(spec.aabb, 3).tolist()} m); it is unfamiliar")
+                                  f"{np.round(spec.aabb, 3).tolist()} m, table at z = {table_z:+.3f} m); it is unfamiliar")
     target = np.asarray(robot.locate("target")[:2] if to is None else to, dtype=float)
     if target.shape != (2,) or not np.all(np.isfinite(target)):
         raise ValueError(f"expected [x, y], got {to!r}")
@@ -66,7 +69,7 @@ def push_learned(robot, object, to=None) -> SkillResult:
     path = LIBRARY.policy_path(entry)
     kw = entry.get("env_kwargs", {})
     run_push_policy(robot, _load(str(path), path.stat().st_mtime), object, target, spec.aabb,
-                    int(kw.get("max_episode_steps", DEFAULT_EPISODE_STEPS)), kw.get("relative_obs", True))
+                    int(kw.get("max_episode_steps", DEFAULT_EPISODE_STEPS)), kw.get("relative_obs", True), kw.get("table_z", 0.0))
     dist = float(np.linalg.norm(robot.locate(object)[:2] - target))
     ok = push_success(robot.locate(object), [target[0], target[1], 0.0], SUCCESS_THRESHOLD_M)
     return SkillResult(ok, f"{object} is {dist * 100:.1f} cm from the target (skill {entry['name']})",

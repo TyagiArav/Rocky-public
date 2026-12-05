@@ -133,3 +133,19 @@ def test_render_returns_an_image():
     img = e.render()
     assert img.shape == (480, 640, 3) and img.std() > 5
     e.close()
+
+
+def test_a_lowered_table_moves_the_block_the_home_pose_and_the_floor():
+    low = gym.make("RockyPush-v0", table_z=-0.042).unwrapped
+    flat = gym.make("RockyPush-v0").unwrapped
+    cfg = flat.sample_config(np.random.default_rng(0))
+    for e in (low, flat):
+        e.reset(seed=0, options=dict(config=dict(cfg, home_noise=[0.0] * 5)))
+    assert low.sample_config(np.random.default_rng(0)) == cfg  # the same setups at either height
+    assert np.allclose(low.state()["block_pos"] - flat.state()["block_pos"], [0, 0, -0.042], atol=1e-6)
+    assert np.allclose(low.state()["target_pos"] - flat.state()["target_pos"], [0, 0, -0.042])
+    assert np.allclose(low.state()["ee_pos"] - flat.state()["ee_pos"], [0, 0, -0.042], atol=3e-3)
+    assert np.isclose(low.shim.limits.workspace_low[2] - flat.shim.limits.workspace_low[2], -0.042)
+    for _ in range(20):
+        low.step(np.zeros(5))
+    assert abs(low.state()["block_pos"][2] - (-0.042 + cfg["block_half_size"][2])) < 2e-3  # rests on the lowered table

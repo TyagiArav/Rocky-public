@@ -66,7 +66,8 @@ def run_command(text: str, rocky, client, camera: str = "overhead", execute: boo
 
     names = rocky.robot.object_names()
     specs = [rocky.robot.object_spec(n) for n in names]
-    has_learned = any(learned_skills.LIBRARY.find(s.shape, s.aabb) for s in specs)
+    table_z = float(getattr(rocky.robot, "table_z", 0.0))
+    has_learned = any(learned_skills.LIBRARY.find(s.shape, s.aabb, table_z=table_z) for s in specs)
     prompt = (f"Objects on the table (metres, robot base frame; the robot is at the origin facing +x):\n{scene_text(rocky)}\n\n"
               f"The image is the overhead camera view.\n\nUser request: {text}")
     image = png_bytes(rocky.look(camera))

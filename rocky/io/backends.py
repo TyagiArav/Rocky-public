@@ -28,6 +28,7 @@ class SimBackend:
     def __init__(self, scene: SceneSpec | None = None, control_dt: float = 0.05, max_joint_speed: float = START_SPEED_CAP):
         self.scene = scene or SceneSpec()
         self.model = build_scene(self.scene)
+        self.table_z = self.scene.table_z
         self.data = mujoco.MjData(self.model)
         self.n_substeps = max(1, round(control_dt / self.model.opt.timestep))
         self.control_dt = self.n_substeps * self.model.opt.timestep
