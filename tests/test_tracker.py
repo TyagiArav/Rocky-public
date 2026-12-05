@@ -144,6 +144,22 @@ def test_a_half_hidden_object_is_followed_by_sliding_its_outline():
     assert obj.xy[0] > stale[0] + 0.004 and abs(obj.xy[1] - stale[1]) < 0.002  # moved the right way
 
 
+@pytest.mark.parametrize("move, yaw", [((0.008, 0.0), 0.0), ((0.05, 0.02), 0.0), ((0.06, -0.03), 0.6), ((0.04, 0.0), 1.2)])
+def test_a_pushed_and_turned_object_is_placed_from_the_piece_that_shows(move, yaw):
+    """Farther than the outline fit can follow, and turned: only the known size and the visible piece are used."""
+    objects, _ = scan(frame(box_at(START - [0.08, 0.0])), CAM, when=1.0)
+    now = START - [0.08, 0.0] + move
+    u, v = CAM.pixels([[now[0], now[1], TABLE_Z]])[0]
+    arm = np.zeros((H, W), bool)
+    arm[: int(v) - 4, int(u) - 70: int(u) + 70] = True  # the arm covers the near part, up to just short of the centre
+    img = frame(box_at(now, yaw))
+    img[arm] = 230
+    update(objects, img, CAM, arm=arm, when=2.0)
+    obj = objects[0]
+    assert obj.seen_at == 2.0 and obj.hidden, f"not placed: {obj.xy} against {now}"
+    assert np.linalg.norm(obj.xy - now) < 0.006, f"{np.linalg.norm(obj.xy - now) * 1000:.1f} mm off"
+
+
 def test_tracked_round_trips_through_a_dict():
     obj = Tracked(ObjectSpec(name="charger", shape="cylinder", size=(0.02, 0.015), pos=(0.21, -0.05)), yaw=0.4, label="a charger", seen_at=12.5)
     again = Tracked.from_dict(obj.to_dict())

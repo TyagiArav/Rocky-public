@@ -12,6 +12,7 @@ SAFE_Z = 0.10  # travel height above the table, metres
 TRAVEL_HEIGHTS = (SAFE_Z, 0.08, 0.06)  # tried in order; lower ones only near the base
 WAYPOINT_M = 0.005
 REST_XY, REST_ABOVE_M = (0.12, 0.0), 0.015  # where the tip is left when the arm is put down, and how far above the table
+REST_SEED = (0.0, -1.44, 1.58, 1.05, 0.0)  # arm joints of the folded rest pose, where the search for it starts
 WRIST_ROLL = 4  # index of the wrist roll among the arm joints
 TIP_RADIUS = 0.012  # rough half-width of the closed jaw tip
 CORRECTION_GAIN, CORRECTION_MAX_M = 0.6, 0.03  # how fast and how far `move_to` leans against a sagging arm
@@ -170,7 +171,9 @@ def rest(robot) -> SkillResult:
             move_to(robot, [here[0], here[1], up])
         high = next(tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [REST_XY[0], REST_XY[1], tz + h]))
         q = robot.joints()
-        goal = np.append(_solve(robot, [REST_XY[0], REST_XY[1], high], [0.0, q[1], q[2], q[3], 0.0]), q[5])
+        # Seeded from the folded pose, not from where the arm is: from a pose a learned skill left it in,
+        # the same tip position was once reached with the upper arm upright, which is no rest.
+        goal = np.append(_solve(robot, [REST_XY[0], REST_XY[1], high], REST_SEED), q[5])
         goal[4] = 0.0  # wrist roll back to neutral, whatever the last skill left it at
         for _ in range(600):  # a joint-space swing at travel height; the shim ramps it at the speed cap
             cmd = robot.command(goal)
@@ -184,7 +187,9 @@ def rest(robot) -> SkillResult:
     except (MotionError, StopIteration) as exc:
         return SkillResult(False, f"could not put the arm down: {exc}")
     gap = float(robot.ee_pos()[2] - tz)
-    return SkillResult(gap < 0.04, f"tip is {gap * 100:.1f} cm above the table near the base", dict(tip_above_table_m=gap))
+    folded = bool(robot.joints()[1] < REST_SEED[1] + 0.5)
+    return SkillResult(gap < 0.04 and folded, f"tip is {gap * 100:.1f} cm above the table near the base" + ("" if folded else ", but the arm is not folded"),
+                       dict(tip_above_table_m=gap, folded=folded))
 
 
 @skill("touch", "Touch the top of a named object with the gripper tip.", {"object": "object name"})

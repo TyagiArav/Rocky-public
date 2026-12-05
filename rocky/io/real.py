@@ -407,7 +407,8 @@ class LeaderArm:
 class RealBackend:
     """The follower arm. Same surface as `SimBackend` for sensing, `command`, and `stop`."""
 
-    camera_sees_objects = True  # object positions come from the overhead camera, so the arm can be in the way
+    camera_sees_objects = True
+  # object positions come from the overhead camera, so the arm can be in the way
 
     name = "real"
 

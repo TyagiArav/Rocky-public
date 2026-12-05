@@ -41,7 +41,14 @@ MATCH_M = 0.05  # an object is the nearest blob within this distance of where it
 DEFAULT_HEIGHT_M = 0.03
 ARM_GROW_PX = 14  # the drawn arm is grown by this much: model error, cables, and the arm moving between frame and joints
 SEARCH_PX = 24  # how far a part-hidden object may have moved since its last clean view, per update
-MIN_VISIBLE = 0.35  # fraction of a part-hidden object's outline band that must be uncovered to trust a fit
+VISIBLE_REACH_M = 0.12  # a part-hidden object is looked for this far from where it last was
+VISIBLE_AREA = 0.3  # and at least this fraction of its top must show
+VISIBLE_TOL_M = 0.008  # how much longer than the object a visible piece's side may measure
+MIN_VISIBLE = 0.35
+# The wrist camera and its bracket are not in the arm model. Their place on the gripper (centre and
+# half-sizes in the gripper body's frame, metres) was fitted to the bright pixels the model left
+# uncovered in 51 overhead frames of a real push with the wrist rolled 0 to -1 rad.
+WRIST_CAMERA_BOX = ((0.0, 0.05, -0.02), (0.03, 0.035, 0.04))  # fraction of a part-hidden object's outline band that must be uncovered to trust a fit
 
 
 class OverheadCamera:
@@ -132,6 +139,9 @@ class ArmOutline:
             mesh = self.model.geom_dataid[g]
             adr, n = self.model.mesh_vertadr[mesh], self.model.mesh_vertnum[mesh]
             self.parts.append((g, self.model.mesh_vert[adr:adr + n:every].copy()))
+        c, half = (np.asarray(v, dtype=float) for v in WRIST_CAMERA_BOX)
+        self.gripper = self.model.site_bodyid[kin.site]
+        self.camera_box = c + half * np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)])
 
     def hulls(self, cam: OverheadCamera, joints) -> list[np.ndarray]:
         import cv2
@@ -144,6 +154,8 @@ class ArmOutline:
             with np.errstate(all="ignore"):  # macOS's BLAS raises spurious warnings on small float32 products
                 world = self.data.geom_xpos[g] + verts.astype(float) @ self.data.geom_xmat[g].reshape(3, 3).T
             out.append(cv2.convexHull(cam.pixels(world).astype(np.float32)).reshape(-1, 2))
+        box = self.data.xpos[self.gripper] + self.camera_box @ self.data.xmat[self.gripper].reshape(3, 3).T
+        out.append(cv2.convexHull(cam.pixels(box).astype(np.float32)).reshape(-1, 2))
         return out
 
     def mask(self, cam: OverheadCamera, joints, shape, grow_px: int = ARM_GROW_PX) -> np.ndarray:
@@ -191,9 +203,9 @@ def blobs(white: np.ndarray, cam: OverheadCamera, arm: np.ndarray | None = None,
             continue
         region = (labels == i).astype(np.uint8)
         contour = max(cv2.findContours(region, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len).reshape(-1, 2)
-        (cx, cy), (w, l), angle = cv2.minAreaRect((cam.plane(contour) * 1000).astype(np.float32))
+        centre, sides, angle = _rect(contour, cam)
         x, y, bw, bh = (int(stats[i][k]) for k in (cv2.CC_STAT_LEFT, cv2.CC_STAT_TOP, cv2.CC_STAT_WIDTH, cv2.CC_STAT_HEIGHT))
-        out.append(dict(centre=np.array([cx, cy]) / 1000, sides=(w / 1000, l / 1000), angle=float(np.radians(angle)),
+        out.append(dict(centre=centre, sides=sides, angle=angle,
                         box=(x, y, bw, bh), patch=region[y:y + bh, x:x + bw].astype(bool), area_px=int(stats[i][cv2.CC_STAT_AREA])))
     return out
 
@@ -251,6 +263,69 @@ def footprint(blob: dict, cam: OverheadCamera, height_m: float) -> tuple[np.ndar
     return xy, (max(w - abs(lean @ a), 0.01) / 2, max(l - abs(lean @ b), 0.01) / 2)
 
 
+def _rect(contour_px, cam: OverheadCamera):
+    """(centre, (long side, short side), angle of the long side) of an outline, on the table plane, metres."""
+    import cv2
+
+    (cx, cy), (w, l), angle = cv2.minAreaRect((cam.plane(contour_px) * 1000).astype(np.float32))
+    angle = np.radians(angle)
+    if l > w:  # always (long side, short side), angle along the long side: the rectangle is the same, but
+        w, l, angle = l, w, angle + np.pi / 2  # a size and a yaw that swap between looks are not
+    return np.array([cx, cy]) / 1000, (w / 1000, l / 1000), float((angle + np.pi / 2) % np.pi - np.pi / 2)
+
+
+def _fit_visible(obj: Tracked, white: np.ndarray, arm: np.ndarray, cam: OverheadCamera):
+    """Place an object the arm partly covers from the piece that still shows. Returns (xy, yaw) or None.
+
+    The piece's rectangle is as wide as the object wherever the arm does not cut it. Along a side that
+    measures short, the object's known length is restored by growing the rectangle toward the arm. This
+    needs no earlier view, so it follows an object that is being pushed and turned."""
+    import cv2
+
+    h = 2 * obj.spec.half_height
+    known = sorted(2 * np.asarray(obj.spec.aabb[:2], dtype=float), reverse=True)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((white & ~arm).astype(np.uint8), connectivity=8)
+    near_arm = cv2.dilate(arm.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    best = None
+    for i in range(1, n):
+        if stats[i][cv2.CC_STAT_AREA] < 250:
+            continue
+        region = labels == i
+        if not (region & near_arm).any():
+            continue  # a clean blob: not this object, or it would have been matched already
+        contour = max(cv2.findContours(region.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len).reshape(-1, 2)
+        centre, sides, angle = _rect(contour, cam)
+        xy, half = footprint(dict(centre=centre, sides=sides, angle=angle), cam, h)
+        seen = 2 * np.asarray(half)
+        if seen[0] * seen[1] < VISIBLE_AREA * known[0] * known[1] or np.linalg.norm(xy - obj.xy) > VISIBLE_REACH_M:
+            continue
+        axes = np.array([[np.cos(angle), np.sin(angle)], [-np.sin(angle), np.cos(angle)]])
+        fits = []
+        for want, yaw in ((known, angle), (known[::-1], angle + np.pi / 2)):  # which of the piece's sides is the object's long one
+            missing = np.asarray(want) - seen
+            if np.all(missing > -VISIBLE_TOL_M):
+                fits.append((float(np.clip(missing, 0, None).sum()), np.clip(missing, 0, None), yaw))
+        for _, missing, yaw in sorted(fits, key=lambda f: (int((f[1] >= 0.003).sum()), f[0])):  # fewest hidden ends first
+            centre_xy, ok = xy.copy(), True
+            for k in range(2):
+                if missing[k] < 0.003:
+                    continue
+                # the hidden end is the one that lies under the arm
+                ends = [xy + sign * (seen[k] / 2 + missing[k] / 2) * axes[k] for sign in (1, -1)]
+                px = np.round(cam.pixels([[e[0], e[1], cam.table_z + h] for e in ends])).astype(int)
+                inside = [0 <= u < arm.shape[1] and 0 <= v < arm.shape[0] and bool(near_arm[v, u]) for u, v in px]
+                if inside[0] == inside[1]:
+                    ok = False
+                    break
+                centre_xy = centre_xy + (1 if inside[0] else -1) * missing[k] / 2 * axes[k]
+            if ok:
+                d = float(np.linalg.norm(centre_xy - obj.xy))
+                if best is None or d < best[0]:
+                    best = (d, centre_xy, float((yaw + np.pi / 2) % np.pi - np.pi / 2))
+                break
+    return None if best is None else best[1:]
+
+
 def _fit_hidden(obj: Tracked, white: np.ndarray, arm: np.ndarray, search: int = SEARCH_PX, step: int = 2):
     """Slide the object's last clean outline to where it agrees best with the pixels the arm does not cover.
     Returns (dx, dy) in pixels, or None when too little of the outline's edge can be seen to tell."""
@@ -285,8 +360,8 @@ def _fit_hidden(obj: Tracked, white: np.ndarray, arm: np.ndarray, search: int = 
 
 
 def update(objects: list[Tracked], frame_bgr, cam: OverheadCamera, arm: np.ndarray | None = None, when: float | None = None) -> None:
-    """Follow every tracked object into a newer frame. An object with no clean blob near it and too little
-    showing for a part-hidden fit keeps its last position and is marked `hidden`."""
+    """Follow every tracked object into a newer frame. An object the arm touches or covers is marked `hidden`:
+    it is placed from the piece that still shows, and keeps its last position when too little does."""
     when = time.time() if when is None else when
     white = bright(frame_bgr, cam)
     found = [b for b in blobs(white, cam, arm) if is_object(b)]
@@ -300,6 +375,11 @@ def update(objects: list[Tracked], frame_bgr, cam: OverheadCamera, arm: np.ndarr
             _place(obj, found[i], cam, when)
             continue
         obj.hidden = True
+        seen = _fit_visible(obj, white, arm, cam) if arm is not None else None
+        if seen is not None:
+            obj.spec.pos, obj.yaw, obj.seen_at = (float(seen[0][0]), float(seen[0][1])), seen[1], when
+            obj.template = None  # the last clean outline no longer says where the object is
+            continue
         shift = _fit_hidden(obj, white, arm) if obj.template is not None and arm is not None else None
         if shift is None:
             lost.append(obj)

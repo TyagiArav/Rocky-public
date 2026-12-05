@@ -17,6 +17,7 @@ from rocky.skills.registry import SkillResult, skill
 
 LIBRARY = SkillLibrary()  # tests point this at a temporary folder
 DEFAULT_EPISODE_STEPS = 100
+TRAINED_DT = 0.05  # control period of the training environment, seconds
 
 
 @lru_cache(maxsize=4)
@@ -37,13 +38,18 @@ def _go_home(robot, gripper: float, table_z: float = 0.0, tol: float = 0.02) -> 
 
 def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: int, relative_obs: bool = True,
                     table_z: float = 0.0) -> None:
-    """Start from the training home pose, then let the policy act for one episode."""
+    """Start from the training home pose, then let the policy act for one episode.
+
+    A policy step moves each joint by at most speed cap x control period. A robot that runs slower than
+    training keeps the same step by using a longer period (0.4 rad/s x 0.125 s = 1.0 rad/s x 0.05 s): the
+    episode is then the trained one in slow motion, and joint speeds are shown to the policy on its own clock."""
+    slow = float(getattr(robot, "control_dt", TRAINED_DT)) / TRAINED_DT
     gripper = float(robot.shim.limits.joint_low[-1])  # closed, as in training
     _go_home(robot, gripper, table_z)
     for _ in range(steps):
         if robot.shim.stopped:
             return
-        obs = push_observation(robot.joints(), robot.joint_velocities(), robot.ee_pos(), robot.locate(object),
+        obs = push_observation(robot.joints(), robot.joint_velocities() * slow, robot.ee_pos(), robot.locate(object),
                                robot.object_quat(object), target_xy, half_extents, relative_obs)
         action = np.clip(model.predict(obs, deterministic=True)[0], -1.0, 1.0)
         reference = robot.joints() if robot.shim.last_command is None else robot.shim.last_command
