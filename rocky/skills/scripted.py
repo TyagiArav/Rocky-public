@@ -11,11 +11,19 @@ PITCH = 1.3  # preferred gripper tilt below horizontal, rad (nearly straight dow
 SAFE_Z = 0.10  # travel height above the table, metres
 TRAVEL_HEIGHTS = (SAFE_Z, 0.08, 0.06)  # tried in order; lower ones only near the base
 WAYPOINT_M = 0.005
+REST_XY, REST_ABOVE_M = (0.12, 0.0), 0.015  # where the tip is left when the arm is put down, and how far above the table
+WRIST_ROLL = 4  # index of the wrist roll among the arm joints
 TIP_RADIUS = 0.012  # rough half-width of the closed jaw tip
+CORRECTION_GAIN, CORRECTION_MAX_M = 0.6, 0.03  # how fast and how far `move_to` leans against a sagging arm
 
 
 class MotionError(ValueError):
     pass
+
+
+def _table_z(robot) -> float:
+    """Height of the table in the robot base frame: heights "above the table" are measured from here."""
+    return float(getattr(robot, "table_z", 0.0))
 
 
 def _xyz(v, n=3) -> np.ndarray:
@@ -28,22 +36,34 @@ def _xyz(v, n=3) -> np.ndarray:
 def _solve(robot, xyz, seed):
     """IK with the preferred tilt, falling back to position only at the edge of reach."""
     for pitch in (PITCH, 0.9, None):
-        q, err = robot.kin.solve(xyz, seed, pitch=pitch)
+        # The wrist roll is not needed to place the tip, and left free it wanders (it once turned the jaws
+        # 150 degrees mid-push on the real arm), so it stays where the seed has it.
+        q, err = robot.kin.solve(xyz, seed, pitch=pitch, locked=(WRIST_ROLL,))
         if err < 2e-3:
             return q
     raise MotionError(f"cannot reach {np.round(xyz, 3).tolist()} (inverse kinematics error {err * 100:.1f} cm)")
 
 
 def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
-    """Move the gripper tip in a straight line to xyz."""
+    """Move the gripper tip in a straight line to xyz.
+
+    A real arm hangs a little below where its joints are told to go (about 1 cm stretched out, from its own
+    weight on soft servo gains). So once the commands have arrived, what is still missing between the
+    measured tip and xyz is added to the aim, a part at a time, and that correction (`robot.ee_correction`,
+    at most CORRECTION_MAX_M) is carried into the next move, where the arm hangs about as much.
+    In sim the tip arrives where it is sent and the correction stays near zero.
+    """
     xyz = robot.shim.check_ee_target(xyz)
-    start = robot.ee_pos()
-    n = max(1, int(np.ceil(np.linalg.norm(xyz - start) / WAYPOINT_M)))
+    corr = np.asarray(getattr(robot, "ee_correction", np.zeros(3)), dtype=float)
+    if np.any(corr) and not _reachable(robot, xyz + corr):
+        corr = np.zeros(3)  # the lean learned elsewhere does not fit here (e.g. at the top of the reach)
+    start = robot.ee_pos() + corr  # the aim the arm is at now
+    goal = xyz + corr
+    n = max(1, int(np.ceil(np.linalg.norm(goal - start) / WAYPOINT_M)))
     q = robot.joints()
     grip = q[5]
-    for i in range(1, n + 1):
-        q_arm = _solve(robot, start + (xyz - start) * i / n, q[:5])
-        q = np.append(q_arm, grip)
+
+    def send(q):
         for _ in range(40):  # the shim ramps the command at the speed cap
             cmd = robot.command(q)
             if robot.shim.stopped:
@@ -52,10 +72,26 @@ def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
                 raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
             if np.allclose(cmd, q, atol=1e-6):
                 break
-    for _ in range(40):  # let the arm catch up with the last command
-        if np.linalg.norm(robot.ee_pos() - xyz) < settle_tol:
+
+    for i in range(1, n + 1):
+        q = np.append(_solve(robot, start + (goal - start) * i / n, q[:5]), grip)
+        send(q)
+    for i in range(40):  # let the arm catch up with the last command, then close what is left
+        err = xyz - robot.ee_pos()
+        if np.linalg.norm(err) < settle_tol:
             break
+        if i >= 8 and i % 4 == 0:  # it has had time to arrive; the rest is sag
+            # Sag is downward, so the aim only ever moves up, and sideways error is the arm still arriving.
+            corr = np.array([0.0, 0.0, float(np.clip(corr[2] + CORRECTION_GAIN * err[2], 0.0, CORRECTION_MAX_M))])
+            try:
+                q = np.append(_solve(robot, xyz + corr, q[:5]), grip)
+            except MotionError:
+                break
         robot.command(q)
+    try:
+        robot.ee_correction = corr
+    except AttributeError:
+        pass
 
 
 def _reachable(robot, xyz) -> bool:
@@ -75,7 +111,7 @@ def _travel_to(robot, xyz) -> None:
     here = robot.ee_pos()
     if np.linalg.norm(here[:2] - xyz[:2]) > 0.01:
         for z in TRAVEL_HEIGHTS:
-            z = max(z, xyz[2])
+            z = max(_table_z(robot) + z, xyz[2])
             if _reachable(robot, [here[0], here[1], max(z, here[2])]) and _reachable(robot, [xyz[0], xyz[1], z]):
                 break
         else:
@@ -84,6 +120,16 @@ def _travel_to(robot, xyz) -> None:
             move_to(robot, [here[0], here[1], z])
         move_to(robot, [xyz[0], xyz[1], z])
     move_to(robot, xyz)
+
+
+def _clear_view(robot) -> None:
+    """On the real arm, swing back above the rest spot so the overhead camera sees the table.
+    In sim object positions are exact whatever the arm covers, so nothing moves."""
+    if getattr(robot, "camera_sees_objects", False):
+        tz = _table_z(robot)
+        high = next((tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [REST_XY[0], REST_XY[1], tz + h])), None)
+        if high is not None:
+            _travel_to(robot, [REST_XY[0], REST_XY[1], high])
 
 
 def _extent_along(spec, yaw: float, direction) -> float:
@@ -96,7 +142,7 @@ def _extent_along(spec, yaw: float, direction) -> float:
 
 
 def _yaw(robot, name: str) -> float:
-    w, x, y, z = robot.data.body(name).xquat
+    w, x, y, z = robot.object_quat(name)
     return float(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
 
 
@@ -109,6 +155,36 @@ def reach(robot, xyz) -> SkillResult:
         return SkillResult(False, str(exc))
     err = float(np.linalg.norm(robot.ee_pos() - xyz))
     return SkillResult(err < 0.01, f"tip is {err * 100:.1f} cm from the target", dict(error_m=err))
+
+
+
+
+@skill("rest", "Put the arm down near its base: lift, fold back, lower the tip to just above the table. Run before torque is cut.", {})
+def rest(robot) -> SkillResult:
+    """A limp arm falls from wherever it is, onto whatever is under it. From here it has 1.5 cm to fall."""
+    tz = _table_z(robot)
+    try:
+        here = robot.ee_pos()
+        up = next((tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [here[0], here[1], max(tz + h, here[2])])), here[2])
+        if here[2] < up - 0.01:
+            move_to(robot, [here[0], here[1], up])
+        high = next(tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [REST_XY[0], REST_XY[1], tz + h]))
+        q = robot.joints()
+        goal = np.append(_solve(robot, [REST_XY[0], REST_XY[1], high], [0.0, q[1], q[2], q[3], 0.0]), q[5])
+        goal[4] = 0.0  # wrist roll back to neutral, whatever the last skill left it at
+        for _ in range(600):  # a joint-space swing at travel height; the shim ramps it at the speed cap
+            cmd = robot.command(goal)
+            if robot.shim.stopped:
+                raise MotionError("stopped")
+            if robot.shim.last_report.rejected:
+                raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
+            if np.allclose(cmd, goal, atol=1e-6) and np.allclose(robot.joints()[:5], goal[:5], atol=0.05):
+                break
+        move_to(robot, [REST_XY[0], REST_XY[1], tz + REST_ABOVE_M])
+    except (MotionError, StopIteration) as exc:
+        return SkillResult(False, f"could not put the arm down: {exc}")
+    gap = float(robot.ee_pos()[2] - tz)
+    return SkillResult(gap < 0.04, f"tip is {gap * 100:.1f} cm above the table near the base", dict(tip_above_table_m=gap))
 
 
 @skill("touch", "Touch the top of a named object with the gripper tip.", {"object": "object name"})
@@ -133,7 +209,8 @@ def push(robot, object, to=None, passes: int = 3) -> SkillResult:
     spec = robot.object_spec(object)
     target = robot.locate("target")[:2] if to is None else _xyz(to, 2)
     robot.shim.check_ee_target([target[0], target[1], SAFE_Z])
-    z = float(np.clip(spec.half_height, 0.012, 0.03))
+    tz = _table_z(robot)
+    z = float(tz + np.clip(spec.half_height, 0.012, 0.03))  # push at mid-height
     dist = float("inf")
     for attempt in range(1, int(passes) + 1):
         pos = robot.locate(object)
@@ -150,8 +227,9 @@ def push(robot, object, to=None, passes: int = 3) -> SkillResult:
             move_to(robot, [end[0], end[1], z])
             back = end - u * 0.02  # back off so lifting does not drag the object
             move_to(robot, [back[0], back[1], z])
-            lift = next((h for h in TRAVEL_HEIGHTS if _reachable(robot, [back[0], back[1], h])), z)
+            lift = next((tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [back[0], back[1], tz + h])), z)
             move_to(robot, [back[0], back[1], lift])
+            _clear_view(robot)
         except MotionError as exc:
             return SkillResult(False, f"pass {attempt}: {exc}", dict(final_dist_m=dist))
         dist = float(np.linalg.norm(robot.locate(object)[:2] - target))

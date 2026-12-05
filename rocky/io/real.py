@@ -17,6 +17,7 @@ import json
 import subprocess
 import sys
 import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,6 +32,9 @@ CALIBRATION_DIR = REPO / "data" / "calibration"
 CONTROL_HZ = 30.0
 FEED_FILE = REPO / "runs" / "cameras" / "feed.jpg"  # written by `rocky camera-feed`
 FEED_MAX_AGE_S = 2.0
+BUS_READ_TRIES = 6  # joint reads tried, 50 ms apart, before a silent bus is an error
+FEED_CHECK_EVERY = 10  # commands between checks that the camera feeds are still live
+FRAME_LATENCY_S = 0.1  # roughly how long before its file is written a feed frame was taken
 FEED_DIR = FEED_FILE.parent
 
 
@@ -98,6 +102,7 @@ class Hardware:
 
 # ---- units ---------------------------------------------------------------------
 JOINT_OFFSETS_FILE = CALIBRATION_DIR / "follower_joint_offsets.json"
+SCENE_FILE = REPO / "runs" / "real_scene.json"  # the objects `scan` found, kept between CLI calls
 
 
 def joint_offsets(path: Path | None = None) -> np.ndarray:
@@ -202,6 +207,18 @@ def _open_camera(index: int, name: str):
 def _upright(frame: np.ndarray, degrees: int) -> np.ndarray:
     """The frame turned `degrees` clockwise (0, 90, 180 or 270)."""
     return np.ascontiguousarray(np.rot90(frame, -degrees // 90)) if degrees else frame
+
+
+def stale_feeds(cameras, max_age_s: float = FEED_MAX_AGE_S) -> list[str]:
+    """The named cameras whose live feed file is missing or older than `max_age_s`."""
+    out, now = [], time.time()
+    for name in cameras:
+        try:
+            if now - feed_path(name).stat().st_mtime > max_age_s:
+                out.append(name)
+        except OSError:
+            out.append(name)
+    return out
 
 
 def grab_frame(
@@ -390,6 +407,8 @@ class LeaderArm:
 class RealBackend:
     """The follower arm. Same surface as `SimBackend` for sensing, `command`, and `stop`."""
 
+    camera_sees_objects = True  # object positions come from the overhead camera, so the arm can be in the way
+
     name = "real"
 
     def __init__(self, port: str | None = None, bus=None, control_dt: float = 1.0 / CONTROL_HZ,
@@ -401,7 +420,7 @@ class RealBackend:
         # The shim's speed cap is "this much per command", so commands must be one control period apart.
         # A skill's loop does not wait by itself (in sim each command steps the physics), so `command` does.
         self.paced = (bus is None) if paced is None else paced
-        self._clock, self._sleep, self._last_command_at = clock, sleep, None
+        self._clock, self._sleep, self._last_command_at, self._last_command_wall = clock, sleep, None, None
         low, high, self.kin = _gripper_range_and_limits()
         self.gripper_range = (low[-1], high[-1])
         self.control_dt = control_dt
@@ -409,10 +428,11 @@ class RealBackend:
             self.cameras = hardware.camera_map()
         else:
             self.cameras = {} if camera_index is None else {"wrist": camera_index}
+        self.port_for_stop = None if bus is not None else (port or hardware.follower_port)
         self.bus = bus if bus is not None else _open_bus(port or hardware.follower_port, "follower")
         # measured joint angle = reading + offset; only the arm described by data/hardware.json has measured offsets
         self.offsets = joint_offsets() if hardware is not None else np.zeros(len(ALL_JOINTS))
-        self.armed = False
+        self.armed, self.bus_retries = False, 0
         if base_height_m is None:
             base_height_m = hardware.base_height_m if hardware else 0.0
         if not 0.0 <= base_height_m <= 0.5:
@@ -426,10 +446,33 @@ class RealBackend:
         )
         self.shim.on_stop(self._torque_off)
         self.shim.reset(measured=self.joints())
+        # Objects on the table, followed in the overhead camera (rocky.perception.tracker). They come from
+        # `scan` and are kept in SCENE_FILE, so one CLI call can find them and the next one push them.
+        self.objects, self._eyes, self._seen_frame_at = [], None, 0.0
+        # On the configured rig the arm moves only while every camera feed is live (checked as it moves).
+        self.watch_feeds = hardware.camera_names() if hardware is not None else []
+        self._commands = 0
+        self._joint_log = deque(maxlen=120)  # (time, joints) at each command, to draw the arm as it was in a frame
+        self._last_q = None
+        if hardware is not None and SCENE_FILE.is_file():
+            from rocky.perception.tracker import Tracked
+
+            self.objects = [Tracked.from_dict(d) for d in json.loads(SCENE_FILE.read_text())["objects"]]
 
     # ---- sensing ---------------------------------------------------------------
     def joints(self) -> np.ndarray:
-        return to_radians(self.bus.sync_read("Present_Position", num_retry=2), self.gripper_range) + self.offsets
+        """Joint angles. A read the bus does not answer is tried again for up to about half a second (the
+        servos hold their last goal meanwhile); `bus_retries` counts how often that was needed."""
+        for attempt in range(BUS_READ_TRIES):
+            try:
+                raw = self.bus.sync_read("Present_Position", num_retry=2)
+                break
+            except ConnectionError:
+                if attempt == BUS_READ_TRIES - 1:
+                    raise
+                self.bus_retries += 1
+                self._sleep(0.05)
+        return to_radians(raw, self.gripper_range) + self.offsets
 
     def ee_pos(self) -> np.ndarray:
         return self.kin.fk(self.joints())
@@ -438,8 +481,83 @@ class RealBackend:
         """One RGB frame from a named camera (wrist, or any other in data/hardware.json `cameras`)."""
         return grab_frame(camera, width, height, self.cameras.get(camera))
 
+    def joint_velocities(self) -> np.ndarray:
+        """Joint speeds as a skill's clock sees them: the change since the last command, over one control period."""
+        q = self.joints()
+        return np.zeros_like(q) if self._last_q is None else (q - self._last_q) / self.control_dt
+
+    # ---- objects on the table ---------------------------------------------------
+    def _camera(self):
+        if self._eyes is None:
+            from rocky.perception.tracker import ArmOutline, OverheadCamera
+
+            self._eyes = (OverheadCamera.load(), ArmOutline(self.kin))
+        return self._eyes
+
+    def _overhead(self, newer_than: float = 0.0, wait_s: float = 1.5):
+        """(frame, the arm's outline in it, the frame's time). Waits for a frame written after `newer_than`."""
+        import cv2
+
+        path, deadline = feed_path("overhead"), time.time() + wait_s
+        while True:
+            try:
+                at = path.stat().st_mtime
+            except OSError:
+                at = 0.0
+            if at > newer_than and time.time() - at <= FEED_MAX_AGE_S:
+                frame = cv2.imread(str(path))
+                if frame is not None:
+                    break
+            if time.time() > deadline:
+                raise HardwareError("no fresh overhead camera frame; is `rocky camera-feed` running?")
+            self._sleep(0.02)
+        cam, outline = self._camera()
+        # the frame was taken a little before it was written; draw the arm as it was then
+        then = at - FRAME_LATENCY_S
+        q = min(self._joint_log, key=lambda e: abs(e[0] - then))[1] if self._joint_log else self.joints()
+        return frame, outline.mask(cam, q, frame.shape), at
+
+    def scan(self, client=None) -> dict:
+        """Look for objects on the table and start following them. With a Gemini client they get names,
+        shapes and height guesses; without one they are boxes called object_1, ... Replaces what was known."""
+        from rocky.perception import tracker
+
+        frame, arm, at = self._overhead()
+        self.objects, notes = tracker.scan(frame, self._camera()[0], client, arm, when=at)
+        self._seen_frame_at = at
+        self._save_scene()
+        return dict(objects=[o.to_dict() for o in self.objects], notes=notes)
+
+    def _save_scene(self) -> None:
+        SCENE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        SCENE_FILE.write_text(json.dumps(dict(objects=[o.to_dict() for o in self.objects]), indent=1))
+
+    def _see(self) -> None:
+        """Bring every object's position up to date from a frame taken after the last command."""
+        from rocky.perception import tracker
+
+        frame, arm, at = self._overhead(newer_than=max(self._last_command_wall or 0.0, self._seen_frame_at - 1e-6))
+        if at > self._seen_frame_at:
+            tracker.update(self.objects, frame, self._camera()[0], arm, when=at)
+            self._seen_frame_at = at
+            self._save_scene()
+
+    def _object(self, name: str):
+        for o in self.objects:
+            if o.name == name:
+                return o
+        raise KeyError(f"no object named {name!r}; the table has {self.object_names()} (run `rocky --backend real scan`)")
+
     def object_names(self) -> list[str]:
-        return []
+        return [o.name for o in self.objects]
+
+    def object_spec(self, name: str):
+        return self._object(name).spec
+
+    def object_quat(self, name: str) -> np.ndarray:
+        """Orientation (w, x, y, z): upright, turned by the yaw the camera sees."""
+        yaw = self._object(name).yaw
+        return np.array([np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)])
 
     def camera_calibration(self, camera: str = "overhead", width: int = 640, height: int = 480):
         """(table calibration, camera position) for the overhead camera, from `rocky calibrate table`.
@@ -448,10 +566,18 @@ class RealBackend:
 
         if camera != "overhead":
             raise HardwareError(f"only the overhead camera is calibrated against the table, not {camera!r}")
-        return CameraTableCalibration.load().for_view(width, height), None
+        try:
+            position = self._camera()[0].xyz  # z up from the table
+        except FileNotFoundError:
+            position = None
+        return CameraTableCalibration.load().for_view(width, height), position
 
     def locate(self, name: str) -> np.ndarray:
-        raise NotImplementedError("locating objects on the real table needs the table calibration (Phase 1)")
+        """Object centre in the robot base frame, from the overhead camera. While the arm hides most of an
+        object its last known position is returned."""
+        obj = self._object(name)
+        self._see()
+        return np.array([obj.spec.pos[0], obj.spec.pos[1], self.table_z + obj.spec.half_height])
 
     # ---- acting ------------------------------------------------------------------
     def arm(self) -> None:
@@ -484,7 +610,16 @@ class RealBackend:
         if self.paced and self._last_command_at is not None:
             self._sleep(max(0.0, self.control_dt - (self._clock() - self._last_command_at)))
         self._last_command_at = self._clock()
-        cmd = self.shim.filter(target, self.joints())
+        self._commands += 1
+        if self.watch_feeds and self._commands % FEED_CHECK_EVERY == 0:
+            stale = stale_feeds(self.watch_feeds)
+            if stale:  # the arm may only move while every camera can see it
+                self.shim.stop()
+                raise HardwareError(f"camera feed went stale during motion ({', '.join(stale)}); torque is off")
+        q = self.joints()
+        self._last_q, self._last_command_wall = q, time.time()
+        self._joint_log.append((self._last_command_wall, q))
+        cmd = self.shim.filter(target, q)
         if not self.shim.stopped:
             self.bus.sync_write("Goal_Position", from_radians(cmd - self.offsets, self.gripper_range))
         return cmd
@@ -498,7 +633,14 @@ class RealBackend:
 
     def close(self) -> None:
         self.armed = False
-        self.bus.disconnect(disable_torque=True)
+        try:
+            self.bus.disconnect(disable_torque=True)
+        except ConnectionError:
+            # This connection has gone quiet (it has happened mid-run). The arm must not be left holding,
+            # so torque is cut over a new connection; if that fails too, the error says so.
+            if self.port_for_stop is None:
+                raise
+            cut_torque(self.port_for_stop)
 
 
 def snapshot_cameras(out_dir: Path, indices=range(4)) -> dict:

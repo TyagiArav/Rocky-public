@@ -48,8 +48,9 @@ class Kinematics:
         return J.T @ np.linalg.solve(J @ J.T + damping**2 * np.eye(3), np.asarray(dxyz, dtype=float))
 
     def solve(self, target, q_init, pitch: float | None = None, tol: float = 1e-3,
-              max_iters: int = 200, damping: float = 0.03):
-        """Return (q_arm, position_error_m). q_init seeds the search and breaks ties."""
+              max_iters: int = 200, damping: float = 0.03, locked: tuple[int, ...] = ()):
+        """Return (q_arm, position_error_m). q_init seeds the search and breaks ties.
+        Joints listed in `locked` (indices into the five arm joints) stay at their q_init value."""
         target = np.asarray(target, dtype=float)
         q = np.clip(np.asarray(q_init, dtype=float)[: len(self.qadr)], self.low, self.high)
         for _ in range(max_iters):
@@ -72,6 +73,9 @@ class Kinematics:
                 done = np.linalg.norm(err) < tol
             if done:
                 break
+            if locked:
+                J = J.copy()
+                J[:, list(locked)] = 0.0
             dq = J.T @ np.linalg.solve(J @ J.T + damping**2 * np.eye(J.shape[0]), e)
             q = np.clip(q + np.clip(dq, -0.2, 0.2), self.low, self.high)
         self._set(q)
