@@ -34,6 +34,11 @@ Success is always measured by the fixed success check, never by the reward.
 - `uv run mjpython -m rocky.tools.cli teleop` — leader arm drives the simulated follower in the viewer
 - `uv run rocky teleop --follower real` — leader arm drives the real follower (asks before torque on)
 - `uv run rocky --backend real joints` (or `look`, `stop`) — the real follower; ports in `data/hardware.json`
+- `uv run rocky --backend real scan` — find the objects on the mat in the overhead camera (Gemini names them; `--no-gemini` for plain boxes); saved to `runs/real_scene.json`. Only bright objects on the dark mat are seen, and a paper scrap touching an object is measured as part of it
+- `uv run rocky --backend real say "push the charger left 8 cm" --gemini-mode auto --arm --max-speed 0.4` — typed command on the real arm: scans, runs Gemini's skill calls through the shim, then rests. `listen` is the spoken version (`--wav <clip>` or the microphone, which only works from Arav's terminal). Without `--arm` nothing moves; `--dry-run` shows the calls only
+- `uv run rocky --backend real run-skill rest --arm` — fold the arm down near its base; always run before torque off, or the limp arm falls where it is
+- Before any real push, rehearse it in sim from the arm's current joints and read the rejected-command and arm–table contact counts (both must be 0) before starting the real run; never chain the two in one command
+- The overhead camera's position (`data/calibration/overhead_camera.json`) comes from the jaw tip held at known points in the air; redo it with the table calibration. During motion the backend stops the arm if any camera feed goes stale
 - `uv run rocky camera-feed` — Arav runs this in his terminal; it publishes the follower's camera to `runs/cameras/feed.jpg` so `look` works for Claude, whose own commands have no macOS camera permission
   It publishes every camera in `data/hardware.json` `cameras` (name -> the unique id `rocky cameras` prints, which names the USB port, or a bare index; default: just the wrist one at `camera_index`); the wrist one stays `feed.jpg`, others are `feed_<name>.jpg`
   A camera mounted turned gets `camera_rotation` in `data/hardware.json` (name -> 90, 180 or 270 degrees clockwise); its feed and `look` are then upright

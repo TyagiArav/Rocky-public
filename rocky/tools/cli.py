@@ -205,13 +205,18 @@ def main(argv=None) -> int:
             from rocky.brain.command import run_command
             from rocky.brain.gemini import GeminiClient
 
-            out = run_command(a.text, rocky, GeminiClient.from_config(mode=a.gemini_mode), execute=not a.dry_run)
+            client = GeminiClient.from_config(mode=a.gemini_mode)
+            if a.backend == "real":
+                robot.scan(client)  # what is on the table now, named by Gemini
+            out = run_command(a.text, rocky, client, execute=not a.dry_run)
         elif a.cmd == "listen":
             from rocky.brain.gemini import GeminiClient
             from rocky.brain.voice import listen_and_run
 
-            out = listen_and_run(rocky, GeminiClient.from_config(mode=a.gemini_mode), seconds=a.seconds,
-                                 wav_path=a.wav, execute=not a.dry_run)
+            client = GeminiClient.from_config(mode=a.gemini_mode)
+            if a.backend == "real":
+                robot.scan(client)
+            out = listen_and_run(rocky, client, seconds=a.seconds, wav_path=a.wav, execute=not a.dry_run)
         elif a.cmd == "scan":
             if a.backend != "real":
                 raise ValueError("scan is for the real table; the sim scene already knows its objects")
@@ -237,6 +242,9 @@ def main(argv=None) -> int:
                           log=lambda m: print(m, file=sys.stderr, flush=True))
         elif a.cmd == "train-skill":
             out = rocky.train_skill(json.loads(a.spec))
+        if a.backend == "real" and robot.armed and not robot.shim.stopped and not (a.cmd == "run-skill" and a.name == "rest"):
+            # torque goes off when this command ends, and a limp arm falls onto whatever is under it
+            out["rest"] = rocky.run_skill("rest", {})
         _save(robot, a.state)
     except (NotImplementedError, KeyError, ValueError, LookupError, RuntimeError, ConnectionError) as exc:
         print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc))))
