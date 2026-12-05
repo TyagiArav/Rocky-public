@@ -39,9 +39,9 @@ def _scene_from_file(path: Path) -> SceneSpec:
     return SceneSpec.from_dict(json.loads(path.read_text()))
 
 
-def _load(backend: str, state_path: Path):
+def _load(backend: str, state_path: Path, max_speed: float | None = None):
     if backend == "real":
-        return RealBackend()
+        return RealBackend(max_joint_speed=max_speed)
     if state_path.exists():
         return SimBackend.from_state(json.loads(state_path.read_text()))
     return SimBackend()
@@ -71,6 +71,8 @@ def main(argv=None) -> int:
     s.add_argument("name")
     s.add_argument("--args", default="{}", help="skill arguments as JSON")
     s.add_argument("--record", type=Path, help="save a GIF of the run (sim only)")
+    s.add_argument("--arm", action="store_true", help="real arm only: turn torque on for this skill (it goes limp again when the skill ends)")
+    s.add_argument("--max-speed", type=float, help="real arm only: joint speed cap in rad/s (default: the starting cap)")
     sub.add_parser("stop", help="cut torque")
     s = sub.add_parser("say", help="typed command: Gemini sees a frame and calls skills")
     s.add_argument("text")
@@ -155,8 +157,12 @@ def main(argv=None) -> int:
             print(json.dumps(dict(reset=True, objects=robot.object_names())))
             return 0
 
-        robot = _load(a.backend, a.state)
+        robot = _load(a.backend, a.state, getattr(a, "max_speed", None))
         rocky = Rocky(robot)
+        if a.cmd == "run-skill" and a.backend == "real":
+            if not a.arm:
+                raise ValueError("running a skill on the real arm turns its torque on; pass --arm to allow that")
+            robot.arm()
         if a.cmd == "look":
             camera = a.camera or "overhead"
             rocky.look(camera, a.out)
@@ -169,7 +175,7 @@ def main(argv=None) -> int:
             out = rocky.skills()
         elif a.cmd == "run-skill":
             frames = []
-            if a.record:
+            if a.record and a.backend == "sim":
                 from PIL import Image
 
                 def grab():

@@ -35,7 +35,7 @@ class SimBackend:
         low, high = joint_limits(self.model, ALL_JOINTS)
         self.kin = Kinematics(self.model)
         self.shim = SafetyShim(
-            SafetyLimits(low, high, WORKSPACE_LOW, WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
+            SafetyLimits(low, high, WORKSPACE_LOW + np.array([0.0, 0.0, self.scene.table_z]), WORKSPACE_HIGH, max_joint_speed=max_joint_speed),
             dt=self.control_dt, fk=self.kin.fk,
         )
         self.shim.on_stop(self._torque_off)

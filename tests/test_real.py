@@ -403,3 +403,19 @@ def test_joint_offsets_shift_readings_and_are_taken_back_out_of_goals(tmp_path):
     robot.arm()
     robot.command(robot.joints())  # holding still must send the motors exactly where they already are
     assert goals(bus)[-1] == pytest.approx(REST, abs=1e-6)
+
+
+def test_commands_on_the_real_arm_are_one_control_period_apart():
+    now, naps = [0.0], []
+
+    def sleep(seconds):
+        naps.append(seconds)
+        now[0] += seconds
+
+    robot = RealBackend(bus=FakeBus(), paced=True, clock=lambda: now[0], sleep=sleep)
+    robot.arm()
+    for _ in range(3):
+        robot.command(robot.joints())
+        now[0] += 0.004  # the loop's own work
+    assert naps == pytest.approx([robot.control_dt - 0.004] * 2)  # nothing to wait for before the first command
+    assert RealBackend(bus=FakeBus()).paced is False  # a fake bus in tests is not slowed down

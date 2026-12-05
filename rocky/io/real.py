@@ -394,10 +394,14 @@ class RealBackend:
 
     def __init__(self, port: str | None = None, bus=None, control_dt: float = 1.0 / CONTROL_HZ,
                  max_joint_speed: float | None = None, camera_index: int | None = None,
-                 base_height_m: float | None = None):
+                 base_height_m: float | None = None, paced: bool | None = None, clock=time.perf_counter, sleep=time.sleep):
         from rocky.io.backends import START_SPEED_CAP, WORKSPACE_HIGH, WORKSPACE_LOW
 
         hardware = None if (bus is not None or port is not None) else Hardware.load()
+        # The shim's speed cap is "this much per command", so commands must be one control period apart.
+        # A skill's loop does not wait by itself (in sim each command steps the physics), so `command` does.
+        self.paced = (bus is None) if paced is None else paced
+        self._clock, self._sleep, self._last_command_at = clock, sleep, None
         low, high, self.kin = _gripper_range_and_limits()
         self.gripper_range = (low[-1], high[-1])
         self.control_dt = control_dt
@@ -476,6 +480,9 @@ class RealBackend:
         """Send one joint target through the shim. The only place a goal position is written."""
         if not self.armed and not self.shim.stopped:
             raise HardwareError("the follower is not armed; call arm() first")
+        if self.paced and self._last_command_at is not None:
+            self._sleep(max(0.0, self.control_dt - (self._clock() - self._last_command_at)))
+        self._last_command_at = self._clock()
         cmd = self.shim.filter(target, self.joints())
         if not self.shim.stopped:
             self.bus.sync_write("Goal_Position", from_radians(cmd - self.offsets, self.gripper_range))

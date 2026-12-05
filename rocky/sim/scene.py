@@ -102,8 +102,11 @@ class SceneSpec:
     target: tuple[float, float] | None = (0.25, 0.1)  # xy goal marker, or None
     target_radius: float = 0.02
     interaction: str = "push"
+    table_z: float = 0.0  # table surface height in the robot base frame; negative when the arm's base sits above the table
 
     def __post_init__(self):
+        if not -0.3 <= self.table_z <= 0.05:
+            raise ValueError(f"table_z must be between -0.3 and 0.05 m, got {self.table_z!r}")
         if self.interaction not in INTERACTIONS:
             raise ValueError(f"interaction must be one of {INTERACTIONS}, got {self.interaction!r}")
         names = [o.name for o in self.objects]
@@ -111,8 +114,9 @@ class SceneSpec:
             raise ValueError(f"object names must be unique, got {names}")
 
     def to_dict(self) -> dict:
-        return dict(objects=[asdict(o) for o in self.objects], target=list(self.target) if self.target else None,
-                    target_radius=self.target_radius, interaction=self.interaction)
+        out = dict(objects=[asdict(o) for o in self.objects], target=list(self.target) if self.target else None,
+                   target_radius=self.target_radius, interaction=self.interaction)
+        return dict(out, table_z=self.table_z) if self.table_z else out
 
     @classmethod
     def from_dict(cls, raw: dict) -> "SceneSpec":
@@ -121,7 +125,7 @@ class SceneSpec:
             raise ValueError("scene spec needs a non-empty 'objects' list")
         if len(raw["objects"]) > 6:
             raise ValueError("a scene may have at most 6 objects")
-        unknown = set(raw) - {"objects", "target", "target_radius", "interaction"}
+        unknown = set(raw) - {"objects", "target", "target_radius", "interaction", "table_z"}
         if unknown:
             raise ValueError(f"unknown scene fields {sorted(unknown)}")
 
@@ -156,7 +160,8 @@ class SceneSpec:
             objects.append(ObjectSpec(**kw))
         target = raw.get("target", None)
         return cls(objects=objects, target=xy(target, "target") if target is not None else None,
-                   target_radius=float(raw.get("target_radius", 0.02)), interaction=raw.get("interaction", "push"))
+                   target_radius=float(raw.get("target_radius", 0.02)), interaction=raw.get("interaction", "push"),
+                   table_z=float(raw.get("table_z", 0.0)))
 
 
 _GEOM_TYPE = {
@@ -186,7 +191,7 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
     world.add_light(pos=[0.2, 0, 1.5], dir=[0, 0, -1], diffuse=[0.3, 0.3, 0.3], specular=[0.1, 0.1, 0.1])
     world.add_light(pos=[-0.3, -0.5, 1.0], dir=[0.3, 0.5, -1], diffuse=[0.15, 0.15, 0.15], specular=[0, 0, 0])
     world.add_geom(
-        name="table", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[0, 0, 0.05],
+        name="table", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[0, 0, 0.05], pos=[0, 0, spec.table_z],
         rgba=[0.6, 0.58, 0.55, 1], friction=[0.6, 0.005, 0.0001], **_TABLE,
     )
     # Cameras mirror the planned real ones: overhead looks straight down at the table.
@@ -195,7 +200,7 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
     world.add_body(name="lookat", pos=[0.2, 0, 0.08], mocap=True)
 
     for obj in spec.objects:
-        body = world.add_body(name=obj.name, pos=[obj.pos[0], obj.pos[1], obj.half_height])
+        body = world.add_body(name=obj.name, pos=[obj.pos[0], obj.pos[1], spec.table_z + obj.half_height])
         body.add_freejoint(name=f"{obj.name}_joint")
         # Round objects get rolling resistance (condim 6). Without it a sphere, or a cylinder that has
         # tipped onto its side, rolls across the table forever. Boxes keep the default contact model.
@@ -208,7 +213,7 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
 
     if spec.target is not None:
         world.add_site(
-            name="target", pos=[spec.target[0], spec.target[1], 0.001],
+            name="target", pos=[spec.target[0], spec.target[1], spec.table_z + 0.001],
             type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[spec.target_radius, 0.001, 0],
             rgba=[0.1, 0.8, 0.2, 0.6],
         )
