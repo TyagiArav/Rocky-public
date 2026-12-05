@@ -419,3 +419,20 @@ def test_commands_on_the_real_arm_are_one_control_period_apart():
         now[0] += 0.004  # the loop's own work
     assert naps == pytest.approx([robot.control_dt - 0.004] * 2)  # nothing to wait for before the first command
     assert RealBackend(bus=FakeBus()).paced is False  # a fake bus in tests is not slowed down
+
+
+def test_slow_motion_keeps_the_speed_cap_and_lengthens_the_period():
+    """A learned skill's step (0.05 rad) at 0.4 rad/s is one command every 0.125 s, over a raised floor."""
+    robot = RealBackend(bus=FakeBus(), max_joint_speed=0.4)
+    dt, floor = robot.control_dt, float(robot.shim.limits.workspace_low[2])
+    speed = np.array(robot.shim.limits.max_joint_speed, dtype=float).copy()
+    with robot.slow_motion(0.05, raise_floor_m=0.012):
+        assert robot.control_dt == pytest.approx(0.125) and robot.shim.dt == pytest.approx(0.125)
+        assert robot.shim.max_step()[0] == pytest.approx(0.05)
+        assert float(robot.shim.limits.workspace_low[2]) == pytest.approx(floor + 0.012)
+        assert np.array_equal(np.array(robot.shim.limits.max_joint_speed, dtype=float), speed)
+    assert (robot.control_dt, robot.shim.dt, float(robot.shim.limits.workspace_low[2])) == (dt, dt, floor)
+    with pytest.raises(RuntimeError):
+        with robot.slow_motion(0.05, raise_floor_m=0.012):
+            raise RuntimeError("skill failed")
+    assert (robot.control_dt, float(robot.shim.limits.workspace_low[2])) == (dt, floor)  # put back even then

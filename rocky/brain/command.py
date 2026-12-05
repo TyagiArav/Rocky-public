@@ -67,8 +67,12 @@ def run_command(text: str, rocky, client, camera: str = "overhead", execute: boo
     names = rocky.robot.object_names()
     specs = [rocky.robot.object_spec(n) for n in names]
     table_z = float(getattr(rocky.robot, "table_z", 0.0))
-    has_learned = any(learned_skills.LIBRARY.find(s.shape, s.aabb, table_z=table_z) for s in specs)
-    prompt = (f"Objects on the table (metres, robot base frame; the robot is at the origin facing +x):\n{scene_text(rocky)}\n\n"
+    covered = [n for n, s in zip(names, specs) if learned_skills.LIBRARY.find(s.shape, s.aabb, table_z=table_z)]
+    has_learned = bool(covered)
+    # Said only when there is such a skill, so requests made while the library is empty replay unchanged.
+    note = (f"A push skill learned for this kind of object covers: {', '.join(covered)}. Push these with push_learned; "
+            f"use push for any other object.\n\n") if covered else ""
+    prompt = (f"Objects on the table (metres, robot base frame; the robot is at the origin facing +x):\n{scene_text(rocky)}\n\n{note}"
               f"The image is the overhead camera view.\n\nUser request: {text}")
     image = png_bytes(rocky.look(camera))
     turns, calls, results, say, cost, model, failed = [], [], [], "", 0.0, "", False

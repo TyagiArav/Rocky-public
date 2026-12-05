@@ -13,6 +13,7 @@ by deg <-> rad and the gripper maps linearly onto the model's gripper range.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 import subprocess
 import sys
@@ -623,6 +624,23 @@ class RealBackend:
         if not self.shim.stopped:
             self.bus.sync_write("Goal_Position", from_radians(cmd - self.offsets, self.gripper_range))
         return cmd
+
+    @contextmanager
+    def slow_motion(self, step_rad: float, raise_floor_m: float = 0.0):
+        """For a learned skill: make one command move a joint by at most `step_rad`, the step it trained with.
+
+        The speed cap is untouched; the control period grows to step / speed cap, so the skill plays in slow
+        motion. The workspace floor is raised by `raise_floor_m` meanwhile (the arm hangs below its commands,
+        and a policy that rides the floor would touch the table). Both go back when the block ends."""
+        speed = float(np.max(np.broadcast_to(self.shim.limits.max_joint_speed, (self.shim.limits.n_joints,))[:5]))
+        before = self.control_dt, self.shim.dt, float(self.shim.limits.workspace_low[2])
+        self.control_dt = self.shim.dt = max(step_rad / speed, before[0])
+        self.shim.limits.workspace_low[2] = before[2] + max(0.0, raise_floor_m)
+        try:
+            yield
+        finally:
+            self.control_dt, self.shim.dt = before[:2]
+            self.shim.limits.workspace_low[2] = before[2]
 
     def stop(self) -> None:
         self.shim.stop()

@@ -18,6 +18,28 @@ from rocky.skills.registry import SkillResult, skill
 LIBRARY = SkillLibrary()  # tests point this at a temporary folder
 DEFAULT_EPISODE_STEPS = 100
 TRAINED_DT = 0.05  # control period of the training environment, seconds
+TRAINED_SPEED = 1.0  # its joint speed cap, rad/s, unless the skill's entry says otherwise
+SAG_FLOOR_M = 0.012  # a real arm's workspace floor is raised this much while a policy runs
+# On a real arm the policy is abandoned when the object is this close to the edge of the mat the camera
+# follows, the measured tip is this close to the table, or a joint is held this far from its command.
+EDGE_X, EDGE_Y, TIP_MIN_M, LEAD_MAX = (0.10, 0.35), 0.15, 0.002, 0.30
+
+
+class Abandoned(RuntimeError):
+    """A learned skill was given up part-way; the arm is still powered and where it was."""
+
+
+def _watch(robot, object: str, cmd, table_z: float) -> None:
+    q = robot.joints()
+    gap = float(robot.kin.fk(q)[2]) - table_z
+    lead = float(np.abs(np.asarray(cmd) - q)[:5].max())
+    p = robot.locate(object)
+    if gap < TIP_MIN_M:
+        raise Abandoned(f"the tip was {gap * 1000:.0f} mm above the table")
+    if lead > LEAD_MAX:
+        raise Abandoned(f"a joint was held {lead:.2f} rad from its command")
+    if not (EDGE_X[0] < p[0] < EDGE_X[1] and abs(p[1]) < EDGE_Y):
+        raise Abandoned(f"{object} was near the edge of the mat at {np.round(p[:2], 3).tolist()}")
 
 
 @lru_cache(maxsize=4)
@@ -44,6 +66,7 @@ def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: i
     training keeps the same step by using a longer period (0.4 rad/s x 0.125 s = 1.0 rad/s x 0.05 s): the
     episode is then the trained one in slow motion, and joint speeds are shown to the policy on its own clock."""
     slow = float(getattr(robot, "control_dt", TRAINED_DT)) / TRAINED_DT
+    watched = bool(getattr(robot, "camera_sees_objects", False))  # a real arm
     gripper = float(robot.shim.limits.joint_low[-1])  # closed, as in training
     _go_home(robot, gripper, table_z)
     for _ in range(steps):
@@ -56,7 +79,9 @@ def run_push_policy(robot, model, object: str, target_xy, half_extents, steps: i
         target = np.array(reference, dtype=float)
         target[:5] += action * robot.shim.max_step()[:5]
         target[-1] = gripper
-        robot.command(target)
+        cmd = robot.command(target)
+        if watched and not robot.shim.stopped:
+            _watch(robot, object, cmd, float(getattr(robot, "table_z", table_z)))
 
 
 @skill("push_learned", "Push a named object to a target with a policy the sim lab trained for that kind of object.",
@@ -74,8 +99,16 @@ def push_learned(robot, object, to=None) -> SkillResult:
     robot.shim.check_ee_target([target[0], target[1], 0.10])
     path = LIBRARY.policy_path(entry)
     kw = entry.get("env_kwargs", {})
-    run_push_policy(robot, _load(str(path), path.stat().st_mtime), object, target, spec.aabb,
-                    int(kw.get("max_episode_steps", DEFAULT_EPISODE_STEPS)), kw.get("relative_obs", True), kw.get("table_z", 0.0))
+    args = (robot, _load(str(path), path.stat().st_mtime), object, target, spec.aabb,
+            int(kw.get("max_episode_steps", DEFAULT_EPISODE_STEPS)), kw.get("relative_obs", True), kw.get("table_z", 0.0))
+    try:
+        if hasattr(robot, "slow_motion"):  # a real arm: the trained step, in slow motion, over a raised floor
+            with robot.slow_motion(float(kw.get("max_joint_speed", TRAINED_SPEED)) * TRAINED_DT, SAG_FLOOR_M):
+                run_push_policy(*args)
+        else:
+            run_push_policy(*args)
+    except Abandoned as exc:
+        return SkillResult(False, f"gave up pushing {object}: {exc} (skill {entry['name']})", dict(skill=entry["name"], abandoned=True))
     dist = float(np.linalg.norm(robot.locate(object)[:2] - target))
     ok = push_success(robot.locate(object), [target[0], target[1], 0.0], SUCCESS_THRESHOLD_M)
     return SkillResult(ok, f"{object} is {dist * 100:.1f} cm from the target (skill {entry['name']})",

@@ -19,6 +19,7 @@ robot.data.qpos[robot.qadr] = start; robot.data.ctrl[:6] = start
 mujoco.mj_forward(robot.model, robot.data); robot.shim.reset(measured=robot.joints())
 import os; robot.shim.limits.workspace_low[2] += float(os.environ.get('FLOOR', 0))
 lead = [0.0]
+robot.camera_sees_objects = True  # so a learned push runs its real-arm guards here too
 log = dict(steps=0, rejected=0, min_tip_z=9.0, arm_table=0, off_mat=False)
 frames = []
 table = robot.model.geom("table").id
