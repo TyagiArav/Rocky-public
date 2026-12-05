@@ -12,6 +12,7 @@ jobs:                   # one model per job
   reward: gemini-3.8-flash                 # writes and revises reward code, same model in every condition
   spatial: gemini-robotics-er-2-preview    # pointing and scene understanding only
   dispatch: gemini-robotics-er-2-preview   # typed command plus a frame -> skill calls
+  transcribe: gemini-3.8-flash             # a short spoken clip -> the command text (rocky listen)
 
 pricing:                # {input, output} USD per 1M tokens
   gemini-3.8-flash: {input: 0.75, output: 3.75}

@@ -78,6 +78,11 @@ def main(argv=None) -> int:
     s.add_argument("text")
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--dry-run", action="store_true", help="show the skill calls without running them")
+    s = sub.add_parser("listen", help="spoken command: record a clip (or read --wav), transcribe it, then as `say`")
+    s.add_argument("--seconds", type=float, default=5, help="how long to record from the microphone")
+    s.add_argument("--wav", type=Path, help="use this WAV clip instead of the microphone")
+    s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
+    s.add_argument("--dry-run", action="store_true", help="show the skill calls without running them")
     s = sub.add_parser("scene-spec", help="Gemini turns the overhead frame into a scene spec for the sim lab")
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--out", type=Path, help="write the spec JSON here (usable with `rocky reset --scene`)")
@@ -194,6 +199,12 @@ def main(argv=None) -> int:
             from rocky.brain.gemini import GeminiClient
 
             out = run_command(a.text, rocky, GeminiClient.from_config(mode=a.gemini_mode), execute=not a.dry_run)
+        elif a.cmd == "listen":
+            from rocky.brain.gemini import GeminiClient
+            from rocky.brain.voice import listen_and_run
+
+            out = listen_and_run(rocky, GeminiClient.from_config(mode=a.gemini_mode), seconds=a.seconds,
+                                 wav_path=a.wav, execute=not a.dry_run)
         elif a.cmd == "scene-spec":
             from rocky.brain.gemini import GeminiClient
 

@@ -39,7 +39,7 @@ class BudgetExceeded(RuntimeError):
 @dataclass
 class Media:
     data: bytes
-    mime_type: str  # image/png, video/mp4, ...
+    mime_type: str  # image/png, video/mp4, audio/wav, ...
 
     @property
     def sha(self) -> str:
@@ -113,7 +113,7 @@ def _interactions_call(client, model, system, prompt, media, options) -> dict:
     """Interactions API: the only endpoint the Robotics-ER models are served on."""
     import base64
 
-    kinds = {"image": "image", "video": "video"}
+    kinds = {"image": "image", "video": "video", "audio": "audio"}
     content = [dict(type=kinds[m.mime_type.split("/")[0]], data=base64.b64encode(m.data).decode(), mime_type=m.mime_type)
                for m in media]
     content.append(dict(type="text", text=prompt))
@@ -226,7 +226,8 @@ class GeminiClient:
         return hits[-1].parent if hits else None
 
     def call(self, job: str, prompt: str, images: list[bytes] = (), video: bytes | list[bytes] | None = None,
-             system: str | None = None, tag: str = "", nonce: str = "", live: bool | None = None, **options) -> Reply:
+             system: str | None = None, tag: str = "", nonce: str = "", live: bool | None = None,
+             audio: bytes | None = None, **options) -> Reply:
         """Ask Gemini. `job` picks the model. `nonce` separates deliberately repeated identical prompts.
 
         Options: temperature, thinking_level, max_output_tokens, response_mime_type, tools (function
@@ -234,6 +235,7 @@ class GeminiClient:
         function-calling exchange after running the calls from an earlier reply.
 
         `live=True` forces a network call for this one call; otherwise the client's mode decides.
+        `audio` is one WAV clip; it is logged and keyed like the other media.
         """
         if job not in self.jobs:
             raise KeyError(f"unknown job {job!r}; configured jobs: {sorted(self.jobs)}")
@@ -242,6 +244,8 @@ class GeminiClient:
             options["api"] = self.apis[model]
         videos = [video] if isinstance(video, bytes) else list(video or [])
         media = [Media(b, "image/png") for b in images] + [Media(v, "video/mp4") for v in videos]
+        if audio is not None:  # appended only when given, so calls without audio keep their replay keys
+            media.append(Media(audio, "audio/wav"))
         key = self.key(model, system, prompt, media, options, nonce)
 
         transport_options = dict(options, api_version=self.api_version)  # not part of the replay key
