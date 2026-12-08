@@ -1,0 +1,85 @@
+{
+ "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+ "seed": 0,
+ "demos": 600,
+ "validation_n": 200,
+ "plan_as_written": 0.615,
+ "curve": [
+  {
+   "steps": 0,
+   "validation": 0.615
+  },
+  {
+   "steps": 50000,
+   "validation": 0.735,
+   "contact_runs": 12,
+   "minutes": 3.1
+  },
+  {
+   "steps": 100000,
+   "validation": 0.755,
+   "contact_runs": 8,
+   "minutes": 5.8
+  },
+  {
+   "steps": 150000,
+   "validation": 0.76,
+   "contact_runs": 10,
+   "minutes": 8.7
+  },
+  {
+   "steps": 200000,
+   "validation": 0.815,
+   "contact_runs": 9,
+   "minutes": 11.5
+  },
+  {
+   "steps": 250000,
+   "validation": 0.82,
+   "contact_runs": 9,
+   "minutes": 14.3
+  },
+  {
+   "steps": 300000,
+   "validation": 0.785,
+   "contact_runs": 13,
+   "minutes": 17.1
+  },
+  {
+   "steps": 350000,
+   "validation": 0.795,
+   "contact_runs": 11,
+   "minutes": 20.0
+  },
+  {
+   "steps": 400000,
+   "validation": 0.81,
+   "contact_runs": 13,
+   "minutes": 22.9
+  },
+  {
+   "steps": 450000,
+   "validation": 0.84,
+   "contact_runs": 10,
+   "minutes": 25.6
+  },
+  {
+   "steps": 500000,
+   "validation": 0.79,
+   "contact_runs": 12,
+   "minutes": 28.5
+  },
+  {
+   "steps": 550000,
+   "validation": 0.84,
+   "contact_runs": 10,
+   "minutes": 31.4
+  },
+  {
+   "steps": 600000,
+   "validation": 0.83,
+   "contact_runs": 6,
+   "minutes": 34.5
+  }
+ ]
+}

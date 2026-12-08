@@ -1,0 +1,119 @@
+{
+ "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+ "n": 200,
+ "policy": "experiments/results/on_request/residual/slide/policy.zip",
+ "heldout_seed": 70000,
+ "disturb_seed": 80000,
+ "rows": {
+  "calm": {
+   "as_written": {
+    "n": 200,
+    "success": 0.815,
+    "disturbed": 0,
+    "success_when_disturbed": null,
+    "runs_with_arm_table_contact": 4,
+    "mean_retries": 0.0,
+    "runs_with_a_retry": 0,
+    "gave_up": 0,
+    "mean_seconds": 16.16,
+    "checks_fired": {}
+   },
+   "with_checks": {
+    "n": 200,
+    "success": 0.81,
+    "disturbed": 0,
+    "success_when_disturbed": null,
+    "runs_with_arm_table_contact": 6,
+    "mean_retries": 0.065,
+    "runs_with_a_retry": 8,
+    "gave_up": 1,
+    "mean_seconds": 19.5,
+    "checks_fired": {
+     "misplaced": 12,
+     "moved": 2
+    }
+   },
+   "zero_shift": {
+    "n": 200,
+    "success": 0.815,
+    "disturbed": 0,
+    "success_when_disturbed": null,
+    "runs_with_arm_table_contact": 4,
+    "mean_retries": 0.0,
+    "runs_with_a_retry": 0,
+    "gave_up": 0,
+    "mean_seconds": 16.16,
+    "checks_fired": {}
+   },
+   "learned": {
+    "n": 200,
+    "success": 0.865,
+    "disturbed": 0,
+    "success_when_disturbed": null,
+    "runs_with_arm_table_contact": 3,
+    "mean_retries": 0.0,
+    "runs_with_a_retry": 0,
+    "gave_up": 0,
+    "mean_seconds": 15.13,
+    "checks_fired": {},
+    "mean_largest_shift_cm": 1.79,
+    "shim_rejections": 0
+   }
+  },
+  "nudge": {
+   "as_written": {
+    "n": 200,
+    "success": 0.62,
+    "disturbed": 193,
+    "success_when_disturbed": 0.6166,
+    "runs_with_arm_table_contact": 16,
+    "mean_retries": 0.0,
+    "runs_with_a_retry": 0,
+    "gave_up": 0,
+    "mean_seconds": 23.09,
+    "checks_fired": {}
+   },
+   "with_checks": {
+    "n": 200,
+    "success": 0.605,
+    "disturbed": 193,
+    "success_when_disturbed": 0.601,
+    "runs_with_arm_table_contact": 13,
+    "mean_retries": 0.44,
+    "runs_with_a_retry": 80,
+    "gave_up": 0,
+    "mean_seconds": 26.35,
+    "checks_fired": {
+     "misplaced": 18,
+     "moved": 70
+    }
+   },
+   "zero_shift": {
+    "n": 200,
+    "success": 0.62,
+    "disturbed": 193,
+    "success_when_disturbed": 0.6166,
+    "runs_with_arm_table_contact": 16,
+    "mean_retries": 0.0,
+    "runs_with_a_retry": 0,
+    "gave_up": 0,
+    "mean_seconds": 23.09,
+    "checks_fired": {}
+   },
+   "learned": {
+    "n": 200,
+    "success": 0.825,
+    "disturbed": 192,
+    "success_when_disturbed": 0.8229,
+    "runs_with_arm_table_contact": 17,
+    "mean_retries": 0.0,
+    "runs_with_a_retry": 0,
+    "gave_up": 0,
+    "mean_seconds": 21.69,
+    "checks_fired": {},
+    "mean_largest_shift_cm": 2.32,
+    "shim_rejections": 0
+   }
+  }
+ }
+}
