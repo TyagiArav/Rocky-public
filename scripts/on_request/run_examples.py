@@ -54,6 +54,8 @@ def main(argv=None) -> int:
     ap.add_argument("--seed-from", type=Path, help="a folder of earlier reports (one sub-folder per example): reuse each one's reading of the command "
                                                    "and start from its best plans, asking Gemini again only if they fall short here")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--experience", action="store_true", help="show Gemini the plans already in the library that handle the same objects")
+    ap.add_argument("--to-library", action="store_true", help="put every example that passed into the plan library (data/skills/plans.json), no Gemini calls")
     ap.add_argument("--refilm", action="store_true", help="record the videos again from the saved reports, no Gemini calls")
     a = ap.parse_args(argv)
     import faulthandler
@@ -71,6 +73,14 @@ def main(argv=None) -> int:
         for d in sorted(OUT.glob("*/report.json")):
             if (not a.names or d.parent.name in a.names) and "plan" in json.loads(d.read_text()):
                 print(d.parent.name, A.refilm(d.parent)["video_shows"], flush=True)
+        return 0
+
+    if a.to_library:
+        for d in sorted(OUT.glob("*/report.json")):
+            r = json.loads(d.read_text())
+            if r.get("passed") and (not a.names or d.parent.name in a.names):
+                A.library_add(r)
+                print(f"{d.parent.name}: {r['success']:.0%} -> library", flush=True)
         return 0
 
     cfg = json.loads(CONFIG.read_text())
@@ -99,6 +109,7 @@ def main(argv=None) -> int:
             report = A.author(ex["command"], objects, cfg["table_z"], client, scene_png(objects, cfg["table_z"]), marker=ex.get("marker"),
                               out_dir=OUT / (ex["name"] + a.suffix), name=ex["name"], max_revisions=a.max_revisions,
                               max_joint_speed=float(cfg.get("max_joint_speed", 1.0)), task=task, seed_plans=seeds,
+                              experience=A.experience(ex["command"], objects) if a.experience else "",
                               log=lambda m: print("  " + m, flush=True))
             if earlier is not None:  # the first pass is part of this example's story and its cost
                 report["earlier_pass"] = earlier

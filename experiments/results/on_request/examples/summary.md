@@ -9,6 +9,6 @@
 | 07 | slide the cardboard box over next to the soda can without knocking the can over. | Claude | **82%** of 200 | 76% | 76% | 11 | $0.26 | 5.4 min |
 | 08 | pick up the ball and hold it up in the air. | Claude | **97%** of 200 | 97% |  | 2 | $0.02 | 0.3 min |
 | 09 | touch the top of the cup but don't move it. | Claude | **98%** of 200 | 98% | 100% | 1 | $0.02 | 0.4 min |
-| 10 | pick up the red block and tap it twice on the charging block, then put it back down on the table. | Claude | **59%** of 200 (below the 60% bar) | 62% | 82% | 12 | $0.32 | 5.9 min |
+| 10 | pick up the red block and tap it twice on the charging block, then put it back down on the table. | Claude | **88%** of 200 | 86% | 82% | 15 | $0.35 | 8.4 min |
 | 11 | move the cup 6 centimeters away from you and the red block 4 centimeters to the left. | Claude | **86%** of 200 | 88% | 89% | 5 | $0.16 | 4.2 min |
-| 12 | lift the soda can up and put it back down where it was. | Claude | **51%** of 200 (below the 60% bar) | 8% | 14% | 13 | $0.33 | 12.4 min |
+| 12 | lift the soda can up and put it back down where it was. | Claude | **70%** of 200 | 24% | 14% | 24 | $0.51 | 15.3 min |

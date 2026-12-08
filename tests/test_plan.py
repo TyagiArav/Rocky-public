@@ -202,3 +202,13 @@ def test_on_a_real_arm_the_plan_runs_only_after_its_rehearsal(tmp_path):
     (tmp_path / "plans.json").write_text(json.dumps([ghost]))
     out = A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", log=lambda m: None)
     assert not out["success"] and "imagined" in out["message"] and np.allclose(arm.joints(), before)
+
+
+def test_experience_offers_stored_plans_for_the_same_objects(tmp_path):
+    lib = tmp_path / "plans.json"
+    report = dict(command="pick up the block", goal=[], plan=dict(PICK), table_z=0.0, objects=[dict(BLOCK)], success=0.9, heldout_n=200)
+    A.library_add(report, lib)
+    text = A.experience("put the block on the cup", [dict(BLOCK)], lib)
+    assert "pick up the block" in text and "90%" in text and '"steps"' in text
+    assert A.experience("pick up the block", [dict(BLOCK)], lib) == ""  # the same command is reused, not offered as a hint
+    assert A.experience("touch the cup", [dict(BLOCK, name="cup")], lib) == ""  # nothing learned with this object yet

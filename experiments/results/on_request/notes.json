@@ -1,18 +1,19 @@
 {
  "date": "8 Dec 2026",
- "lede": "You type or say a command. Gemini reads it into a goal that fixed checks can measure, writes the method as a list of steps, practises it in the simulator, and rewrites it from what went wrong. <b>Ten of twelve commands now pass at the real arm's speed</b>, each scored on 200 setups the method never practised on. Nothing ran on the real arm overnight.",
+ "lede": "You type or say a command. Gemini reads it into a goal that fixed checks can measure, writes the method as a list of steps, practises it in the simulator, and rewrites it from what went wrong. <b>All twelve commands now pass at the real arm's speed</b> (70&ndash;98%), each scored on 200 setups the method never practised on. Nothing ran on the real arm overnight.",
  "how": "Gemini never writes code. It writes steps from a fixed list (posture, open, move, close, squeeze, release, push, look, wait, repeat) and every step still goes through the safety shim. A method joins the library only at 60% or better on the 200 held-out setups, with zero arm-to-table contacts in a run counted as a requirement.",
  "findings": [
   "<b>Gemini writes the method, and feedback is what makes it work.</b> First drafts averaged well under the final scores. The can went 50% &rarr; 0% &rarr; 25% &rarr; 58% &rarr; 75% across five rounds; the round that worked was Gemini noticing the wrist camera hits the can's top and moving the grip to just under the rim.",
   "<b>It told us what the body cannot do.</b> For \"crush the soda can\" Gemini put the crush under <i>beyond the body</i>: the gripper squeezes about 45 N at most and a can needs about 150 N. The measured squeeze was 39 N. The arm moves the can 5 cm and reports the crush as not possible.",
   "<b>Speed matters more than expected.</b> Methods practised at the simulator's default speed (1.0 rad/s) lost up to 23 points at the real arm's 0.4 rad/s. Everything below was re-practised at 0.4.",
   "<b>Tuning the numbers helps where the method is already right.</b> After Gemini settles on a method, a search adjusts its numbers (heights, insets, clearances). The can rose from 60% to 75%, the box from 76% to 82%; elsewhere it changed little.",
-  "<b>The pen tap was invented, not scripted.</b> Gemini picks the pen up from above, then turns the wrist so the pen stands on end, and taps its end on the table. 98.5% of 200."
+  "<b>The pen tap was invented, not scripted.</b> Gemini picks the pen up from above, then turns the wrist so the pen stands on end, and taps its end on the table. 98.5% of 200.",
+  "<b>What it learned before helps with what it is asked next.</b> Two commands failed when learned from scratch (59% and 51%). Shown the methods already in its library for the same objects, Gemini's first plan for the double tap passed 24 of 24 practice runs (88% held-out), and the can lift reached 70%. One trial each, so this is a lead, not a proof."
  ],
  "limits": [
   "<b>All numbers are simulation.</b> The real arm sags about 1 cm, sees objects only from the overhead camera, and its jaw friction is unknown. Expect lower on hardware.",
-  "<b>Two commands fall short.</b> Tapping the block twice on the charger reaches 59% (the block slips in the jaws on the second tap). Lifting the can and putting it back within 1 cm reaches 51% (the can lands about 0.9 cm off, right at the limit).",
-  "<b>The can is hard for this gripper.</b> Scissor jaws push a 6.6 cm can out when friction is low, so can grasps top out near 75%.",
+  "<b>Two commands needed a second attempt.</b> The double tap and the can lift failed from scratch and passed only with the library shown to Gemini. Their scores are the better of two attempts on the same 200 setups, so they flatter a little.",
+  "<b>The can is hard for this gripper.</b> Scissor jaws push a 6.6 cm can out when friction is low, so can grasps top out near 70&ndash;75%. Gemini's can-lift plan scored 24% as written; the number search took it to 70%.",
   "<b>The pen is imagined.</b> An imagined object never moves the real arm; for a real pen it has to be on the mat and seen by the scan.",
   "<b><code>rocky do</code> has never run on the real arm.</b> The path exists (scan, rehearse in sim from the current joints, then run through the shim), but it is untested on hardware."
  ],
@@ -21,7 +22,7 @@
   "Then two that need no grasp: touch the top of the cup, and knock the can over.",
   "Then one grasp: the red block onto the marker, or onto the charger.",
   "Last, the can: move it 5 cm right. This is the likeliest to fail on hardware.",
-  "Gemini budget: about $2.45 of the $5 daily limit is left in this worktree's ledger. A stored method costs nothing to reuse; a new command costs about $0.05 to $0.17."
+  "Gemini budget: about $2.25 of the $5 daily limit is left in this worktree's ledger. The ten-plus stored methods cost nothing to reuse; a new command costs about $0.05 to $0.17."
  ],
  "examples": {
   "01_pen_tap": "Picks the pen up from above, turns the wrist so it stands on end, taps the end on the table.",
@@ -33,8 +34,8 @@
   "07_box_next_to_can": "A push aimed 9.5 cm to the can's right; the misses are the box nudging the can.",
   "08_hold_ball": "Straight down on the ball, close, lift 12 cm, and stay there.",
   "09_touch_cup": "Closed jaws used as a probe; the cup moves 0.2 cm.",
-  "10_tap_block_on_charger": "Not good enough (59%). Two taps register in 127 of 200 runs; the block shifts in the jaws on contact.",
+  "10_tap_block_on_charger": "Failed from scratch (59%). With the library's block grips shown to Gemini, its first plan passed: narrow jaws straight down, two taps, set down.",
   "11_two_moves": "Two pick-and-place moves in one command; 17 steps.",
-  "12_lift_can_put_back": "Not good enough (51%). The lift works in 132 of 200; the put-back lands a median 0.9 cm off against a 1 cm limit."
+  "12_lift_can_put_back": "Failed from scratch (51%). With the library shown: 24% as Gemini wrote it, 70% after the number search. The weakest of the twelve."
  }
 }

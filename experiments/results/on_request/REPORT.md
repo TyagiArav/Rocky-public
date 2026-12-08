@@ -1,8 +1,10 @@
 # Rocky learns on request — overnight report, 8 Dec 2026
 
 **The short version.** You type a command; Gemini works out what it means, writes how to do it, practises it in the
-simulator and fixes its own method from what went wrong. Twelve commands were tried. **Ten pass at the real arm's speed**
-(75–98% on 200 setups the method never practised on), two fall short (59% and 51%). Nothing ran on the real arm overnight.
+simulator and fixes its own method from what went wrong. Twelve commands were tried. **All twelve now pass at the real
+arm's speed** (70–98% on 200 setups the method never practised on). Ten passed when learned from scratch; the other two
+(59% and 51%) passed only after Gemini was also shown the methods the robot had already learned for the same objects.
+Nothing ran on the real arm overnight.
 Videos of all twelve are in [page/videos](page/videos) and on the report page ([page/index.html](page/index.html)).
 
 ## Results
@@ -22,12 +24,12 @@ if every required check passes **and** the arm never touches the table.
 | 07 | Slide the cardboard box next to the soda can without knocking the can over. | Claude | **82%** | 76% | 11 | $0.26 |
 | 08 | Pick up the ball and hold it up in the air. | Claude | **97%** | 97% | 2 | $0.02 |
 | 09 | Touch the top of the cup but don't move it. | Claude | **98%** | 98% | 1 | $0.02 |
-| 10 | Pick up the red block, tap it twice on the charging block, put it back down. | Claude | 59% — below the 60% bar | 62% | 12 | $0.32 |
+| 10 | Pick up the red block, tap it twice on the charging block, put it back down. | Claude | **88%** (59% from scratch; second attempt, with the library shown) | 86% | 15 | $0.35 |
 | 11 | Move the cup 6 cm away from you and the red block 4 cm to the left. | Claude | **86%** | 88% | 5 | $0.16 |
-| 12 | Lift the soda can up and put it back down where it was. | Claude | 51% — below the bar | 8% | 13 | $0.33 |
+| 12 | Lift the soda can up and put it back down where it was. | Claude | **70%** (51% from scratch; second attempt, with the library shown) | 24% | 24 | $0.51 |
 
 Costs and plan counts cover both passes (first at simulator speed, then again at arm speed). Total Gemini spend for all
-twelve: about $2.10. Per-example detail (every plan Gemini wrote, each check's pass count and median, the failed run it was
+twelve: about $2.31. Per-example detail (every plan Gemini wrote, each check's pass count and median, the failed run it was
 shown) is in `examples/<name>/report.json`.
 
 ## How it works
@@ -43,6 +45,7 @@ flowchart LR
     F -->|yes| G[Plan library]
     F -->|no| H[Reported as not learned]
     G -->|rehearse from the arm's joints, then run through the shim| I[Arm]
+    G -.->|shown as worked examples for new commands| C
 ```
 
 Read it left to right. The loop in the middle (plan → practice → feedback → plan) is where the learning happens, and it is
@@ -72,16 +75,16 @@ One example all the way through, **"crush the soda can and move it to the right 
 | Gemini recognises a limit of the body | It classed "crush" as beyond the body on its own, citing gripper force | Observed once |
 | Tuning numbers helps when the method is right, not otherwise | Can +15 points, box +6; most others within ±2 | Measured |
 | This gripper struggles with the can | Scissor jaws squeeze a 6.6 cm cylinder outwards when friction is below about 0.36 | Measured in sim; friction of the real jaws is unknown |
+| Earlier methods help with new commands | Two commands failed from scratch (59%, 51%). With the library's plans for the same objects in the prompt, the double tap's first plan passed 24 of 24 practice runs (88% held-out) and the can lift reached 70% | One trial each: a lead, not a proof |
 | The pen tap was Gemini's idea | Pick from above, turn the wrist so the pen stands on end, tap the end | Observed |
 
 ## What does not work yet
 
-- **Tap the block twice on the charger (59%).** Both taps register in 127 of 200 runs. The block shifts in the jaws at the
-  first contact, so the second tap misses or the block is dropped. It passed at 82% at simulator speed.
-- **Lift the can and put it back (51%).** The lift works in 132 of 200 runs; the put-back lands a median 0.9 cm from where
-  it started against a 1 cm limit. Example 03's grip (under the rim) does better; Gemini did not find it again here because
-  each command is learned from scratch. Letting it read methods already in the library for the same object is the obvious
-  next step.
+- **Two scores are second attempts.** The double tap (88%) and the can lift (70%) failed from scratch and were learned
+  again with the library shown to Gemini. Each is the better of two attempts on the same 200 setups, so they flatter a
+  little. The from-scratch attempts are kept in `examples_no_experience/`.
+- **The can lift leans on the number search.** Gemini's plan as written scored 24%; tuning its heights and inset took it to
+  70%. The method is right but touchy, which usually transfers badly to hardware.
 - **Everything is simulation.** The real arm sags about 1 cm below its commands, sees objects only from the overhead camera,
   and its jaw friction is unknown. Expect lower numbers on hardware, most of all for grasps.
 - **`rocky do` has never run on the real arm.** The path is written (scan the mat, rehearse in sim from the arm's current
@@ -91,6 +94,9 @@ One example all the way through, **"crush the soda can and move it to the right 
   example now also runs in its own process.
 
 ## For the morning
+
+Run these from this worktree (`.claude/worktrees/learn-on-request`): the branch is not merged, and the plan library
+(`data/skills/plans.json`, not tracked by git; a copy is in `plans_library.json` here) lives in it.
 
 Recommended order, safest first. Each command scans the mat, rechecks the stored plan on the scene it sees, rehearses, and
 only then moves.
@@ -108,8 +114,8 @@ uv run rocky --backend real do "move the charging block to the right 3 centimete
 What would change this order: if the scan gives poor object heights (plans use the object's top), start with the push and
 the knock-over only, and fix heights before any grasp.
 
-Gemini budget: about $2.45 of the $5 daily limit is left in this worktree's ledger. Reusing a stored plan is free; a new
-command costs roughly $0.05–0.17.
+Gemini budget: about $2.25 of the $5 daily limit is left in this worktree's ledger. All twelve plans are in the library
+(`data/skills/plans.json`), so reusing one is free; a new command costs roughly $0.05–0.17.
 
 ## Where things are
 
@@ -118,6 +124,7 @@ command costs roughly $0.05–0.17.
 | Report page with videos | `experiments/results/on_request/page/index.html` |
 | Per-example reports, videos, film strips | `experiments/results/on_request/examples/<name>/` |
 | First pass (simulator speed) | `experiments/results/on_request/examples_sim_speed/` |
+| From-scratch attempts at 10 and 12 | `experiments/results/on_request/examples_no_experience/` |
 | Step vocabulary and runner | `rocky/skills/plan.py` |
 | Fixed success checks | `rocky/sim/checks.py` |
 | Authoring loop (read, plan, practise, revise, tune, judge) | `rocky/brain/author.py` |

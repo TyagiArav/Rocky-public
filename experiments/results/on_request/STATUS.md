@@ -86,3 +86,9 @@ That routine was written by Claude, which is what Arav objected to; the plan des
   `rocky/brain/author.py` and an explicit close in `scripts/on_request/run_examples.py`.
 - Report: `REPORT.md`; page published at https://claude.ai/artifact/GADKKRjsoVpgBEQgrryi6H (slug 7ac25d1d-15ed-4ea5-a7d2-5c408e09a2a6).
 - Gemini ledger: about $2.54 spent, keep at least $1.50 for the morning.
+
+## 02:35 — all twelve pass
+- Examples 10 and 12 relearned with `--experience` (library plans for the same objects shown to Gemini): 88% and 70%.
+  From-scratch attempts kept in `examples_no_experience/`.
+- All twelve plans are in `data/skills/plans.json` (copy: `plans_library.json`). Report, page and summary rebuilt and republished.
+- Gemini ledger: about $2.75 spent; keep at least $1.50 for the morning, so at most about $0.70 more tonight.

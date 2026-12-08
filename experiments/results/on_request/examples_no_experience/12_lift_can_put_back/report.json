@@ -1,0 +1,1635 @@
+{
+  "command": "lift the soda can up and put it back down where it was.",
+  "name": "12_lift_can_put_back",
+  "understanding": "Lift the soda can up off the table and place it back down in its starting position and orientation.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "lifted",
+      "object": "can",
+      "cm": 5
+    },
+    {
+      "check": "undisturbed",
+      "object": "can"
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "can",
+      "label": "empty aluminium soda can, standing upright",
+      "shape": "cylinder",
+      "size": [
+        0.033,
+        0.06
+      ],
+      "pos": [
+        0.26,
+        0.03
+      ],
+      "mass": [
+        0.012,
+        0.016
+      ],
+      "friction": [
+        0.2,
+        0.4
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.26,
+          0.03
+        ],
+        "mass": [
+          0.012,
+          0.016
+        ],
+        "friction": [
+          0.2,
+          0.4
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.05
+  },
+  "seeded": true,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 44.25,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.48
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.2
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -7.99,
+              "up_cm": -0.91
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.28,
+              "up_cm": -0.78
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -0.04,
+              "up_cm": 5.46
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -0.94,
+              "up_cm": 0.08
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -8.52,
+              "up_cm": -0.48
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          }
+        ]
+      },
+      "idea": "We will use the 'sideways' posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back ('forward_cm': -8.0) to ensure the jaw tips are fully clear of the can before sliding in, then grip, squeeze, lift, place it back, release, and retract. (numbers tuned)",
+      "diagnosis": null,
+      "success": 0.125,
+      "grade": 0.3829551860303441,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 10,
+          "of": 24,
+          "median": 3.3,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 4,
+          "of": 24,
+          "median": 9.155000000000001,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "3 of 24 practice runs passed every check.\n- check lifted(can): passed in 10 of 24 runs; median measured 3.30 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 4 of 24 runs; median measured 9.16 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 5: fixed jaw on can (24 runs), moving jaw on can (23 runs)\n- step 6: fixed jaw on can (20 runs), moving jaw on can (21 runs)\n- step 7: fixed jaw on can (19 runs), moving jaw on can (20 runs)\n- step 8: fixed jaw on can (8 runs), moving jaw on can (8 runs)\n- step 9: fixed jaw on can (10 runs), moving jaw on can (11 runs)\n- step 10: fixed jaw on can (8 runs), moving jaw on can (6 runs)\n- step 11: fixed jaw on can (3 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 4 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 44, jaws sideways\n- step 2 (open): jaws open 7.6 cm\n- step 3 (move): grip point at [20.4, 4.6, 11.3] cm (forward, left, up from the base), jaws tilted 45 degrees\n- step 4 (move): grip point at [28.6, 4.6, 11.5] cm (forward, left, up from the base), jaws tilted 44 degrees\n- step 5 (close): the jaws stopped on something 6.4 cm wide | can moved 1.5 cm during this step (+1.3 forward, +0.8 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 17.7] cm (forward, left, up from the base), jaws tilted 43 degrees | can moved 12.8 cm during this step (+12.2 forward, +2.2 left, -3.3 up) and is lying on its side\n- step 8 (wait): waited\n- step 9 (move): grip point at [27.4, 4.6, 12.3] cm (forward, left, up from the base), jaws tilted 45 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [19.8, 4.6, 11.8] cm (forward, left, up from the base), jaws tilted 45 degrees\n- step 12 (wait): waited\n  at the end: lifted(can) FAILED with 0.97 cm lifted; undisturbed(can) FAILED with 14.4 cm moved; arm-table contacts 0",
+      "kept": true
+    },
+    {
+      "revision": 0,
+      "label": "1b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 25,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 3.0
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -8.0,
+              "up_cm": -0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -8.0,
+              "up_cm": -0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          }
+        ]
+      },
+      "idea": "We will use the 'sideways' posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back ('forward_cm': -8.0) to ensure the jaw tips are fully clear of the can before sliding in, then grip, squeeze, lift, place it back, release, and retract.",
+      "diagnosis": null,
+      "success": 0.0,
+      "grade": 0.23627592906442585,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 5,
+          "of": 24,
+          "median": 0.865,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 11.135000000000002,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 5 of 24 runs; median measured 0.86 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 11.14 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: wrist camera on can (2 runs)\n- step 5: fixed jaw on can (23 runs), moving jaw on can (21 runs)\n- step 6: fixed jaw on can (17 runs), moving jaw on can (17 runs)\n- step 7: fixed jaw on can (15 runs), moving jaw on can (15 runs)\n- step 8: fixed jaw on can (3 runs), moving jaw on can (3 runs)\n- step 9: fixed jaw on can (7 runs), moving jaw on can (6 runs)\n- step 10: fixed jaw on can (6 runs), moving jaw on can (5 runs)\n- step 11: fixed jaw on can (3 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 6 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 25, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [20.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 34 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 25 degrees | can moved 1.4 cm during this step (+1.3 forward, +0.5 left, +0.2 up)\n- step 5 (close): the jaws closed on nothing | can moved 6.0 cm during this step (+4.8 forward, +3.6 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 18.2] cm (forward, left, up from the base), jaws tilted 24 degrees\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 26 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [20.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 34 degrees\n- step 12 (wait): waited\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 7.74 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 0,
+      "label": "1c",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 25,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 3.2
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -5.0,
+              "up_cm": -0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -5.0,
+              "up_cm": -0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          }
+        ]
+      },
+      "idea": "We will use the 'sideways' posture with tilt 25 degrees and a deep inset of 3.2 cm to securely grasp the 6.6 cm wide can. We will approach at up_cm -0.5 to keep the camera safe, close, squeeze, lift by 6 cm, return it, and release.",
+      "diagnosis": null,
+      "success": 0.0,
+      "grade": 0.2250048795644254,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 6,
+          "of": 24,
+          "median": 0.355,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 10.934999999999999,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 6 of 24 runs; median measured 0.35 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 10.93 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: wrist camera on can (1 runs)\n- step 5: fixed jaw on can (23 runs), moving jaw on can (22 runs)\n- step 6: fixed jaw on can (19 runs), moving jaw on can (19 runs)\n- step 7: fixed jaw on can (15 runs), moving jaw on can (15 runs)\n- step 8: fixed jaw on can (4 runs), moving jaw on can (4 runs)\n- step 9: fixed jaw on can (7 runs), moving jaw on can (4 runs)\n- step 10: fixed jaw on can (5 runs), moving jaw on can (3 runs)\n- step 11: fixed jaw on can (3 runs)\n- step 12: fixed jaw on can (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 11 in 1 runs, step 9 in 4 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 25, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [23.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 26 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 25 degrees | can moved 1.4 cm during this step (+1.3 forward, +0.5 left, +0.2 up)\n- step 5 (close): the jaws stopped on something 5.7 cm wide | can moved 0.9 cm during this step (+0.4 forward, +0.8 left, -0.1 up)\n- step 6 (squeeze): squeezed | can moved 13.8 cm during this step (+11.8 forward, +6.7 left, -2.5 up) and is lying on its side\n- step 7 (move): grip point at [28.3, 4.6, 18.2] cm (forward, left, up from the base), jaws tilted 24 degrees | can moved 1.0 cm during this step (+0.9 forward, +0.5 left, -0.0 up) and is lying on its side\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 26 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [23.3, 4.6, 11.7] cm (forward, left, up from the base), jaws tilted 25 degrees\n- step 12 (wait): waited\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 17.97 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "label": "2a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 15,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.5
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 2.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": -8.0,
+              "up_cm": 4.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.2,
+              "up_cm": 0.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.2,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.2,
+              "up_cm": 0.1
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": -8.0,
+              "up_cm": 4.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Grip the can from the side at its center (6 cm height) using a low tilt of 15 degrees and 'sideways' jaws. We approach from behind and above the center, slide forward to grip the center, squeeze, lift, replace, and release.",
+      "diagnosis": "The can is 12 cm tall and 6.6 cm wide, which is too tall and wide to be gripped from above. Plan 1a tried to grip near the top of the can (using 'part': 'top'), causing it to tip over easily during closing or lifting. To grip it securely without tipping, we must use a low tilt (0 to 20 degrees) and sideways jaws, and approach the can't center ('part': 'centre') from the side.",
+      "success": 0.0,
+      "grade": 0.0,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 10.690000000000001,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 0 of 24 runs; median measured 0.00 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 10.69 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: wrist camera on can (4 runs)\n- step 5: moving jaw on can (3 runs)\n- step 10: moving jaw on can (1 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 15, jaws sideways\n- step 2 (open): jaws open 8.4 cm\n- step 3 (move): grip point at [20.3, 4.6, 10.1] cm (forward, left, up from the base), jaws tilted 32 degrees\n- step 4 (move): grip point at [28.5, 4.6, 6.1] cm (forward, left, up from the base), jaws tilted 15 degrees | can moved 10.1 cm during this step (+9.7 forward, -0.2 left, -2.9 up) and is lying on its side\n- step 5 (close): the jaws closed on nothing | can moved 1.1 cm during this step (+0.4 forward, +1.0 left, -0.0 up) and is lying on its side\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.5, 4.6, 12.1] cm (forward, left, up from the base), jaws tilted 14 degrees\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.5, 4.6, 6.2] cm (forward, left, up from the base), jaws tilted 16 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [20.3, 4.6, 10.1] cm (forward, left, up from the base), jaws tilted 32 degrees\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 10.74 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "label": "2b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 0,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.5
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 2.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": -7.0,
+              "up_cm": 3.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.1,
+              "up_cm": 0.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.1,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.1,
+              "up_cm": 0.1
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": -7.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Use a fully level posture (tilt 0 degrees) with 'sideways' jaws to hold the can precisely at its center. This avoids any downward forces that might cause it to slip or tip during gripping.",
+      "diagnosis": "The can is 12 cm tall and 6.6 cm wide, which is too tall and wide to be gripped from above. Plan 1a tried to grip near the top of the can (using 'part': 'top'), causing it to tip over easily during closing or lifting. To grip it securely without tipping, we must use a low tilt (0 to 20 degrees) and sideways jaws, and approach the can't center ('part': 'centre') from the side.",
+      "success": 0.0,
+      "grade": 0.10604771297496363,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 5,
+          "of": 24,
+          "median": 8.825,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 0 of 24 runs; median measured 0.00 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 5 of 24 runs; median measured 8.82 cm moved; needed: 1.0\n- arm never touched the table: 18 of 24 runs\nRuns that stopped before the last step:\n- 3 runs: step 3 (move): cannot reach the point 17 cm from the base, 9 cm above the table with the jaws tilted 0 degrees\n- 2 runs: step 3 (move): cannot reach the point 18 cm from the base, 9 cm above the table with the jaws tilted 0 degrees\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: arm on the table (6 runs), wrist camera on can (5 runs)\n- step 5: fixed jaw on can (1 runs), moving jaw on can (3 runs), wrist camera on can (4 runs)\n- step 6: fixed jaw on can (1 runs), moving jaw on can (1 runs)\n- step 7: fixed jaw on can (1 runs), moving jaw on can (1 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 0, jaws sideways\n- step 2 (open): jaws open 8.4 cm\n- step 3 (move): grip point at [21.3, 4.6, 9.1] cm (forward, left, up from the base), jaws tilted 18 degrees\n- step 4 (move): grip point at [28.4, 4.6, 6.1] cm (forward, left, up from the base), jaws tilted 9 degrees | can moved 4.2 cm during this step (+4.2 forward, -0.5 left, +0.1 up)\n- step 5 (close): the jaws closed on nothing | can moved 4.9 cm during this step (+2.0 forward, +4.5 left, +0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.4, 4.6, 12.1] cm (forward, left, up from the base), jaws tilted -1 degrees | can moved 0.9 cm during this step (+0.8 forward, +0.4 left, +0.0 up)\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.4, 4.6, 6.2] cm (forward, left, up from the base), jaws tilted 9 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [21.3, 4.6, 9.1] cm (forward, left, up from the base), jaws tilted 17 degrees\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 8.31 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 30,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.5
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -6.0,
+              "up_cm": 3.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.8
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 0.1
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -6.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "An improved approach with a tilt of 30 degrees and 'sideways' jaws. We approach diagonally from above and behind (up_cm: 3.0, forward_cm: -6.0) to slide safely over the top rim of the can without touching it, then grip, lift, and replace.",
+      "diagnosis": "In previous runs, the robot collided with the can during the horizontal approach because the tilted jaws' tips were lower than the grip point, putting them below the top rim of the can. Additionally, a tilt of 0 degrees caused wrist/camera collisions because the entire arm was too low. To fix this, we must use a diagonal approach from above and behind the can, ensuring the jaw tips clear the top rim before descending into the grip position.",
+      "success": 0.0,
+      "grade": 0.3097139075661908,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 6,
+          "of": 24,
+          "median": 1.7850000000000001,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 8.55,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 6 of 24 runs; median measured 1.79 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 8.55 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on can (1 runs)\n- step 5: fixed jaw on can (23 runs), moving jaw on can (22 runs)\n- step 6: fixed jaw on can (17 runs), moving jaw on can (17 runs)\n- step 7: fixed jaw on can (15 runs), moving jaw on can (15 runs)\n- step 8: fixed jaw on can (4 runs), moving jaw on can (4 runs)\n- step 9: fixed jaw on can (7 runs), moving jaw on can (5 runs)\n- step 10: fixed jaw on can (5 runs), moving jaw on can (3 runs)\n- step 11: fixed jaw on can (3 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 4 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 30, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [22.3, 4.6, 15.2] cm (forward, left, up from the base), jaws tilted 31 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.4] cm (forward, left, up from the base), jaws tilted 30 degrees\n- step 5 (close): the jaws stopped on something 6.3 cm wide | can moved 1.6 cm during this step (+1.2 forward, +1.0 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 18.2] cm (forward, left, up from the base), jaws tilted 29 degrees | can moved 13.4 cm during this step (+11.9 forward, +5.5 left, -3.0 up) and is lying on its side\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 12.3] cm (forward, left, up from the base), jaws tilted 31 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [22.3, 4.6, 15.2] cm (forward, left, up from the base), jaws tilted 30 degrees\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 15.64 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 45,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 3.0
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -6.0,
+              "up_cm": 4.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.8
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 0.1
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -6.0,
+              "up_cm": 4.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "A different method utilizing a tilt of 45 degrees for a steeper side-grip, with a deeper inset of 3.0 cm. It starts even higher (up_cm: 4.0) to accommodate the steeper jaw angle during the diagonal descent.",
+      "diagnosis": "In previous runs, the robot collided with the can during the horizontal approach because the tilted jaws' tips were lower than the grip point, putting them below the top rim of the can. Additionally, a tilt of 0 degrees caused wrist/camera collisions because the entire arm was too low. To fix this, we must use a diagonal approach from above and behind the can, ensuring the jaw tips clear the top rim before descending into the grip position.",
+      "success": 0.0,
+      "grade": 0.30855010842827263,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 9,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 9.49,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 9 of 24 runs; median measured 0.00 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 9.49 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on can (3 runs), moving jaw on can (1 runs)\n- step 5: fixed jaw on can (23 runs), moving jaw on can (22 runs)\n- step 6: fixed jaw on can (17 runs), moving jaw on can (17 runs)\n- step 7: fixed jaw on can (13 runs), moving jaw on can (13 runs)\n- step 8: fixed jaw on can (8 runs), moving jaw on can (8 runs)\n- step 9: fixed jaw on can (7 runs), moving jaw on can (6 runs)\n- step 10: fixed jaw on can (5 runs), moving jaw on can (4 runs)\n- step 11: fixed jaw on can (2 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 3 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 45, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [22.3, 4.6, 16.2] cm (forward, left, up from the base), jaws tilted 46 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.4] cm (forward, left, up from the base), jaws tilted 45 degrees\n- step 5 (close): the jaws stopped on something 6.0 cm wide | can moved 1.9 cm during this step (+1.6 forward, +1.1 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 18.2] cm (forward, left, up from the base), jaws tilted 44 degrees | can moved 6.3 cm during this step (+0.6 forward, -0.8 left, +6.2 up)\n- step 8 (wait): waited | can moved 14.0 cm during this step (+10.7 forward, -0.7 left, -9.0 up) and is lying on its side\n- step 9 (move): grip point at [28.3, 4.6, 12.3] cm (forward, left, up from the base), jaws tilted 46 degrees | can moved 6.4 cm during this step (+3.3 forward, -5.5 left, -0.0 up) and is lying on its side\n- step 10 (release): jaws open | can moved 0.8 cm during this step (+0.4 forward, -0.7 left, -0.0 up) and is lying on its side\n- step 11 (move): grip point at [22.3, 4.6, 16.2] cm (forward, left, up from the base), jaws tilted 45 degrees\n  at the end: lifted(can) passed with 6.61 cm lifted; undisturbed(can) FAILED with 20.16 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 3,
+      "label": "4a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 40,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.8
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -8.0,
+              "up_cm": -1.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -1.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 0.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "open",
+            "cm": 7.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -8.0,
+              "up_cm": 1.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "An improved approach with a tilt of 40 degrees and sideways jaws. We move to a point 8 cm behind the top of the can at the grip height, slide forward horizontally to grip it, lift, return, release, fully open the gripper, and retract horizontally.",
+      "diagnosis": "The can is tall and wide, so it must be gripped from the side using a 'sideways' posture near its top to avoid camera collision. In previous plans, the diagonal approach often collided with the can or the lift was unstable because the retraction phase knocked it over. By approaching horizontally from behind at the exact grip height, we avoid collisions during approach. By fully opening the gripper before retracting, we prevent knocking the can over after releasing it.",
+      "success": 0.0,
+      "grade": 0.2036727478411907,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 6,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 10.175,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 6 of 24 runs; median measured 0.00 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 10.18 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 5: fixed jaw on can (21 runs), moving jaw on can (19 runs)\n- step 6: fixed jaw on can (16 runs), moving jaw on can (16 runs)\n- step 7: fixed jaw on can (11 runs), moving jaw on can (12 runs)\n- step 8: fixed jaw on can (3 runs), moving jaw on can (3 runs)\n- step 9: fixed jaw on can (5 runs), moving jaw on can (3 runs)\n- step 10: fixed jaw on can (4 runs), moving jaw on can (2 runs)\n- step 11: fixed jaw on can (3 runs)\n- step 12: fixed jaw on can (3 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 3 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 40, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [20.3, 4.6, 11.2] cm (forward, left, up from the base), jaws tilted 41 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.2] cm (forward, left, up from the base), jaws tilted 40 degrees\n- step 5 (close): the jaws stopped on something 6.0 cm wide | can moved 1.9 cm during this step (+1.5 forward, +1.1 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 18.2] cm (forward, left, up from the base), jaws tilted 39 degrees | can moved 11.2 cm during this step (+8.0 forward, +7.0 left, -3.4 up) and is lying on its side\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 12.2] cm (forward, left, up from the base), jaws tilted 41 degrees\n- step 10 (release): jaws open\n- step 11 (open): jaws open 7.0 cm\n- step 12 (move): grip point at [20.3, 4.6, 13.2] cm (forward, left, up from the base), jaws tilted 40 degrees\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 13.34 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 3,
+      "label": "4b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 30,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.5
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -7.0,
+              "up_cm": -1.2
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -1.2
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 5.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 0.1
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "open",
+            "cm": 7.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -7.0,
+              "up_cm": 1.5
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "A different tilt of 30 degrees to hold the can more vertically, with a slightly different retraction height and diagonal lift path to ensure reliable clearance.",
+      "diagnosis": "The can is tall and wide, so it must be gripped from the side using a 'sideways' posture near its top to avoid camera collision. In previous plans, the diagonal approach often collided with the can or the lift was unstable because the retraction phase knocked it over. By approaching horizontally from behind at the exact grip height, we avoid collisions during approach. By fully opening the gripper before retracting, we prevent knocking the can over after releasing it.",
+      "success": 0.0,
+      "grade": 0.21624156417129836,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 6,
+          "of": 24,
+          "median": 0.26,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 9.175,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 6 of 24 runs; median measured 0.26 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 9.18 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: wrist camera on can (1 runs)\n- step 5: fixed jaw on can (22 runs), moving jaw on can (20 runs), wrist camera on can (1 runs)\n- step 6: fixed jaw on can (15 runs), moving jaw on can (15 runs), wrist camera on can (1 runs)\n- step 7: fixed jaw on can (13 runs), moving jaw on can (13 runs), wrist camera on can (1 runs)\n- step 8: fixed jaw on can (3 runs), moving jaw on can (3 runs)\n- step 9: fixed jaw on can (3 runs), moving jaw on can (3 runs)\n- step 10: fixed jaw on can (3 runs), moving jaw on can (2 runs)\n- step 11: fixed jaw on can (2 runs)\n- step 12: fixed jaw on can (2 runs), moving jaw on can (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 2 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 30, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [21.3, 4.6, 11.0] cm (forward, left, up from the base), jaws tilted 30 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.0] cm (forward, left, up from the base), jaws tilted 30 degrees\n- step 5 (close): the jaws stopped on something 6.2 cm wide | can moved 1.3 cm during this step (+1.0 forward, +0.9 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 17.7] cm (forward, left, up from the base), jaws tilted 29 degrees | can moved 12.6 cm during this step (+11.6 forward, +3.6 left, -3.2 up) and is lying on its side\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 12.3] cm (forward, left, up from the base), jaws tilted 31 degrees\n- step 10 (release): jaws open\n- step 11 (open): jaws open 7.0 cm\n- step 12 (move): grip point at [21.3, 4.6, 13.7] cm (forward, left, up from the base), jaws tilted 30 degrees\n  at the end: lifted(can) FAILED with 0.01 cm lifted; undisturbed(can) FAILED with 15.2 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 4,
+      "label": "5a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 45,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 2.5
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -7.0,
+              "up_cm": -1.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -1.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": 0.0,
+              "up_cm": -0.8
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "open",
+            "cm": 7.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "top",
+              "forward_cm": -7.0,
+              "up_cm": 1.5
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Improve Plan 1a by using a tilt of 45 degrees, sideways jaws, and a highly symmetrical on-center pick-and-place sequence that returns the can precisely to its starting position before release to pass the 'undisturbed' check.",
+      "diagnosis": "In plan 4b, the can slipped or fell over during the lift step because the gripper held it too close to the very top rim with a low tilt, which resulted in an unstable hold and caused the can to slide out. Plan 1a was much better because the higher tilt (44 degrees) and more vertical grip stabilized it, but it suffered from inaccuracies in the put-down and release positions, causing it to fail the 'undisturbed' check. We need a more precise put-down position that matches the pickup position exactly, and a different method that grips the can by its center of mass for maximum stability.",
+      "success": 0.0,
+      "grade": 0.2726066624387962,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 6,
+          "of": 24,
+          "median": 0.66,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 9.265,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 6 of 24 runs; median measured 0.66 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 9.27 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 5: fixed jaw on can (24 runs), moving jaw on can (21 runs), wrist camera on can (1 runs)\n- step 6: fixed jaw on can (18 runs), moving jaw on can (18 runs)\n- step 7: fixed jaw on can (14 runs), moving jaw on can (15 runs)\n- step 8: fixed jaw on can (6 runs), moving jaw on can (6 runs)\n- step 9: fixed jaw on can (7 runs), moving jaw on can (7 runs)\n- step 10: fixed jaw on can (3 runs), moving jaw on can (4 runs)\n- step 11: fixed jaw on can (1 runs)\n- step 12: fixed jaw on can (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 4 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 45, jaws sideways\n- step 2 (open): jaws open 7.9 cm\n- step 3 (move): grip point at [21.3, 4.6, 11.2] cm (forward, left, up from the base), jaws tilted 46 degrees\n- step 4 (move): grip point at [28.3, 4.6, 11.2] cm (forward, left, up from the base), jaws tilted 44 degrees\n- step 5 (close): the jaws stopped on something 6.3 cm wide | can moved 1.5 cm during this step (+1.1 forward, +1.0 left, -0.0 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 18.2] cm (forward, left, up from the base), jaws tilted 44 degrees | can moved 10.9 cm during this step (+10.0 forward, +2.8 left, -3.3 up) and is lying on its side\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 11.4] cm (forward, left, up from the base), jaws tilted 46 degrees\n- step 10 (release): jaws open\n- step 11 (open): jaws open 7.5 cm\n- step 12 (move): grip point at [21.3, 4.6, 13.7] cm (forward, left, up from the base), jaws tilted 45 degrees\n  at the end: lifted(can) FAILED with 3.27 cm lifted; undisturbed(can) FAILED with 12.72 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 4,
+      "label": "5b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 15,
+            "jaws": "sideways",
+            "object": "can",
+            "inset_cm": 3.0
+          },
+          {
+            "do": "open",
+            "around": "can",
+            "extra_cm": 2.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": -7.0,
+              "up_cm": 0.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.0,
+              "up_cm": 0.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "wait",
+            "seconds": 0.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": 0.0,
+              "up_cm": 0.2
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "open",
+            "cm": 7.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "forward_cm": -7.0,
+              "up_cm": 2.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Grip the can directly by its center of mass (6 cm height) using a low tilt of 15 degrees and sideways jaws. This holds the can much more securely and avoids the sliding behavior seen when gripping the top edge.",
+      "diagnosis": "In plan 4b, the can slipped or fell over during the lift step because the gripper held it too close to the very top rim with a low tilt, which resulted in an unstable hold and caused the can to slide out. Plan 1a was much better because the higher tilt (44 degrees) and more vertical grip stabilized it, but it suffered from inaccuracies in the put-down and release positions, causing it to fail the 'undisturbed' check. We need a more precise put-down position that matches the pickup position exactly, and a different method that grips the can by its center of mass for maximum stability.",
+      "success": 0.0,
+      "grade": 0.02128821996761999,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm lifted",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 1,
+          "of": 24,
+          "median": 8.175,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check lifted(can): passed in 0 of 24 runs; median measured 0.00 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 1 of 24 runs; median measured 8.18 cm moved; needed: 1.0\n- arm never touched the table: 10 of 24 runs\nRuns that stopped before the last step:\n- 1 runs: step 3 (move): cannot reach [0.141, 0.044, 0.031] (inverse kinematics error 0.3 cm)\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: arm on the table (1 runs), wrist camera on can (2 runs)\n- step 4: arm on the table (13 runs), wrist camera on can (9 runs)\n- step 5: fixed jaw on can (1 runs), moving jaw on can (2 runs), wrist camera on can (3 runs)\n- step 6: fixed jaw on can (1 runs), moving jaw on can (1 runs)\n- step 7: fixed jaw on can (1 runs), moving jaw on can (1 runs)\n- step 10: moving jaw on can (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 3 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 15, jaws sideways\n- step 2 (open): jaws open 8.4 cm\n- step 3 (move): grip point at [21.3, 4.6, 6.1] cm (forward, left, up from the base), jaws tilted 25 degrees\n- step 4 (move): grip point at [28.3, 4.6, 6.1] cm (forward, left, up from the base), jaws tilted 15 degrees | can moved 5.0 cm during this step (+4.9 forward, -0.7 left, +0.3 up)\n- step 5 (close): the jaws closed on nothing | can moved 2.8 cm during this step (+2.1 forward, +1.8 left, -0.3 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [28.3, 4.6, 12.1] cm (forward, left, up from the base), jaws tilted 14 degrees\n- step 8 (wait): waited\n- step 9 (move): grip point at [28.3, 4.6, 6.3] cm (forward, left, up from the base), jaws tilted 16 degrees\n- step 10 (release): jaws open\n- step 11 (open): jaws open 7.5 cm\n- step 12 (move): grip point at [21.3, 4.6, 8.1] cm (forward, left, up from the base), jaws tilted 23 degrees\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 7.63 cm moved; arm-table contacts 0"
+    }
+  ],
+  "revisions": 4,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 44.25,
+        "jaws": "sideways",
+        "object": "can",
+        "inset_cm": 2.48
+      },
+      {
+        "do": "open",
+        "around": "can",
+        "extra_cm": 1.2
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -7.99,
+          "up_cm": -0.91
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": 0.28,
+          "up_cm": -0.78
+        },
+        "path": "line"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "squeeze",
+        "seconds": 1.0
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -0.04,
+          "up_cm": 5.46
+        },
+        "path": "line"
+      },
+      {
+        "do": "wait",
+        "seconds": 0.5
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -0.94,
+          "up_cm": 0.08
+        },
+        "path": "line"
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -8.52,
+          "up_cm": -0.48
+        },
+        "path": "line"
+      },
+      {
+        "do": "wait",
+        "seconds": 0.5
+      }
+    ]
+  },
+  "practice_success": 0.125,
+  "chosen_revision": 0,
+  "chosen_label": "1a",
+  "heldout_untuned": {
+    "success": 0.085,
+    "n": 200,
+    "grade": 0.26887471381886047,
+    "checks": [
+      {
+        "check": "lifted",
+        "object": "can",
+        "required": true,
+        "passed": 53,
+        "of": 200,
+        "median": 0.0,
+        "unit": "cm lifted",
+        "limit": 5.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "can",
+        "required": true,
+        "passed": 18,
+        "of": 200,
+        "median": 8.16,
+        "unit": "cm moved",
+        "limit": 1.0
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "tuned": {
+    "validation_as_written": 0.08333333333333333,
+    "validation_tuned": 0.5333333333333333,
+    "kept": true
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 65.82,
+        "jaws": "sideways",
+        "object": "can",
+        "inset_cm": 2.38
+      },
+      {
+        "do": "open",
+        "around": "can",
+        "extra_cm": 1.08
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -9.4,
+          "up_cm": -0.35
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": 0.4,
+          "up_cm": -1.43
+        },
+        "path": "line"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "squeeze",
+        "seconds": 1.0
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": 0.32,
+          "up_cm": 4.96
+        },
+        "path": "line"
+      },
+      {
+        "do": "wait",
+        "seconds": 0.5
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -0.41,
+          "up_cm": -1.57
+        },
+        "path": "line"
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "top",
+          "forward_cm": -9.39,
+          "up_cm": 0.68
+        },
+        "path": "line"
+      },
+      {
+        "do": "wait",
+        "seconds": 0.5
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.51,
+    "n": 200,
+    "grade": 0.6792622592182991,
+    "checks": [
+      {
+        "check": "lifted",
+        "object": "can",
+        "required": true,
+        "passed": 132,
+        "of": 200,
+        "median": 5.515000000000001,
+        "unit": "cm lifted",
+        "limit": 5.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "can",
+        "required": true,
+        "passed": 106,
+        "of": 200,
+        "median": 0.905,
+        "unit": "cm moved",
+        "limit": 1.0
+      }
+    ],
+    "clean": 200,
+    "completed": 196
+  },
+  "heldout_n": 200,
+  "success": 0.51,
+  "passed": false,
+  "min_success": 0.6,
+  "final_feedback": "28 of 48 practice runs passed every check.\n- check lifted(can): passed in 33 of 48 runs; median measured 5.42 cm lifted; needed: 5.0\n- check undisturbed(can): passed in 28 of 48 runs; median measured 0.84 cm moved; needed: 1.0\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: moving jaw on can (3 runs), wrist camera on can (11 runs)\n- step 5: fixed jaw on can (48 runs), moving jaw on can (48 runs), wrist camera on can (8 runs)\n- step 6: fixed jaw on can (45 runs), moving jaw on can (45 runs)\n- step 7: fixed jaw on can (43 runs), moving jaw on can (43 runs)\n- step 8: fixed jaw on can (33 runs), moving jaw on can (33 runs)\n- step 9: fixed jaw on can (36 runs), moving jaw on can (34 runs), wrist camera on can (2 runs)\n- step 10: fixed jaw on can (36 runs), moving jaw on can (33 runs), wrist camera on can (11 runs)\n- step 11: fixed jaw on can (3 runs), wrist camera on can (10 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 9 in 5 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 66, jaws sideways\n- step 2 (open): jaws open 7.6 cm\n- step 3 (move): grip point at [17.1, 5.3, 11.9] cm (forward, left, up from the base), jaws tilted 69 degrees\n- step 4 (move): grip point at [26.9, 5.3, 10.8] cm (forward, left, up from the base), jaws tilted 63 degrees\n- step 5 (close): the jaws stopped on something 6.5 cm wide | can moved 2.4 cm during this step (+1.6 forward, +1.7 left, -0.1 up)\n- step 6 (squeeze): squeezed\n- step 7 (move): grip point at [26.8, 5.3, 17.2] cm (forward, left, up from the base), jaws tilted 64 degrees | can moved 1.9 cm during this step (+1.8 forward, +0.5 left, -0.1 up)\n- step 8 (wait): waited\n- step 9 (move): grip point at [26.1, 5.3, 10.7] cm (forward, left, up from the base), jaws tilted 69 degrees\n- step 10 (release): jaws open\n- step 11 (move): grip point at [17.1, 5.3, 12.9] cm (forward, left, up from the base), jaws tilted 68 degrees\n- step 12 (wait): waited\n  at the end: lifted(can) FAILED with 0.0 cm lifted; undisturbed(can) FAILED with 4.79 cm moved; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "revise1",
+      "key": "be4a1f646bcbc2cc",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013950_plan_be4a1f646bcbc2cc",
+      "cost_usd": 0.031999,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "cc6ccf4f9d887632",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/014046_plan_cc6ccf4f9d887632",
+      "cost_usd": 0.043641,
+      "replayed": false
+    },
+    {
+      "stage": "revise3",
+      "key": "df1ea8bf71894f42",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/014120_plan_df1ea8bf71894f42",
+      "cost_usd": 0.048595,
+      "replayed": false
+    },
+    {
+      "stage": "revise4",
+      "key": "eaab8b0ac1ddd4a1",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/014150_plan_eaab8b0ac1ddd4a1",
+      "cost_usd": 0.037416,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.1617,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 256.5,
+  "earlier_pass": {
+    "attempts": [
+      {
+        "label": "1",
+        "success": 0.0,
+        "idea": "Since the soda can is 12 cm tall, it must be gripped from the side rather than from above. I will use a low-tilt sideways posture to approach the can from the side at a slant, grip it, lift it up, and return it safely to its original position."
+      },
+      {
+        "label": "2",
+        "success": 0.0,
+        "idea": "We will posture at tilt 25 with sideways jaws and inset_cm 2.5. We will approach the can from the side at a height 1.5 cm below the top of the can, grip it, lift it up by 5 cm, return it to its original spot, and release."
+      },
+      {
+        "label": "3",
+        "success": 0.0,
+        "idea": "We will use the sideways posture with a tilt of 25 degrees and a deep inset of 2.5 cm to hold the wide can. We will approach it from the side at 'up_cm': -0.7, where the camera safely clears the top, grip it, lift it up by 6 cm, put it back down at the same height, release, and retract."
+      },
+      {
+        "label": "4",
+        "success": 0.0,
+        "idea": "We will use the 'sideways' posture with tilt 25 degrees and a deep inset of 3.2 cm to securely grasp the 6.6 cm wide can. We will approach at up_cm -0.5 to keep the camera safe, close, squeeze, lift by 6 cm, return it, and release."
+      },
+      {
+        "label": "5",
+        "success": 0.041666666666666664,
+        "idea": "We will use the 'sideways' posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back ('forward_cm': -8.0) to ensure the jaw tips are fully clear of the can before sliding in, then grip, squeeze, lift, place it back, release, and retract."
+      }
+    ],
+    "success": 0.145,
+    "max_joint_speed": 1.0,
+    "gemini_calls": 6,
+    "gemini_cost_usd": 0.1731,
+    "seconds": 484.6
+  }
+}

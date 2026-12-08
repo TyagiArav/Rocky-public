@@ -1,0 +1,1435 @@
+[
+  {
+    "command": "Imagine there's a pen on the desk. Pick up the pen and tap it on the table.",
+    "key": "imagine there s a pen on the desk pick up the pen and tap it on the table",
+    "goal": [
+      {
+        "check": "tapped",
+        "object": "pen",
+        "times": 1,
+        "on": "table"
+      },
+      {
+        "check": "resting",
+        "object": "pen",
+        "upright": true
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "look"
+        },
+        {
+          "do": "posture",
+          "tilt_deg": 90,
+          "jaws": "narrow",
+          "object": "pen"
+        },
+        {
+          "do": "open",
+          "around": "pen",
+          "extra_cm": 2.5
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "pen",
+            "part": "centre",
+            "up_cm": 0.5
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "pen",
+            "part": "centre",
+            "up_cm": 12.0
+          }
+        },
+        {
+          "do": "posture",
+          "tilt_deg": 15,
+          "jaws": "sideways",
+          "object": "pen"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "base",
+            "forward_cm": 27.0,
+            "left_cm": -10.0,
+            "up_cm": 12.0
+          }
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "base",
+            "forward_cm": 27.0,
+            "left_cm": -10.0,
+            "up_cm": 6.8
+          }
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "base",
+            "forward_cm": 27.0,
+            "left_cm": -10.0,
+            "up_cm": 12.0
+          }
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "base",
+            "forward_cm": 27.0,
+            "left_cm": -10.0,
+            "up_cm": 7.1
+          }
+        },
+        {
+          "do": "open",
+          "cm": 4.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "base",
+            "forward_cm": 18.0,
+            "left_cm": -10.0,
+            "up_cm": 8.0
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "imagined": false
+      },
+      {
+        "name": "pen",
+        "shape": "box",
+        "size": [
+          0.07,
+          0.005,
+          0.005
+        ],
+        "pos": [
+          0.22000000000000006,
+          -0.10999999999999996
+        ],
+        "yaw": 0.7853981633974483,
+        "mass": [
+          0.01,
+          0.025
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": true
+      }
+    ],
+    "heldout_success": 0.985,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "move the charging block to the right 3 centimeters.",
+    "key": "move the charging block to the right 3 centimeters",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "charger",
+        "forward_cm": 0.0,
+        "left_cm": -3.0
+      },
+      {
+        "check": "resting",
+        "object": "charger",
+        "upright": true
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "push",
+          "object": "charger",
+          "to": {
+            "at": "charger",
+            "part": "centre",
+            "left_cm": -3.0
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "mass": [
+          0.05,
+          0.1
+        ],
+        "friction": [
+          0.4,
+          0.6
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.98,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "crush the soda can and move it to the right 5 centimeters.",
+    "key": "crush the soda can and move it to the right 5 centimeters",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "can",
+        "forward_cm": 0,
+        "left_cm": -5
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 21.11,
+          "jaws": "sideways",
+          "object": "can",
+          "inset_cm": 2.5
+        },
+        {
+          "do": "open",
+          "around": "can",
+          "extra_cm": 1.27
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": -0.77
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": 1.3,
+            "left_cm": -5.14
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": -0.37,
+            "left_cm": -4.98
+          },
+          "path": "line"
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": 4.38,
+            "left_cm": -3.35
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [
+      {
+        "check": "squeezed",
+        "object": "can",
+        "newtons": 150
+      }
+    ],
+    "marker": null,
+    "objects": [
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.26,
+          0.03
+        ],
+        "mass": [
+          0.013000000000000001,
+          0.016
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.75,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "pick up the red block and put it on top of the charging block.",
+    "key": "pick up the red block and put it on top of the charging block",
+    "goal": [
+      {
+        "check": "lifted",
+        "object": "block",
+        "cm": 4.0
+      },
+      {
+        "check": "on_top",
+        "object": "block",
+        "of": "charger"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "look"
+        },
+        {
+          "do": "posture",
+          "tilt_deg": 85.83,
+          "jaws": "radial",
+          "object": "block",
+          "inset_cm": 1.06
+        },
+        {
+          "do": "open",
+          "around": "block",
+          "extra_cm": 2.5
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "top",
+            "up_cm": 4.24
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre"
+          },
+          "path": "line"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "squeeze",
+          "seconds": 1.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "top",
+            "up_cm": 3.69
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 4.99
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 2.63
+          },
+          "path": "line"
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 5.6
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "mass": [
+          0.01,
+          0.02
+        ],
+        "friction": [
+          0.4,
+          0.6
+        ],
+        "imagined": false
+      },
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "mass": [
+          0.04,
+          0.08
+        ],
+        "friction": [
+          0.3,
+          0.5
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.91,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "knock the soda can over.",
+    "key": "knock the soda can over",
+    "goal": [
+      {
+        "check": "toppled",
+        "object": "can"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 47.13,
+          "jaws": "radial"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "centre",
+            "left_cm": 6.28,
+            "up_cm": 5.07
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "centre",
+            "left_cm": -8.85,
+            "up_cm": 4.73
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.26,
+          0.03
+        ],
+        "mass": [
+          0.012,
+          0.016
+        ],
+        "friction": [
+          0.2,
+          0.5
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.985,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "pick up the red block and set it down on the marker.",
+    "key": "pick up the red block and set it down on the marker",
+    "goal": [
+      {
+        "check": "lifted",
+        "object": "block",
+        "cm": 3.0
+      },
+      {
+        "check": "at_marker",
+        "object": "block"
+      },
+      {
+        "check": "undisturbed",
+        "object": "charger"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 87.37,
+          "jaws": "narrow",
+          "object": "block",
+          "inset_cm": 1.79
+        },
+        {
+          "do": "open",
+          "around": "block",
+          "extra_cm": 1.97
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre",
+            "up_cm": -1.33
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "squeeze",
+          "seconds": 1.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre",
+            "up_cm": 5.24
+          }
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "marker",
+            "up_cm": 4.64
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "marker",
+            "up_cm": 1.16
+          }
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "marker",
+            "up_cm": 7.95
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": [
+      0.26,
+      -0.08
+    ],
+    "objects": [
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "mass": [
+          0.01,
+          0.03
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": false
+      },
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "mass": [
+          0.04,
+          0.08
+        ],
+        "friction": [
+          0.4,
+          0.7
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.875,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+    "key": "slide the cardboard box over next to the soda can without knocking the can over",
+    "goal": [
+      {
+        "check": "near",
+        "object": "box",
+        "of": "can",
+        "cm": 5.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "can"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "push",
+          "object": "box",
+          "to": {
+            "at": "can",
+            "part": "centre",
+            "left_cm": -9.55,
+            "forward_cm": -0.33
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "box",
+        "shape": "box",
+        "size": [
+          0.04,
+          0.03,
+          0.015
+        ],
+        "pos": [
+          0.25,
+          -0.06
+        ],
+        "mass": [
+          0.02,
+          0.08
+        ],
+        "friction": [
+          0.4,
+          0.6
+        ],
+        "imagined": false
+      },
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.27,
+          0.09
+        ],
+        "mass": [
+          0.01,
+          0.02
+        ],
+        "friction": [
+          0.3,
+          0.5
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.82,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "pick up the ball and hold it up in the air.",
+    "key": "pick up the ball and hold it up in the air",
+    "goal": [
+      {
+        "check": "held",
+        "object": "ball",
+        "cm": 10.0
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 90,
+          "jaws": "radial"
+        },
+        {
+          "do": "open",
+          "around": "ball"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "ball",
+            "part": "centre",
+            "up_cm": 4.0
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "ball",
+            "part": "centre"
+          }
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "ball",
+            "part": "centre",
+            "up_cm": 12.0
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "ball",
+        "shape": "sphere",
+        "size": [
+          0.02
+        ],
+        "pos": [
+          0.22,
+          0.0
+        ],
+        "mass": [
+          0.02,
+          0.05
+        ],
+        "friction": [
+          0.8,
+          1.2
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.97,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "touch the top of the cup but don't move it.",
+    "key": "touch the top of the cup but don t move it",
+    "goal": [
+      {
+        "check": "touched",
+        "object": "cup"
+      },
+      {
+        "check": "undisturbed",
+        "object": "cup"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 90,
+          "jaws": "radial",
+          "object": "cup"
+        },
+        {
+          "do": "open",
+          "cm": 0.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "up_cm": 4.0
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "up_cm": 1.5
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "up_cm": 4.0
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "cup",
+        "shape": "cylinder",
+        "size": [
+          0.02,
+          0.03
+        ],
+        "pos": [
+          0.24,
+          -0.08
+        ],
+        "mass": [
+          0.01,
+          0.03
+        ],
+        "friction": [
+          0.4,
+          0.7
+        ],
+        "imagined": false
+      },
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.98,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "move the cup 6 centimeters away from you and the red block 4 centimeters to the left.",
+    "key": "move the cup 6 centimeters away from you and the red block 4 centimeters to the left",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "cup",
+        "forward_cm": 6,
+        "left_cm": 0
+      },
+      {
+        "check": "resting",
+        "object": "cup",
+        "upright": true
+      },
+      {
+        "check": "moved",
+        "object": "block",
+        "forward_cm": 0,
+        "left_cm": 4
+      },
+      {
+        "check": "resting",
+        "object": "block",
+        "upright": true
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 85.09,
+          "jaws": "radial",
+          "object": "block",
+          "inset_cm": 1.16
+        },
+        {
+          "do": "open",
+          "around": "block",
+          "extra_cm": 3.83
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre",
+            "up_cm": -0.19
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre",
+            "left_cm": 3.11,
+            "up_cm": 2.16
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre",
+            "left_cm": 4.06,
+            "up_cm": 0.15
+          },
+          "path": "line"
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre",
+            "left_cm": 3.09,
+            "up_cm": 8.45
+          },
+          "path": "line"
+        },
+        {
+          "do": "look"
+        },
+        {
+          "do": "posture",
+          "tilt_deg": 90.0,
+          "jaws": "radial",
+          "object": "cup"
+        },
+        {
+          "do": "open",
+          "around": "cup",
+          "extra_cm": 2.73
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "up_cm": 0.23
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "forward_cm": 7.61,
+            "up_cm": 4.33
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "forward_cm": 5.93,
+            "up_cm": 0.82
+          },
+          "path": "line"
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "cup",
+            "part": "top",
+            "forward_cm": 3.58,
+            "up_cm": 6.69
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "cup",
+        "shape": "cylinder",
+        "size": [
+          0.02,
+          0.03
+        ],
+        "pos": [
+          0.24,
+          -0.08
+        ],
+        "mass": [
+          0.015,
+          0.045
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": false
+      },
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "mass": [
+          0.01,
+          0.025
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.855,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:48"
+  },
+  {
+    "command": "pick up the red block and tap it twice on the charging block, then put it back down on the table.",
+    "key": "pick up the red block and tap it twice on the charging block then put it back down on the table",
+    "goal": [
+      {
+        "check": "lifted",
+        "object": "block",
+        "cm": 2.0
+      },
+      {
+        "check": "tapped",
+        "object": "block",
+        "times": 2,
+        "on": "charger"
+      },
+      {
+        "check": "resting",
+        "object": "block",
+        "upright": true
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "look"
+        },
+        {
+          "do": "posture",
+          "tilt_deg": 80.81,
+          "jaws": "narrow",
+          "object": "block",
+          "inset_cm": 1.57
+        },
+        {
+          "do": "open",
+          "around": "block",
+          "extra_cm": 1.95
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "top",
+            "up_cm": 4.18
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre"
+          },
+          "path": "line"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "squeeze",
+          "seconds": 1.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "top",
+            "up_cm": 5.62
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 4.32
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 2.58
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 5.15
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 2.06
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "charger",
+            "part": "top",
+            "up_cm": 5.55
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "centre"
+          },
+          "path": "over"
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "block",
+            "part": "top",
+            "up_cm": 6.71
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "mass": [
+          0.01,
+          0.03
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": false
+      },
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "mass": [
+          0.04,
+          0.1
+        ],
+        "friction": [
+          0.4,
+          0.7
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.88,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:54"
+  },
+  {
+    "command": "lift the soda can up and put it back down where it was.",
+    "key": "lift the soda can up and put it back down where it was",
+    "goal": [
+      {
+        "check": "lifted",
+        "object": "can",
+        "cm": 5.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "can"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 68.48,
+          "jaws": "sideways",
+          "object": "can",
+          "inset_cm": 3.04
+        },
+        {
+          "do": "open",
+          "around": "can",
+          "extra_cm": 0.95
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": -1.1
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": 5.92
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": -0.78
+          },
+          "path": "line"
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "can",
+            "part": "top",
+            "up_cm": 5.22
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.26,
+          0.03
+        ],
+        "mass": [
+          0.012,
+          0.018000000000000002
+        ],
+        "friction": [
+          0.2,
+          0.4
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.695,
+    "heldout_n": 200,
+    "added": "2026-12-08 01:54"
+  }
+]

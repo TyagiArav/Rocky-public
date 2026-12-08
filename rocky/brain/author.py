@@ -107,7 +107,7 @@ The plan succeeds when all of these checks pass and no part of the arm ever touc
 {beyond}
 The plan language:
 {language}
-Give two plans that use clearly different methods (a different grip, direction of approach, or use of a skill the robot
+{experience}Give two plans that use clearly different methods (a different grip, direction of approach, or use of a skill the robot
 already has). Both are practised and the better one is kept. A search fine-tunes the numbers of the kept plan afterwards
 (within about 1.5 cm and 12 degrees), so what matters most is that the method is right.
 Reply with JSON only:
@@ -523,7 +523,7 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
            out_dir: Path | None = None, name: str | None = None, workers: int | None = None, max_revisions: int = 4,
            practice_n: int = PRACTICE_N, heldout_n: int = HELDOUT_N, min_success: float = MIN_SUCCESS,
            max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, do_tune: bool = True, task: dict | None = None,
-           seed_plans: list[dict] | None = None, log=print) -> dict:
+           seed_plans: list[dict] | None = None, experience: str = "", log=print) -> dict:
     """Read the command, have Gemini write and revise a plan in sim, tune it, score it on held-out setups.
 
     `task` (a saved reading of the command) and `seed_plans` (plans Gemini wrote for it earlier, e.g. at another
@@ -540,12 +540,13 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
                       max_joint_speed=float(max_joint_speed), control_dt=float(control_dt))
     base = PLAN_PROMPT.format(command=command, scene=describe_scene(scene, marker),
                               goal="\n".join(f"- {json.dumps(g)}" for g in required), language=P.LANGUAGE,
+                              experience=experience,
                               beyond=("These parts of the command were judged beyond the arm's body. They are measured and reported but not required; "
                                       "get as close as the body allows without risking the checks above:\n"
                                       + "\n".join(f"- {json.dumps(g)}" for g in beyond) + "\n") if beyond else "")
     configs = make_configs(practice_n, PRACTICE_SEED, env_kwargs)
     calls, attempts = list(task.get("calls", [])), []
-    report = dict(command=command, name=name, understanding=task.get("understanding"), caveats=task.get("caveats"), goal=required, beyond=beyond, beyond_why=task.get("beyond_why") or [], objects=scene,
+    report = dict(experience=experience, command=command, name=name, understanding=task.get("understanding"), caveats=task.get("caveats"), goal=required, beyond=beyond, beyond_why=task.get("beyond_why") or [], objects=scene,
                   table_z=float(table_z), marker=list(marker) if marker is not None else None, env_kwargs=env_kwargs,
                   seeded=bool(seed_plans))
     with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -678,6 +679,26 @@ def library_add(report: dict, path: Path = PLAN_LIBRARY) -> dict:
     return entry
 
 
+def experience(command: str, objects: list[dict], path: Path = PLAN_LIBRARY, most: int = 3) -> str:
+    """What the robot already knows that may help with a new command: stored plans for other commands that handle an
+    object of this scene, best first. Gemini is shown them as worked examples, not as the answer."""
+    here = {o["name"] for o in objects}
+    found = []
+    for e in library_entries(path):
+        used = {str(v) for step in e["plan"]["steps"] for v in ([step.get("object"), step.get("around")]
+                + [t.get("at") for t in (step.get("to"),) if isinstance(t, dict)]) if v}
+        if e["key"] != _key(command) and used & here:
+            found.append((len(used & here), e["heldout_success"], e))
+    found.sort(key=lambda t: (-t[0], -t[1]))
+    if not found:
+        return ""
+    lines = ["Methods this robot has already learned for other commands with these objects (each passed its checks on the share of "
+             "unseen setups shown). Borrow what fits, such as a grip that is known to hold; the task here is different:"]
+    for _, _, e in found[:most]:
+        lines.append(f'- "{e["command"]}" ({e["heldout_success"]:.0%}): {json.dumps(e["plan"])}')
+    return "\n".join(lines) + "\n"
+
+
 def library_find(command: str, objects: list[dict], table_z: float, path: Path = PLAN_LIBRARY, spread: float = 0.25) -> dict | None:
     """A stored plan for the same command, if the objects it names are here again at about the same size."""
     for e in library_entries(path):
@@ -760,6 +781,7 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
         if before_learning is not None:
             before_learning()
         report = author(command, objects, table_z, client, image_png, marker=marker, max_joint_speed=speed, control_dt=dt, log=log,
+                        experience=experience(command, objects, library) if library else "",
                         out_dir=RESULTS / "do" / re.sub(r"[^a-z0-9]+", "_", command.lower()).strip("_")[:60], **author_kwargs)
         out.update(practice=dict(success=report.get("success"), heldout_n=report.get("heldout_n"), revisions=report.get("revisions"),
                                  gemini_cost_usd=report.get("gemini_cost_usd"), seconds=report.get("seconds")),
