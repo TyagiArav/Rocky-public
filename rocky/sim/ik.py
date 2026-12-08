@@ -39,6 +39,14 @@ class Kinematics:
         self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])
         return self.data.site_xmat[self.site].reshape(3, 3)[:, APPROACH_AXIS] * APPROACH_SIGN
 
+    def jaw_axes(self, q_arm) -> tuple[np.ndarray, np.ndarray]:
+        """(approach, opening): unit vectors out along the jaws, and the way the moving jaw swings open.
+        The fixed jaw's inner face passes through the gripper site, so an object held against it sits on
+        the opening side of the site."""
+        self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])
+        R = self.data.site_xmat[self.site].reshape(3, 3)
+        return R[:, APPROACH_AXIS] * APPROACH_SIGN, R[:, OPENING_AXIS].copy()
+
     def ee_delta_to_joints(self, q_arm, dxyz, damping: float = 0.02) -> np.ndarray:
         """Joint change that moves the gripper tip by a small Cartesian step (damped least squares)."""
         self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])
@@ -85,3 +93,4 @@ class Kinematics:
 # The gripper site's x axis points out along the jaws (checked against the model at q = 0).
 APPROACH_AXIS = 0
 APPROACH_SIGN = 1.0
+OPENING_AXIS = 2  # the site's z axis: the moving jaw opens towards +z (checked on the jaw meshes)

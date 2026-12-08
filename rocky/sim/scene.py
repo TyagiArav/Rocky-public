@@ -25,10 +25,22 @@ _OBJECT = dict(contype=2, conaffinity=3)
 _TABLE = dict(contype=0, conaffinity=3)
 
 SHAPES = ("box", "cylinder", "sphere")
-INTERACTIONS = ("push", "touch", "reach", "pick")
+INTERACTIONS = ("push", "touch", "reach", "pick", "pick_place")
+GRASP_INTERACTIONS = ("pick", "pick_place")  # scenes for these are built with the grasp contact model below
 SIZE_RANGE_M = (0.005, 0.06)  # any half-extent or radius
 ROLLING_FRICTION_M = 0.001  # rolling resistance of round objects; a 2 cm ball slows at about 0.5 m/s^2
 TABLE_X, TABLE_Y = (0.08, 0.40), (-0.26, 0.26)  # where objects and targets may be placed
+
+# Grasp contact model. The robot's collision meshes are used as their convex hulls, and the hull of the
+# gripper body fills the space between the jaws with a wedge that shoves an object out as the jaws come
+# down over it. For a scene whose interaction is a grasp, the two jaws collide as boxes fitted to slices
+# of their meshes instead. Contacts are also made stiff: at MuJoCo's default softness a 50 g object sank
+# 1 cm into a closing jaw. Push scenes keep the original model, so results from them do not change.
+JAW_BODIES = ("gripper", "moving_jaw_so101_v1")
+JAW_SLICES_M = (-0.10, -0.08, -0.06, -0.04, -0.02, 0.01)  # along the jaws, from the palm to the tips (gripper frame x)
+JAW_FRICTION = 0.2  # a contact takes the larger of the two frictions, so this is the floor and the object's value counts above it
+GRASP_SOLREF = (0.004, 1.0)  # contact time constant (s) and damping ratio; the default 0.02 s is 25 times softer
+GRASP_IMPRATIO = 10.0  # with elliptic friction cones: resists the slow creep of a held object
 
 # JSON schema for a scene spec, the contract between perception/Gemini and the sim lab.
 SCENE_SCHEMA = {
@@ -176,13 +188,57 @@ def _mj_size(shape: str, size) -> list[float]:
     return s
 
 
+def _jaw_boxes(mjs) -> list[tuple[str, np.ndarray, np.ndarray, np.ndarray]]:
+    """(body, centre, quaternion, half-size) of boxes covering the jaws' collision meshes, slice by slice.
+
+    The boxes are aligned with the gripper frame (x along the jaws, z the way the moving jaw opens) at the
+    model's zero pose, where the jaws are parallel, and are given in their own body's frame."""
+    model = mjs.compile()
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    site = model.site(EE_SITE).id
+    Rs, ps = data.site_xmat[site].reshape(3, 3), data.site_xpos[site]
+    boxes = []
+    for name in JAW_BODIES:
+        bid = model.body(name).id
+        Rb, pb = data.xmat[bid].reshape(3, 3), data.xpos[bid]
+        quat = np.zeros(4)
+        mujoco.mju_mat2Quat(quat, (Rb.T @ Rs).flatten())
+        for g in range(model.ngeom):
+            if model.geom_bodyid[g] != bid or model.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH or not model.geom_contype[g]:
+                continue
+            mesh = model.geom_dataid[g]
+            v = model.mesh_vert[model.mesh_vertadr[mesh]: model.mesh_vertadr[mesh] + model.mesh_vertnum[mesh]].astype(np.float64)
+            with np.errstate(all="ignore"):  # numpy's matmul warns spuriously on some builds
+                loc = (data.geom_xpos[g] + v @ data.geom_xmat[g].reshape(3, 3).T - ps) @ Rs
+            for x0, x1 in zip(JAW_SLICES_M[:-1], JAW_SLICES_M[1:]):
+                part = loc[(loc[:, 0] >= x0) & (loc[:, 0] < x1)]
+                if len(part) < 8:
+                    continue
+                lo, hi = part.min(0), part.max(0)
+                boxes.append((name, Rb.T @ (ps + Rs @ ((lo + hi) / 2) - pb), quat.copy(), np.maximum((hi - lo) / 2, 1e-4)))
+    return boxes
+
+
 def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
     """Compile a MuJoCo model for the scene spec."""
     spec = spec or SceneSpec()
+    grasp = spec.interaction in GRASP_INTERACTIONS
     mjs = mujoco.MjSpec.from_file(str(ROBOT_XML))
     for g in mjs.geoms:  # robot collision geoms
         if g.contype or g.conaffinity:
             g.contype, g.conaffinity = _ARM["contype"], _ARM["conaffinity"]
+    if grasp:
+        boxes = _jaw_boxes(mjs)
+        for g in mjs.geoms:
+            if g.type == mujoco.mjtGeom.mjGEOM_MESH and g.contype and g.parent.name in JAW_BODIES:
+                g.contype = 0
+        for i, (body, pos, quat, half) in enumerate(boxes):
+            mjs.body(body).add_geom(name=f"jaw_box_{i}", type=mujoco.mjtGeom.mjGEOM_BOX, pos=pos, quat=quat, size=half,
+                                    group=3, mass=0, friction=[JAW_FRICTION, 0.005, 0.0001], condim=4,
+                                    solref=GRASP_SOLREF, rgba=[0.2, 0.6, 0.9, 0.4], **_ARM)
+        mjs.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+        mjs.option.impratio = GRASP_IMPRATIO
 
     mjs.visual.headlight.ambient = [0.35, 0.35, 0.35]
     mjs.visual.headlight.diffuse = [0.3, 0.3, 0.3]
@@ -205,6 +261,8 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
         # Round objects get rolling resistance (condim 6). Without it a sphere, or a cylinder that has
         # tipped onto its side, rolls across the table forever. Boxes keep the default contact model.
         round_kw = {} if obj.shape == "box" else dict(condim=6)
+        if grasp:  # stiff contact, and friction against turning in the jaws for every shape
+            round_kw = dict(condim=max(4, round_kw.get("condim", 3)), solref=GRASP_SOLREF)
         body.add_geom(
             name=f"{obj.name}_geom", type=_GEOM_TYPE[obj.shape], size=_mj_size(obj.shape, obj.size),
             mass=obj.mass, friction=[obj.friction, 0.005, 0.0001 if obj.shape == "box" else ROLLING_FRICTION_M],

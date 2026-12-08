@@ -43,6 +43,25 @@ def push_success(block_pos, target_pos, threshold: float = SUCCESS_THRESHOLD_M) 
     return bool(np.hypot(d[0], d[1]) <= threshold)
 
 
+PLACED_HEIGHT_TOL_M = 0.008  # how far from its resting height a placed object's centre may be
+UPRIGHT_MIN = 0.94  # cosine of the largest lean (about 20 degrees) that still counts as standing
+
+
+def pick_place_success(object_pos, object_quat, target_xy, half_height: float, table_z: float = 0.0,
+                       threshold: float = SUCCESS_THRESHOLD_M) -> bool:
+    """The fixed check for pick-and-place: the object stands on the table within `threshold` of the target.
+
+    Like `push_success` it reads positions only. Standing on the table means its centre is at its resting
+    height (so it is not still held, and not lying on its side unless that is the same height) and it leans
+    less than about 20 degrees."""
+    p = np.asarray(object_pos, dtype=float)
+    d = p[:2] - np.asarray(target_xy, dtype=float)[:2]
+    w, x, y, z = np.asarray(object_quat, dtype=float)
+    upright = 1.0 - 2.0 * (x * x + y * y)  # z component of the object's own up axis
+    return bool(np.hypot(d[0], d[1]) <= threshold and abs(p[2] - (table_z + half_height)) <= PLACED_HEIGHT_TOL_M
+                and upright >= UPRIGHT_MIN)
+
+
 _manual = None
 
 

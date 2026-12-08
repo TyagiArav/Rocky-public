@@ -9,3 +9,4 @@ data/demos/*
 data/skills/*
 !data/**/.gitkeep
 .DS_Store
+MUJOCO_LOG.TXT

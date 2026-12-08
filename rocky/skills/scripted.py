@@ -8,6 +8,7 @@ from rocky.sim.rewards import SUCCESS_THRESHOLD_M, push_success
 from rocky.skills.registry import SkillResult, skill
 
 PITCH = 1.3  # preferred gripper tilt below horizontal, rad (nearly straight down)
+PITCHES = (PITCH, 0.9, None)  # tilts tried in order; None is position only, for the edge of reach
 SAFE_Z = 0.10  # travel height above the table, metres
 TRAVEL_HEIGHTS = (SAFE_Z, 0.08, 0.06)  # tried in order; lower ones only near the base
 WAYPOINT_M = 0.005
@@ -34,9 +35,9 @@ def _xyz(v, n=3) -> np.ndarray:
     return a
 
 
-def _solve(robot, xyz, seed):
+def _solve(robot, xyz, seed, pitches=PITCHES):
     """IK with the preferred tilt, falling back to position only at the edge of reach."""
-    for pitch in (PITCH, 0.9, None):
+    for pitch in pitches:
         # The wrist roll is not needed to place the tip, and left free it wanders (it once turned the jaws
         # 150 degrees mid-push on the real arm), so it stays where the seed has it.
         q, err = robot.kin.solve(xyz, seed, pitch=pitch, locked=(WRIST_ROLL,))
@@ -45,8 +46,8 @@ def _solve(robot, xyz, seed):
     raise MotionError(f"cannot reach {np.round(xyz, 3).tolist()} (inverse kinematics error {err * 100:.1f} cm)")
 
 
-def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
-    """Move the gripper tip in a straight line to xyz.
+def move_to(robot, xyz, settle_tol: float = 0.004, pitches=PITCHES) -> None:
+    """Move the gripper tip in a straight line to xyz. The gripper keeps its last command, so a held object stays held.
 
     A real arm hangs a little below where its joints are told to go (about 1 cm stretched out, from its own
     weight on soft servo gains). So once the commands have arrived, what is still missing between the
@@ -62,7 +63,7 @@ def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
     goal = xyz + corr
     n = max(1, int(np.ceil(np.linalg.norm(goal - start) / WAYPOINT_M)))
     q = robot.joints()
-    grip = q[5]
+    grip = q[5] if robot.shim.last_command is None else float(robot.shim.last_command[5])
 
     def send(q):
         for _ in range(40):  # the shim ramps the command at the speed cap
@@ -75,7 +76,7 @@ def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
                 break
 
     for i in range(1, n + 1):
-        q = np.append(_solve(robot, start + (goal - start) * i / n, q[:5]), grip)
+        q = np.append(_solve(robot, start + (goal - start) * i / n, q[:5], pitches), grip)
         send(q)
     for i in range(40):  # let the arm catch up with the last command, then close what is left
         err = xyz - robot.ee_pos()
@@ -85,7 +86,7 @@ def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
             # Sag is downward, so the aim only ever moves up, and sideways error is the arm still arriving.
             corr = np.array([0.0, 0.0, float(np.clip(corr[2] + CORRECTION_GAIN * err[2], 0.0, CORRECTION_MAX_M))])
             try:
-                q = np.append(_solve(robot, xyz + corr, q[:5]), grip)
+                q = np.append(_solve(robot, xyz + corr, q[:5], pitches), grip)
             except MotionError:
                 break
         robot.command(q)
@@ -95,16 +96,17 @@ def move_to(robot, xyz, settle_tol: float = 0.004) -> None:
         pass
 
 
-def _reachable(robot, xyz) -> bool:
+def _reachable(robot, xyz, pitches=PITCHES) -> bool:
     try:
-        _solve(robot, np.asarray(xyz, dtype=float), robot.joints()[:5])
+        _solve(robot, np.asarray(xyz, dtype=float), robot.joints()[:5], pitches)
         return True
     except MotionError:
         return False
 
 
-def _travel_to(robot, xyz) -> None:
+def _travel_to(robot, xyz, pitches=PITCHES, above: float = 0.0) -> None:
     """Lift, cross at travel height, descend. Avoids sweeping objects on the way.
+    `above` raises the crossing to at least that far over the table, for getting past something tall.
 
     Close to the base the arm cannot reach the full travel height, so the highest
     reachable one is used.
@@ -112,25 +114,25 @@ def _travel_to(robot, xyz) -> None:
     here = robot.ee_pos()
     if np.linalg.norm(here[:2] - xyz[:2]) > 0.01:
         for z in TRAVEL_HEIGHTS:
-            z = max(_table_z(robot) + z, xyz[2])
-            if _reachable(robot, [here[0], here[1], max(z, here[2])]) and _reachable(robot, [xyz[0], xyz[1], z]):
+            z = max(_table_z(robot) + max(z, above), xyz[2])
+            if _reachable(robot, [here[0], here[1], max(z, here[2])], pitches) and _reachable(robot, [xyz[0], xyz[1], z], pitches):
                 break
         else:
             raise MotionError(f"cannot reach above {np.round(xyz[:2], 3).tolist()} at a safe height")
         if here[2] < z - 0.01:
-            move_to(robot, [here[0], here[1], z])
-        move_to(robot, [xyz[0], xyz[1], z])
-    move_to(robot, xyz)
+            move_to(robot, [here[0], here[1], z], pitches=pitches)
+        move_to(robot, [xyz[0], xyz[1], z], pitches=pitches)
+    move_to(robot, xyz, pitches=pitches)
 
 
-def _clear_view(robot) -> None:
+def _clear_view(robot, above: float = 0.0) -> None:
     """On the real arm, swing back above the rest spot so the overhead camera sees the table.
     In sim object positions are exact whatever the arm covers, so nothing moves."""
     if getattr(robot, "camera_sees_objects", False):
         tz = _table_z(robot)
-        high = next((tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [REST_XY[0], REST_XY[1], tz + h])), None)
+        high = next((tz + max(h, above) for h in TRAVEL_HEIGHTS if _reachable(robot, [REST_XY[0], REST_XY[1], tz + max(h, above)])), None)
         if high is not None:
-            _travel_to(robot, [REST_XY[0], REST_XY[1], high])
+            _travel_to(robot, [REST_XY[0], REST_XY[1], high], above=above)
 
 
 def _extent_along(spec, yaw: float, direction) -> float:

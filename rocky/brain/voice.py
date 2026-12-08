@@ -62,7 +62,7 @@ def record(seconds: float, samplerate: int = 16000) -> bytes:
     return buf.getvalue()
 
 
-def listen_and_run(rocky, client, seconds: float = 5, wav_path: str | Path | None = None, execute: bool = True) -> dict:
+def listen_and_run(rocky, client, seconds: float = 5, wav_path: str | Path | None = None, execute: bool = True, learner=None) -> dict:
     """Get a clip (from `wav_path`, else the microphone), transcribe it, and run it as a command.
 
     Returns run_command's result plus `heard`. If nothing was heard, no command is run."""
@@ -70,4 +70,5 @@ def listen_and_run(rocky, client, seconds: float = 5, wav_path: str | Path | Non
     heard = transcribe(client, wav)
     if not heard:
         return dict(heard="", success=False, calls=[], results=[], say="", error="no speech was heard in the clip")
-    return dict(run_command(heard, rocky, client, execute=execute), heard=heard)
+    extra = dict(learner=learner) if learner is not None else {}
+    return dict(run_command(heard, rocky, client, execute=execute, **extra), heard=heard)

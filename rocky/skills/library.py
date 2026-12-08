@@ -1,7 +1,10 @@
 """Learned-skill library: trained policies on disk, each with the objects it covers.
 
     data/skills/library.json           one entry per learned skill
-    data/skills/<name>/policy.zip      its Stable-Baselines3 policy
+    data/skills/<name>/policy.zip      its Stable-Baselines3 policy (a learned push)
+
+A learned pick-and-place has no policy file: what was learned is a set of numbers for the grasp routine
+(rocky.skills.grasp), kept in its entry as `params`.
 
 An entry covers an object when the shape matches and the object's bounding-box half-extents lie
 inside the size range the policy was trained on. An object no entry covers is unfamiliar: that is
@@ -62,7 +65,7 @@ class SkillLibrary:
             name, i = f"{base}_{i}", i + 1
         return name
 
-    def add(self, name: str, policy: Path, shape: str, half_size_low, half_size_high, env_kwargs: dict,
+    def add(self, name: str, policy: Path | None, shape: str, half_size_low, half_size_high, env_kwargs: dict,
             heldout_success: float, interaction: str = "push", **info) -> dict:
         """Copy a policy into the library and record what it covers. Extra keyword arguments are kept as notes."""
         if any(e["name"] == name for e in self.entries()):
@@ -71,7 +74,9 @@ class SkillLibrary:
                      half_size_low=[float(v) for v in half_size_low], half_size_high=[float(v) for v in half_size_high],
                      env_kwargs=env_kwargs, heldout_success=float(heldout_success),
                      added=time.strftime("%Y-%m-%d %H:%M"), **info)
-        (self.root / name).mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(policy, self.root / name / "policy.zip")
+        self.root.mkdir(parents=True, exist_ok=True)
+        if policy is not None:
+            (self.root / name).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(policy, self.root / name / "policy.zip")
         self.index.write_text(json.dumps(self.entries() + [entry], indent=1))
         return entry

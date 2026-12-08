@@ -1,0 +1,298 @@
+{
+ "interaction": "pick_place",
+ "object": "can",
+ "label": "can",
+ "shape": "cylinder",
+ "half_extents": [
+  0.02,
+  0.02,
+  0.03
+ ],
+ "table_z": 0.0,
+ "min_success": 0.6,
+ "tried": [],
+ "attempts": [
+  {
+   "params": {
+    "pitch": 1.49743,
+    "open_extra": 0.42544,
+    "depth": 0.03251,
+    "clear": 0.00736,
+    "lift": 0.05013,
+    "release": 0.00676
+   },
+   "ranges": {
+    "pitch": [
+     1.0,
+     1.55
+    ],
+    "open_extra": [
+     0.1,
+     0.7
+    ],
+    "depth": [
+     0.008,
+     0.05
+    ],
+    "clear": [
+     0.004,
+     0.03
+    ],
+    "lift": [
+     0.04,
+     0.09
+    ],
+    "release": [
+     0.0,
+     0.015
+    ]
+   },
+   "rounds": [
+    {
+     "round": 1,
+     "best_success": 0.7916666666666666,
+     "mean_success": 0.34722222222222215,
+     "guess_success": 0.3333333333333333,
+     "best_params": {
+      "pitch": 1.4145383695566565,
+      "open_extra": 0.16349344483828634,
+      "depth": 0.03790437348113015,
+      "clear": 0.01766353155379257,
+      "lift": 0.07265598993454903,
+      "release": 0.009241887914999627
+     }
+    },
+    {
+     "round": 2,
+     "best_success": 0.9166666666666666,
+     "mean_success": 0.7708333333333334,
+     "guess_success": 0.875,
+     "best_params": {
+      "pitch": 1.4546778606549173,
+      "open_extra": 0.4789824778324372,
+      "depth": 0.02573632313084677,
+      "clear": 0.006728825597672393,
+      "lift": 0.04854296819566327,
+      "release": 0.003958774243684767
+     }
+    },
+    {
+     "round": 3,
+     "best_success": 0.9583333333333334,
+     "mean_success": 0.876736111111111,
+     "guess_success": 0.9166666666666666,
+     "best_params": {
+      "pitch": 1.54889941016975,
+      "open_extra": 0.2437349900364934,
+      "depth": 0.03295458051258224,
+      "clear": 0.008408021652802095,
+      "lift": 0.05035844505540058,
+      "release": 0.0059010574282067655
+     }
+    },
+    {
+     "round": 4,
+     "best_success": 0.9166666666666666,
+     "mean_success": 0.9149305555555555,
+     "guess_success": 0.9166666666666666,
+     "best_params": {
+      "pitch": 1.495638292778119,
+      "open_extra": 0.33270991889047835,
+      "depth": 0.030897666124332812,
+      "clear": 0.008166907528277721,
+      "lift": 0.05138489241036894,
+      "release": 0.006271311599578777
+     }
+    },
+    {
+     "round": 5,
+     "best_success": 0.9166666666666666,
+     "mean_success": 0.876736111111111,
+     "guess_success": 0.875,
+     "best_params": {
+      "pitch": 1.4844268610788318,
+      "open_extra": 0.48644213950843207,
+      "depth": 0.0341311533152521,
+      "clear": 0.006841831530858275,
+      "lift": 0.05060476779679876,
+      "release": 0.007574085978884997
+     }
+    },
+    {
+     "round": 6,
+     "best_success": 0.9583333333333334,
+     "mean_success": 0.9236111111111112,
+     "guess_success": 0.9583333333333334,
+     "best_params": {
+      "pitch": 1.5085937366961446,
+      "open_extra": 0.4033985741403875,
+      "depth": 0.03483475587739679,
+      "clear": 0.007352390115993791,
+      "lift": 0.050965091076993776,
+      "release": 0.006347126767202245
+     }
+    }
+   ],
+   "episodes": 3656,
+   "validation_success": 0.87,
+   "heldout": {
+    "success_rate": 0.885,
+    "lifted_rate": 0.925,
+    "n": 200,
+    "stages": {
+     "done": 167,
+     "place": 10,
+     "grasp": 6,
+     "placed": 15,
+     "lift": 2
+    },
+    "shim_rejections": 0,
+    "touched_table": 1
+   }
+  }
+ ],
+ "revisions": [],
+ "registered": {
+  "name": "pick_place_can",
+  "interaction": "pick_place",
+  "shape": "cylinder",
+  "half_size_low": [
+   0.015,
+   0.015,
+   0.0225
+  ],
+  "half_size_high": [
+   0.025,
+   0.025,
+   0.0375
+  ],
+  "env_kwargs": {
+   "object_shape": "cylinder",
+   "table_z": 0.0,
+   "max_joint_speed": 1.0,
+   "randomization": {
+    "half_size": [
+     [
+      0.015,
+      0.025
+     ],
+     [
+      0.015,
+      0.025
+     ],
+     [
+      0.0225,
+      0.0375
+     ]
+    ],
+    "mass": [
+     0.03,
+     0.15
+    ],
+    "friction": [
+     0.25,
+     0.55
+    ]
+   }
+  },
+  "heldout_success": 0.885,
+  "added": "2026-12-07 23:11",
+  "params": {
+   "pitch": 1.49743,
+   "open_extra": 0.42544,
+   "depth": 0.03251,
+   "clear": 0.00736,
+   "lift": 0.05013,
+   "release": 0.00676
+  },
+  "object": "can",
+  "label": "can",
+  "learned_by": "search",
+  "seed": 0,
+  "episodes": 3656,
+  "priors": {
+   "mass": [
+    0.03,
+    0.15
+   ],
+   "friction": [
+    0.25,
+    0.55
+   ],
+   "source": "gemini",
+   "notes": "The object is likely a small empty or lightweight aluminum tin or plastic toy can, resulting in a low mass and a moderately low friction coefficient.",
+   "cost_usd": 0.006195
+  }
+ },
+ "priors": {
+  "mass": [
+   0.03,
+   0.15
+  ],
+  "friction": [
+   0.25,
+   0.55
+  ],
+  "source": "gemini",
+  "notes": "The object is likely a small empty or lightweight aluminum tin or plastic toy can, resulting in a low mass and a moderately low friction coefficient.",
+  "cost_usd": 0.006195
+ },
+ "env_kwargs": {
+  "object_shape": "cylinder",
+  "table_z": 0.0,
+  "max_joint_speed": 1.0,
+  "randomization": {
+   "half_size": [
+    [
+     0.015,
+     0.025
+    ],
+    [
+     0.015,
+     0.025
+    ],
+    [
+     0.0225,
+     0.0375
+    ]
+   ],
+   "mass": [
+    0.03,
+    0.15
+   ],
+   "friction": [
+    0.25,
+    0.55
+   ]
+  }
+ },
+ "size_ranges": [
+  [
+   0.015,
+   0.025
+  ],
+  [
+   0.015,
+   0.025
+  ],
+  [
+   0.0225,
+   0.0375
+  ]
+ ],
+ "heldout": {
+  "success_rate": 0.885,
+  "lifted_rate": 0.925,
+  "n": 200,
+  "stages": {
+   "done": 167,
+   "place": 10,
+   "grasp": 6,
+   "placed": 15,
+   "lift": 2
+  },
+  "shim_rejections": 0,
+  "touched_table": 1
+ },
+ "seconds": 106.2
+}

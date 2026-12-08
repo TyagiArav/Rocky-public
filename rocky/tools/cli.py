@@ -53,6 +53,21 @@ def _save(robot, state_path: Path) -> None:
         state_path.write_text(json.dumps(robot.save_state()))
 
 
+def _note(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
+
+
+def _learner(a, rocky, client):
+    """The learning step for `say --learn` and `listen --learn`, or None without the flag or on a dry run.
+    A real arm is put down first: the search takes minutes and the arm should not hold a pose for them."""
+    if not a.learn or a.dry_run:
+        return None
+    from rocky.brain.command import learner_for
+
+    real = a.backend == "real"
+    return learner_for(rocky, client, log=_note, before=(lambda: rocky.run_skill("rest", {})) if real else None)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="rocky", description="Rocky tool layer")
     p.add_argument("--backend", choices=["sim", "real"], default="sim")
@@ -80,6 +95,7 @@ def main(argv=None) -> int:
     s.add_argument("--dry-run", action="store_true", help="show the skill calls without running them")
     s.add_argument("--arm", action="store_true", help="real arm only: turn torque on so the skill calls can run")
     s.add_argument("--max-speed", type=float, help="real arm only: joint speed cap in rad/s (default: the starting cap)")
+    s.add_argument("--learn", action="store_true", help="let Gemini ask for a missing skill to be learned in sim, then use it")
     s = sub.add_parser("listen", help="spoken command: record a clip (or read --wav), transcribe it, then as `say`")
     s.add_argument("--seconds", type=float, default=5, help="how long to record from the microphone")
     s.add_argument("--wav", type=Path, help="use this WAV clip instead of the microphone")
@@ -87,6 +103,7 @@ def main(argv=None) -> int:
     s.add_argument("--dry-run", action="store_true", help="show the skill calls without running them")
     s.add_argument("--arm", action="store_true", help="real arm only: turn torque on so the skill calls can run")
     s.add_argument("--max-speed", type=float, help="real arm only: joint speed cap in rad/s (default: the starting cap)")
+    s.add_argument("--learn", action="store_true", help="let Gemini ask for a missing skill to be learned in sim, then use it")
     s = sub.add_parser("scan", help="real arm: find the objects on the table with the overhead camera and start following them")
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--no-gemini", action="store_true", help="geometry only: objects are boxes called object_1, ...")
@@ -97,6 +114,11 @@ def main(argv=None) -> int:
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--steps", type=int, default=1_000_000)
     s.add_argument("--seed", type=int, default=0)
+    s = sub.add_parser("learn", help="learn a skill for one object on the table in sim (what `say --learn` does when Gemini asks)")
+    s.add_argument("interaction", choices=["pick_place"])
+    s.add_argument("object", help="object name, as `scan` (real) or the scene (sim) has it")
+    s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
+    s.add_argument("--no-gemini", action="store_true", help="default mass and friction ranges, no revision")
     s = sub.add_parser("train-skill", help="train a policy in sim and score it on the held-out set")
     s.add_argument("--spec", required=True, help='JSON: {"reward_file": ..., "steps": ..., "seed": ...}')
     s = sub.add_parser("calibrate", help="calibrate one real arm by hand, or the table against the overhead camera (torque stays off)")
@@ -208,7 +230,7 @@ def main(argv=None) -> int:
             client = GeminiClient.from_config(mode=a.gemini_mode)
             if a.backend == "real":
                 robot.scan(client)  # what is on the table now, named by Gemini
-            out = run_command(a.text, rocky, client, execute=not a.dry_run)
+            out = run_command(a.text, rocky, client, execute=not a.dry_run, learner=_learner(a, rocky, client))
         elif a.cmd == "listen":
             from rocky.brain.gemini import GeminiClient
             from rocky.brain.voice import listen_and_run
@@ -216,7 +238,8 @@ def main(argv=None) -> int:
             client = GeminiClient.from_config(mode=a.gemini_mode)
             if a.backend == "real":
                 robot.scan(client)
-            out = listen_and_run(rocky, client, seconds=a.seconds, wav_path=a.wav, execute=not a.dry_run)
+            out = listen_and_run(rocky, client, seconds=a.seconds, wav_path=a.wav, execute=not a.dry_run,
+                                 learner=_learner(a, rocky, client))
         elif a.cmd == "scan":
             if a.backend != "real":
                 raise ValueError("scan is for the real table; the sim scene already knows its objects")
@@ -240,6 +263,16 @@ def main(argv=None) -> int:
 
             out = explore(rocky, GeminiClient.from_config(mode=a.gemini_mode), steps=a.steps, seed=a.seed,
                           log=lambda m: print(m, file=sys.stderr, flush=True))
+        elif a.cmd == "learn":
+            from rocky.brain.command import learner_for
+            from rocky.perception.pointing import png_bytes
+
+            client = None
+            if not a.no_gemini:
+                from rocky.brain.gemini import GeminiClient
+
+                client = GeminiClient.from_config(mode=a.gemini_mode)
+            out = learner_for(rocky, client, log=_note)(a.interaction, a.object, png_bytes(rocky.look("overhead")))
         elif a.cmd == "train-skill":
             out = rocky.train_skill(json.loads(a.spec))
         if a.backend == "real" and robot.armed and not robot.shim.stopped and not (a.cmd == "run-skill" and a.name == "rest"):
