@@ -1,0 +1,61 @@
+# Overnight work status (handoff notes between sessions)
+
+Last updated: 2026-12-07 23:40 EST by the first session. Update this line whenever you change the file.
+
+## What Arav asked for (2026-12-07, before going to bed)
+
+Goal: he types what the arm should do and the arm can do it, for the most part. Gemini should be the
+one that writes how to do it; Claude builds the machinery around it. Inspired by Rocky from Project Hail Mary.
+
+By the time he wakes up (assume 07:30 EST on 2026-12-08):
+
+1. Test these three phrases, in sim:
+   - "Imagine there's a pen on the desk. Pick up the pen and tap it on the table."
+   - "move the charging block to the right 3 centimeters."
+   - "crush the soda can and move it to the right 5 centimeters."
+2. Then think of more examples: 10 examples in total, each with a video of its simulation, a success
+   rate and other metrics useful for the EC518 report (due Dec 10).
+3. A report for him to read to get caught up on the findings.
+4. Some will be tried on the real arm in the morning, with him there. Do NOT run the real arm overnight:
+   another session ("Sideways camera repositioning") has been using it, and he said morning.
+5. If the objectives are done, keep improving toward the goal.
+
+He gave full autonomy on his computer, all cores (12), best judgement.
+
+## Where the work is
+
+- Branch `learn-on-request`, in the worktree `/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request`.
+  Do all work there. Never touch `/Users/aravtyagi/Documents/Rocky` itself: another session has uncommitted
+  work in it. Commit and push to `origin learn-on-request` as you go.
+- `.env` in the worktree is a symlink to the main checkout's (Gemini key). Gemini daily limit is $5
+  (`experiments/configs/gemini.yaml`); calls are logged in `data/gemini_logs/`.
+- Read `CLAUDE.md` first (project rules). Tests: `uv run pytest -q` (all must pass before a commit).
+
+## Design decided
+
+Gemini writes each skill as a plan: a JSON list of steps from a small fixed vocabulary (move the grip
+point relative to an object or goal with a tilt, open or close the jaws, repeat), interpreted by tested
+code that sends every command through the safety shim. The goal of a request is a list of fixed checks
+(moved to, lifted, tapped, standing, squeezed with a force, ...) chosen from the request. The sim runs
+the plan on randomized copies of the scene, the checks score it, Gemini sees the failures and rewrites
+the plan, and a numeric search fine-tunes the plan's numbers. A plan that passes held-out setups joins
+the library. Nothing Gemini writes is code, so CLAUDE.md rule 4 holds.
+
+Already built and committed before this (see git log): the grasp contact model for pick scenes
+(`rocky/sim/scene.py`), a fixed pick-and-place routine with searched numbers (`rocky/skills/grasp.py`,
+`rocky/learn/grasp_search.py`, `rocky/brain/learn.py`), `say --learn`, 18 tests in `tests/test_grasp.py`.
+That routine was written by Claude, which is what Arav objected to; the plan design replaces it as the main path.
+
+## Progress log (newest last)
+
+- 23:40 Starting the plan design. Nothing of it exists yet.
+
+## Deliverables checklist
+
+- [ ] Plan interpreter, goal checks, multi-object sim task, Gemini plan/revise loop
+- [ ] The three given phrases run in sim, with results
+- [ ] Seven more examples
+- [ ] A video per example (`experiments/results/on_request/videos/`)
+- [ ] Metrics table (success rate on held-out setups, revisions, Gemini cost, time)
+- [ ] Report for Arav (`experiments/results/on_request/REPORT.md`, and published as an artifact page)
+- [ ] Tests pass, CLAUDE.md updated, committed and pushed
