@@ -385,3 +385,23 @@ def test_checks_give_up_cleanly_after_the_retry_limit():
     result = P.run_plan(sim, plan, check=True)
     assert not result.success and "gave up after 3 retries" in result.message and result.data["retries"] == P.MAX_RETRIES
     assert sim.trace["arm_table_contacts"] == 0 and sim.trace["shim_rejections"] == 0
+
+
+@pytest.mark.parametrize("true_cm, told_cm", [(15.6, 12.0), (12.2, 14.5)])
+def test_a_height_is_felt_for_when_the_guess_is_wrong(true_cm, told_cm):
+    from rocky.skills.registry import run_skill
+
+    env = TaskSim([dict(name="can", shape="cylinder", size=[0.029, true_cm / 200], pos=[0.22, 0.07])], table_z=TZ, max_joint_speed=0.4, control_dt=1 / 30)
+    config = env.nominal_config()
+    config["objects"]["can"]["seen_size"] = [1, 1, told_cm / true_cm]  # what the skill is told
+    env.reset(config)
+    assert abs(2 * env.object_spec("can").half_height - told_cm / 100) < 1e-6
+    start = env.data.qpos[env._adr["can"][0]: env._adr["can"][0] + 2].copy()
+    assert run_skill(env, "ready", {"above": 0.18}).success
+    result = run_skill(env, "measure_height", {"object": "can"})
+    assert result.success, result.message
+    assert abs(result.data["height_m"] - true_cm / 100) < 0.004
+    assert abs(2 * env.object_spec("can").half_height - result.data["height_m"]) < 1e-6  # and the skill is told so from then on
+    moved = np.linalg.norm(env.data.qpos[env._adr["can"][0]: env._adr["can"][0] + 2] - start)
+    assert moved < 0.005 and env.trace["objects"]["can"]["up"][-1] > 0.99
+    assert env.shim.rejections == 0 and env.trace["arm_table_contacts"] == 0

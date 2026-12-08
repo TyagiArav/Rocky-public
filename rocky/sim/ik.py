@@ -34,6 +34,23 @@ class Kinematics:
         self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])
         return self.data.site_xpos[self.site].copy()
 
+    def jaws_bottom(self, q) -> float:
+        """Height (base frame z) of the lowest point of the jaws, for the arm joints and, if given, the gripper.
+        The gripper site sits back from the jaws' very ends, so this is lower than `fk` by up to about a centimetre."""
+        from rocky.sim.scene import ALL_JOINTS, JAW_BODIES
+
+        q, m = np.asarray(q, dtype=float), self.model
+        if getattr(self, "_jaws", None) is None:
+            bodies = {m.body(b).id for b in JAW_BODIES}
+            self._jaws = [(g, m.mesh_vert[m.mesh_vertadr[m.geom_dataid[g]]: m.mesh_vertadr[m.geom_dataid[g]] + m.mesh_vertnum[m.geom_dataid[g]]].astype(float))
+                          for g in range(m.ngeom) if m.geom_bodyid[g] in bodies and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH]
+            self._grip_adr = joint_ids(m, ALL_JOINTS)[0][-1]
+        if len(q) > len(self.qadr):
+            self.data.qpos[self._grip_adr] = q[len(self.qadr)]
+        self._set(q[: len(self.qadr)])
+        with np.errstate(all="ignore"):  # macOS's BLAS raises spurious warnings on small products
+            return float(min((self.data.geom_xpos[g][2] + verts @ self.data.geom_xmat[g].reshape(3, 3)[2]).min() for g, verts in self._jaws))
+
     def approach(self, q_arm) -> np.ndarray:
         """Unit vector along the gripper's approach (jaw) direction."""
         self._set(np.asarray(q_arm, dtype=float)[: len(self.qadr)])

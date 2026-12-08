@@ -837,6 +837,43 @@ def _ready(robot):
     return run_skill(robot, "ready", {})
 
 
+def measure_tall(robot, objects: list[dict], table_z: float, max_joint_speed: float, control_dt: float, rehearse_only: bool = False) -> dict | None:
+    """Real arm: feel for the height of every tall object (the `measure_height` skill), after the same motion has
+    passed in sim from the pose the arm is in. None when nothing on the table is tall. The arm is left raised."""
+    from rocky.perception.tracker import TALL_M
+    from rocky.sim.scene import HALF_HEIGHT_MAX_M
+    from rocky.sim.task_env import TaskSim, _half
+    from rocky.skills.registry import run_skill
+
+    tall = [o["name"] for o in objects if o["shape"] != "sphere" and 2 * _half(o["shape"], o["size"])[2] >= TALL_M]
+    if not tall:
+        return None
+
+    def go(r):
+        result, heights = run_skill(r, "ready", {"above": 2 * HALF_HEIGHT_MAX_M}), {}  # the guess may be short: clear the tallest it could be
+        for n in tall:
+            if not result.success:
+                break
+            result = run_skill(r, "measure_height", {"object": n})
+            heights[n] = result.data.get("height_m")
+        return result, heights
+
+    env = TaskSim([{k: v for k, v in o.items() if k in ("name", "shape", "size", "pos", "yaw")} for o in objects], table_z=table_z,
+                  max_joint_speed=max_joint_speed, control_dt=control_dt)
+    config = env.nominal_config()
+    config["start_joints"] = [float(v) for v in robot.joints()]
+    env.reset(config)
+    result, _ = go(env)
+    out = dict(objects=tall, rehearsal=dict(ok=bool(result.success), message=result.message, shim_rejections=int(env.shim.rejections),
+                                            arm_table_contacts=int(env.trace["arm_table_contacts"])))
+    if not result.success or env.shim.rejections or env.trace["arm_table_contacts"]:
+        return dict(out, ok=False, message=f"heights not measured: the rehearsal in sim did not pass ({result.message})")
+    if rehearse_only:
+        return dict(out, ok=True, message="rehearsal passed; the arm did not move")
+    result, heights = go(robot)
+    return dict(out, ok=bool(result.success), message=result.message, heights_m=heights)
+
+
 def do(command: str, robot, client, image_png: bytes | None = None, execute: bool = True, relearn: bool = False,
        library: Path = PLAN_LIBRARY, before_learning=None, after_run=None, recheck_n: int = PRACTICE_N, log=print, **author_kwargs) -> dict:
     """Carry out a typed command: reuse a stored plan for it, or have Gemini write one and practise it in sim first.
@@ -847,6 +884,14 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
     real = bool(getattr(robot, "camera_sees_objects", False))
     speed = float(np.max(robot.shim.limits.max_joint_speed))
     dt = float(getattr(robot, "control_dt", 0.05))
+    measured = measure_tall(robot, objects, table_z, speed, dt) if real and execute else None
+    if measured is not None:
+        log(f"heights by touch: {measured['message']}")
+        if not measured["ok"]:
+            if after_run is not None:
+                after_run()
+            return dict(command=command, measured=measured, success=False, message=measured["message"])
+        objects, table_z, marker = scene_of(robot)  # a new height also moves where the object stands
     entry = None if relearn else library_find(command, objects, table_z, library)
     if entry is not None and recheck_n:
         # the plan was practised with the objects somewhere else: a quick practice on this scene says whether it still holds
@@ -862,7 +907,7 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
         log(f"stored plan for this command: {now['success']:.0%} of {recheck_n} practice runs on the table as it is now")
         if now["success"] < MIN_SUCCESS:
             entry = None
-    out = dict(command=command, learned=entry is None)
+    out = dict(command=command, learned=entry is None, **({"measured": measured} if measured else {}))
     if entry is None:
         if before_learning is not None:
             before_learning()

@@ -39,6 +39,7 @@ REGION_X, REGION_Y = (0.07, 0.37), (-0.175, 0.175)  # the part of the mat object
 SAME_SIZE = 0.4  # a lost object is re-found in a blob whose sides are within this fraction of its own
 MATCH_M = 0.05  # an object is the nearest blob within this distance of where it last was
 DEFAULT_HEIGHT_M = 0.03
+TALL_M = 0.08  # from this height up, a guessed height is too rough to work to: where the object stands and how much room the arm leaves hang on it
 SCAN_BRUSH = 0.15  # a scan keeps a blob with up to this share of it inside the grown arm outline
 ARM_GROW_PX = 14  # the drawn arm is grown by this much: model error, cables, and the arm moving between frame and joints
 SEARCH_PX = 24  # how far a part-hidden object may have moved since its last clean view, per update
@@ -91,12 +92,14 @@ class OverheadCamera:
         q = np.linalg.solve(self.cal.H, np.c_[m, np.ones(len(m))].T).T
         return (self.cal.lens.distort(q[:, :2] / q[:, 2:3]) - self.cal.offset) / self.cal.scale
 
-    def base_of(self, outline_centre, height_m: float) -> np.ndarray:
+    def base_of(self, outline_centre, height_m: float, share: float = 0.5) -> np.ndarray:
         """Centre of an upright object's base, from the centre of its outline on the table.
         The outline is the base joined to the top face, and the top face lands (k - 1) times farther from the
-        foot than the base does, k = height / (height - object height); so the outline's centre is half that off."""
-        e = self.height / (self.height - height_m) - 1.0
-        return (np.asarray(outline_centre, dtype=float) + self.foot * e / 2) / (1 + e / 2)
+        foot than the base does, k = height / (height - object height); so the outline's centre is half that off.
+        `share` is how much of that the centre is off by: 0.5 for base joined to top, 1 for an outline that is the
+        top face alone."""
+        e = (self.height / (self.height - height_m) - 1.0) * share
+        return (np.asarray(outline_centre, dtype=float) + self.foot * e) / (1 + e)
 
     def lean(self, base_xy, height_m: float) -> np.ndarray:
         """How far the top face lands from the base on the table plane (a vector)."""
@@ -217,6 +220,14 @@ def blobs(white: np.ndarray, cam: OverheadCamera, arm: np.ndarray | None = None,
     return out
 
 
+def objects_in(white: np.ndarray, cam: OverheadCamera, arm: np.ndarray | None = None) -> list[dict]:
+    """The object-sized blobs, without any that sits inside a larger one: a can's lid shows as a bright rim
+    round a bright middle, which is one object, not two."""
+    found = sorted((b for b in blobs(white, cam, arm, brush=SCAN_BRUSH) if is_object(b)), key=lambda b: -max(b["sides"]))
+    return [b for i, b in enumerate(found)
+            if not any(np.linalg.norm(b["centre"] - a["centre"]) < min(a["sides"]) / 2 for a in found[:i])]
+
+
 def is_object(blob: dict) -> bool:
     return MIN_SIDE_M <= min(blob["sides"]) and max(blob["sides"]) <= MAX_SIDE_M
 
@@ -232,6 +243,12 @@ class Tracked:
     hidden: bool = False  # the last placement came from a part-hidden fit (or none was possible)
     template: np.ndarray | None = field(default=None, repr=False)  # last clean outline, a boolean image patch
     template_at: tuple[int, int] = (0, 0)  # the patch's top-left pixel
+    outline: tuple | None = None  # (centre, sides) of the last clean outline, on the table plane
+    top_only: bool = False  # the outline is the top face alone (a dark can with a bright lid), see `resize`
+
+    @property
+    def share(self) -> float:
+        return 1.0 if self.top_only else 0.5
 
     @property
     def name(self) -> str:
@@ -243,21 +260,47 @@ class Tracked:
 
     def to_dict(self) -> dict:
         return dict(name=self.name, shape=self.spec.shape, size=list(self.spec.size), pos=list(self.spec.pos), yaw=self.yaw,
-                    label=self.label, seen_at=self.seen_at)
+                    label=self.label, seen_at=self.seen_at, top_only=self.top_only,
+                    outline=None if self.outline is None else [list(map(float, v)) for v in self.outline])
 
     @classmethod
     def from_dict(cls, d: dict) -> "Tracked":
         return cls(ObjectSpec(name=d["name"], shape=d["shape"], size=tuple(d["size"]), pos=tuple(d["pos"])), d.get("yaw", 0.0),
-                   d.get("label", ""), d.get("seen_at", 0.0))
+                   d.get("label", ""), d.get("seen_at", 0.0), top_only=bool(d.get("top_only", False)),
+                   outline=None if d.get("outline") is None else tuple(tuple(v) for v in d["outline"]))
 
 
 def _place(obj: Tracked, blob: dict, cam: OverheadCamera, when: float) -> None:
     """Move a tracked object to a clean blob."""
     h = 2 * obj.spec.half_height
-    xy = cam.base_of(blob["centre"], h)
+    xy = cam.base_of(blob["centre"], h, obj.share)
     obj.spec.pos = (float(xy[0]), float(xy[1]))
     obj.yaw, obj.seen_at, obj.hidden = blob["angle"], when, False
     obj.template, obj.template_at = blob["patch"], blob["box"][:2]
+    obj.outline = (tuple(float(v) for v in blob["centre"]), tuple(float(v) for v in blob["sides"]))
+
+
+def resize(obj: Tracked, cam: OverheadCamera, height_m: float) -> None:
+    """Give a tracked object a height (measured, or a first guess) and stand it where its last clean outline puts
+    an object that tall.
+
+    A dark can shows the camera only its bright lid. Its outline is then the top face alone, about as wide as it is
+    long however far the can leans in the picture, where the outline of a bright can is longer by that lean; and its
+    base is a whole lean back from the outline's centre, not half of one."""
+    s = obj.spec
+    if s.shape == "sphere":
+        return
+    size = list(s.size)
+    size[-1] = float(height_m) / 2
+    s.size = tuple(size)
+    if obj.outline is None:
+        return
+    centre, sides = (np.asarray(v, dtype=float) for v in obj.outline)
+    k = cam.height / (cam.height - height_m)
+    lean = float(np.linalg.norm(centre - cam.foot)) * (k - 1) / k
+    obj.top_only = bool(s.shape == "cylinder" and height_m >= TALL_M and sides[0] - sides[1] < lean / 2)
+    xy = cam.base_of(centre, height_m, obj.share)
+    s.pos = (float(xy[0]), float(xy[1]))
 
 
 def footprint(blob: dict, cam: OverheadCamera, height_m: float) -> tuple[np.ndarray, tuple[float, float]]:
@@ -371,11 +414,11 @@ def update(objects: list[Tracked], frame_bgr, cam: OverheadCamera, arm: np.ndarr
     it is placed from the piece that still shows, and keeps its last position when too little does."""
     when = time.time() if when is None else when
     white = bright(frame_bgr, cam)
-    found = [b for b in blobs(white, cam, arm, brush=SCAN_BRUSH) if is_object(b)]
+    found = objects_in(white, cam, arm)
     used, lost = set(), []
     for obj in objects:
         h = 2 * obj.spec.half_height
-        cands = [(float(np.linalg.norm(cam.base_of(b["centre"], h) - obj.xy)), i) for i, b in enumerate(found) if i not in used]
+        cands = [(float(np.linalg.norm(cam.base_of(b["centre"], h, obj.share) - obj.xy)), i) for i, b in enumerate(found) if i not in used]
         d, i = min(cands, default=(np.inf, None))
         if i is not None and d <= MATCH_M:
             used.add(i)
@@ -436,7 +479,7 @@ def scan(frame_bgr, cam: OverheadCamera, client=None, arm: np.ndarray | None = N
 
     when = time.time() if when is None else when
     white = bright(frame_bgr, cam)
-    found = [b for b in blobs(white, cam, arm, brush=SCAN_BRUSH) if is_object(b)]
+    found = objects_in(white, cam, arm)
     notes, guesses = [], []
     if client is not None and found:
         from rocky.perception.scene_spec import scene_from_image
@@ -477,6 +520,8 @@ def scan(frame_bgr, cam: OverheadCamera, client=None, arm: np.ndarray | None = N
                           pos=(float(xy[0]), float(xy[1])))
         obj = Tracked(spec, label=label)
         _place(obj, blob, cam, when)
+        if height >= TALL_M:
+            resize(obj, cam, height)  # a dark can's bright lid is not its whole outline
         objects.append(obj)
     notes += [f"{o.name!r}: Gemini saw it at {np.round(o.pos, 3).tolist()} but no bright blob is there; it cannot be followed"
               for j, (o, _) in enumerate(guesses) if j not in used]

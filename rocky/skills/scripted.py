@@ -17,6 +17,10 @@ REST_SEED = (0.0, -1.44, 1.58, 1.05, 0.0)  # arm joints of the folded rest pose,
 WRIST_ROLL = 4  # index of the wrist roll among the arm joints
 TIP_RADIUS = 0.012  # rough half-width of the closed jaw tip
 CORRECTION_GAIN, CORRECTION_MAX_M = 0.6, 0.03  # how fast and how far `move_to` leans against a sagging arm
+PROBE_FROM_M = (0.205, 0.19)  # heights above the table a height probe may start from: over the tallest object the sim lab allows
+PROBE_STEP_M, PROBE_SETTLE = 0.003, 4  # the probe comes down this far at a time, then holds for this many commands
+PROBE_PRESS_M = 0.006  # the tip held this far above where it is sent (more than it was a moment ago) is resting on something
+PROBE_FLOOR_M = 0.04  # the probe gives up this far above the table
 
 
 class MotionError(ValueError):
@@ -174,15 +178,16 @@ def _swing(robot, goal) -> None:
             return
 
 
-@skill("ready", "Raise the arm from rest to where plans start: tip forward and above everything on the table.", {})
-def ready(robot) -> SkillResult:
+@skill("ready", "Raise the arm from rest to where plans start: tip forward and above everything on the table.",
+       {"above?": "also rise above this height over the table, metres (for an object whose height is still a guess)"})
+def ready(robot, above: float = 0.0) -> SkillResult:
     """The way out of rest. Plans are practised from this pose; from the folded rest pose the tip cannot rise
     straight up past a tall object, so a plan started there fails where its practice did not."""
     from rocky.io.backends import HOME
     from rocky.sim.task_env import start_pose
 
     tz = _table_z(robot)
-    tallest = max((2 * robot.object_spec(n).half_height for n in robot.object_names()), default=0.0)
+    tallest = max([2 * robot.object_spec(n).half_height for n in robot.object_names()] + [float(above)])
     try:
         goal = np.append(start_pose(robot.kin, tz, tallest), HOME[5])
         here = robot.ee_pos()
@@ -234,6 +239,62 @@ def touch(robot, object) -> SkillResult:
     ok = gap < 0.01 and moved < 0.01
     return SkillResult(ok, f"tip is {gap * 100:.1f} cm from the top of {object}; it moved {moved * 100:.1f} cm",
                        dict(error_m=gap, object_moved_m=moved))
+
+
+@skill("measure_height", "Lower the closed jaws onto the top of a named object and read its height from the arm's joints.",
+       {"object": "object name"})
+def measure_height(robot, object) -> SkillResult:
+    """A camera looking down cannot tell how tall something is, and a guess that is centimetres out puts the jaws
+    into the top of a can. So the height is felt for: the closed jaws come down the line the camera sees the
+    object's top along (wherever on that line the top is, the tip meets it), and stop when the tip no longer
+    follows its commands down. The arm's joints then say how high the top is."""
+    tz = _table_z(robot)
+    sight = getattr(robot, "top_sight", None)
+    if sight is not None:
+        eye, foot = (np.asarray(v, dtype=float) for v in sight(object))
+    else:  # no camera geometry: straight down over where the object is
+        pos = robot.locate(object)
+        eye, foot = np.array([pos[0], pos[1], tz + 1.0]), np.array([pos[0], pos[1], tz])
+
+    def on_line(z):
+        return eye + (foot - eye) * (eye[2] - z) / (eye[2] - foot[2])
+
+    closed = float(robot.shim.limits.joint_low[5])
+    top = next((tz + h for h in PROBE_FROM_M if _reachable(robot, on_line(tz + h))), None)
+    if top is None:
+        return SkillResult(False, f"cannot reach high enough above {object} to come down on it")
+    try:
+        _travel_to(robot, on_line(top), above=top - tz)
+        corr = np.asarray(getattr(robot, "ee_correction", np.zeros(3)), dtype=float)
+        q, z, gaps, height = robot.joints(), top, [], None
+        while z - PROBE_STEP_M > tz + PROBE_FLOOR_M:
+            z -= PROBE_STEP_M
+            q = np.append(_solve(robot, on_line(z) + corr, q[:5]), closed)
+            for i in range(40 + PROBE_SETTLE):
+                cmd = robot.command(q)
+                if robot.shim.stopped:
+                    raise MotionError("stopped")
+                if robot.shim.last_report.rejected:
+                    raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
+                if i >= PROBE_SETTLE and np.allclose(cmd, q, atol=1e-6):
+                    break
+            tip = robot.ee_pos()
+            gap = float(tip[2] - z)
+            before = gaps[-8:-2]  # how far the tip trailed its commands a moment ago, in free air
+            if len(before) >= 4 and gap - float(np.median(before)) > PROBE_PRESS_M:
+                height = robot.kin.jaws_bottom(robot.joints()) - tz  # what rests on the top is the jaws' lowest point
+                break
+            gaps.append(gap)
+        move_to(robot, on_line(top))
+    except MotionError as exc:
+        return SkillResult(False, f"could not measure {object}: {exc}")
+    if height is None:
+        return SkillResult(False, f"came down to {PROBE_FLOOR_M * 100:.0f} cm above the table without touching {object}")
+    was = 2 * robot.object_spec(object).half_height
+    if hasattr(robot, "set_height"):
+        robot.set_height(object, height)
+    return SkillResult(True, f"{object} is {height * 100:.1f} cm tall by touch (it was taken to be {was * 100:.1f} cm)",
+                       dict(height_m=height, was_m=float(was), touched_at=[float(v) for v in tip]))
 
 
 @skill("push", "Push a named object across the table to a target point.",

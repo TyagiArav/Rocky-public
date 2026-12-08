@@ -39,9 +39,6 @@ FRAME_LATENCY_S = 0.1  # roughly how long before its file is written a feed fram
 FEED_DIR = FEED_FILE.parent
 
 
-TALL_M = 0.08  # an object at least this tall has its height read three times in a scan
-
-
 def feed_path(name: str) -> Path:
     """Where `rocky camera-feed` publishes camera `name`. The wrist camera keeps the original
     feed.jpg, which `look` reads; every other camera gets feed_<name>.jpg beside it."""
@@ -529,15 +526,6 @@ class RealBackend:
         frame, arm, at = self._overhead()
         side = _feed_frame("side") if client is not None else None  # a side camera, when there is one, shows heights
         self.objects, notes = tracker.scan(frame, self._camera()[0], client, arm, when=at, side_bgr=side)
-        if client is not None and any(o.spec.half_height >= TALL_M / 2 for o in self.objects):
-            # A tall object's height is a guess that moves by centimetres between calls, and its place on the table
-            # and the room the arm leaves above it both hang on it: take three readings and keep the middle one.
-            runs = [(self.objects, notes, at)]
-            for _ in range(2):
-                frame, arm, at = self._overhead(newer_than=at)
-                runs.append(tracker.scan(frame, self._camera()[0], client, arm, when=at, side_bgr=_feed_frame("side")) + (at,))
-            runs.sort(key=lambda r: max((o.spec.half_height for o in r[0]), default=0.0))
-            self.objects, notes, at = runs[1]
         self._seen_frame_at = at
         self._save_scene()
         return dict(objects=[o.to_dict() for o in self.objects], notes=notes)
@@ -592,6 +580,22 @@ class RealBackend:
         obj = self._object(name)
         self._see()
         return np.array([obj.spec.pos[0], obj.spec.pos[1], self.table_z + obj.spec.half_height])
+
+    def top_sight(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """(the overhead camera, the table point it sees the centre of the object's top at), base frame.
+        Wherever along the line between them the top is, that is where it is: the line does not depend on the
+        object's height, which is what `measure_height` is after."""
+        obj, cam = self._object(name), self._camera()[0]
+        k = cam.height / (cam.height - 2 * obj.spec.half_height)
+        seen = np.asarray(obj.outline[0]) if obj.top_only and obj.outline is not None else cam.foot + (obj.xy - cam.foot) * k
+        return np.array([cam.foot[0], cam.foot[1], self.table_z + cam.height]), np.array([seen[0], seen[1], self.table_z])
+
+    def set_height(self, name: str, height_m: float) -> None:
+        """A measured height for an object: it is stood where its outline puts something that tall."""
+        from rocky.perception import tracker
+
+        tracker.resize(self._object(name), self._camera()[0], float(height_m))
+        self._save_scene()
 
     def seen_clearly(self, name: str) -> bool:
         """Whether the object's position comes from a clean view in the latest frame, not from a part-hidden fit

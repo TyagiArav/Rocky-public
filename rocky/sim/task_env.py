@@ -328,6 +328,18 @@ class TaskSim(SimBackend):
             half[1] = half[0]
         return ObjectSpec(name=name, shape=o["shape"], size=shape_size(o["shape"], half))
 
+    def top_sight(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """(the overhead camera, the table point it sees the centre of the object's top at): what a real camera
+        gives without knowing the object's height."""
+        q = self._adr[name][0]
+        top = self.data.qpos[q: q + 3] + [0.0, 0.0, self.trace["objects"][name]["half_height"]]
+        eye = self.data.cam_xpos[self._camera].copy()
+        return eye, eye + (top - eye) * (eye[2] - self.table_z) / (eye[2] - top[2])
+
+    def set_height(self, name: str, height_m: float) -> None:
+        """What the skill is told the object's height is, from now on."""
+        self._seen[name]["size"][2] = (height_m / 2) / self.config["objects"][name]["half_size"][2]
+
     def object_quat(self, name: str) -> np.ndarray:
         w, x, y, z = super().object_quat(name)
         yaw = float(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))) + self._seen[name]["yaw"]

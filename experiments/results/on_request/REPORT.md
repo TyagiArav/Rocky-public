@@ -177,6 +177,27 @@ A push "away from you 4 centimeters" was planned (76% held-out) but not run: the
 - **A dark can shows the overhead camera only its lid.** Its radius came out 2.0 cm; Gemini's wider box is now used
   for a standing cylinder when larger (2.9 cm).
 
+### Height by touch (8 December, midday)
+
+A tall object's height is no longer Gemini's guess. Before a command runs, the arm rises above the tallest thing the
+sim lab allows (18 cm), brings its closed jaws down the line along which the overhead camera sees the object's top
+(the top is somewhere on that line whatever its height), and stops when the tip no longer follows its commands down.
+The joints then give the height, measured to the jaws' lowest point.
+
+| Where | True height | Told beforehand | Read by touch |
+|---|---|---|---|
+| sim | 15.6 cm | 12.0 | 15.7 |
+| sim | 12.2 cm | 14.5 | 12.3 |
+| sim | 9.0 cm | 12.0 | 9.1 |
+| sim | 17.5 cm | 12.0 | 18.0 |
+| real can | not measured by ruler | 14.5 (Gemini, this scan) | 14.2 |
+
+On the real can the probe left it standing and shifted it about 0.7 cm (frames in `runs/real_trials/probe1/`). The lid
+is recessed a few millimetres inside its rim, so 14.2 cm may be that much short. Two scan faults were found on the
+way and fixed: the lid's bright rim and bright middle were counted as two objects, and a dark can, whose lid is all
+the camera sees, was stood half a lean away from its lid instead of a whole one (about 1.5 cm out for this can).
+A can standing where the arm unfolds from rest (about 16 cm in front of the base) is knocked by `ready` in sim; not fixed.
+
 ### What is still wrong
 
 - **Setting a tall, empty can down.** The plan releases it about 0.6 cm above the table with the jaws at full speed,

@@ -179,3 +179,41 @@ def test_scan_keeps_an_object_that_only_brushes_the_margin_round_the_arm():
     assert len(objects) == 1 and np.linalg.norm(objects[0].xy - START) < 0.003
     arm[:, : (xs.min() + xs.max()) // 2] = True  # half under the arm: not a clean view, so it is left out
     assert scan(picture, CAM, arm=arm)[0] == []
+
+
+def _lid(xy, radius, height, rim=True):
+    """A dark can seen from above: only its lid is bright, a rim round a middle."""
+    img = np.full((H, W, 3), 40, np.uint8)
+    ring = [np.r_[np.asarray(xy) + radius * np.array([np.cos(a), np.sin(a)]), TABLE_Z + height] for a in np.linspace(0, 2 * np.pi, 60)]
+    px = np.round(CAM.pixels(ring)).astype(np.int32)
+    cv2.fillConvexPoly(img, px, (230, 230, 230))
+    if rim:
+        cv2.polylines(img, [np.round(px.mean(0) + (px - px.mean(0)) * 0.85).astype(np.int32)], True, (40, 40, 40), 2)
+    return img
+
+
+def test_a_lid_with_a_rim_is_one_object_and_a_dark_can_stands_under_its_lid():
+    at, height = np.array([0.25, 0.07]), 0.14
+    white = tracker.bright(_lid(at, 0.026, height), CAM)
+    assert len(tracker.blobs(white, CAM)) == 2 and len(tracker.objects_in(white, CAM)) == 1
+    obj = scan(_lid(at, 0.026, height), CAM)[0][0]
+    obj.spec = ObjectSpec(name="can", shape="cylinder", size=(0.03, 0.06), pos=obj.spec.pos)
+    tracker.resize(obj, CAM, 0.12)  # a guess 2 cm short
+    assert obj.top_only and 0.004 < np.linalg.norm(obj.xy - at) < 0.02
+    tracker.resize(obj, CAM, height)  # the measured height
+    assert obj.spec.half_height == height / 2 and np.linalg.norm(obj.xy - at) < 0.003
+    update([obj], _lid(at + [0.0, -0.03], 0.026, height), CAM, when=2.0)  # and it is followed as a lid from then on
+    assert np.linalg.norm(obj.xy - (at + [0.0, -0.03])) < 0.003
+    again = Tracked.from_dict(obj.to_dict())
+    assert again.top_only and np.allclose(again.outline[0], obj.outline[0])
+
+
+def test_a_bright_tall_cylinder_keeps_the_base_joined_to_top_reading():
+    at, height = np.array([0.30, 0.07]), 0.12
+    ring = lambda z: [np.r_[at + 0.03 * np.array([np.cos(a), np.sin(a)]), TABLE_Z + z] for a in np.linspace(0, 2 * np.pi, 40)]
+    img = np.full((H, W, 3), 40, np.uint8)
+    cv2.fillConvexPoly(img, cv2.convexHull(CAM.pixels(ring(0.0) + ring(height)).astype(np.float32)).astype(np.int32), (230, 230, 230))
+    obj = scan(img, CAM)[0][0]
+    obj.spec = ObjectSpec(name="can", shape="cylinder", size=(0.03, 0.06), pos=obj.spec.pos)
+    tracker.resize(obj, CAM, height)
+    assert not obj.top_only and np.linalg.norm(obj.xy - at) < 0.008  # the top face is drawn larger than the base, so half the lean is a little out
