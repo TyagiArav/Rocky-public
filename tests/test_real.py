@@ -32,7 +32,7 @@ class FakeBus:
         if self.torque:
             self.pos.update(values)
 
-    def write(self, name, motor, value, normalize=True):
+    def write(self, name, motor, value, normalize=True, num_retry=0):
         self.log.append((name, motor, value))
 
     def enable_torque(self, num_retry=0):

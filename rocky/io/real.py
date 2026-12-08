@@ -623,7 +623,7 @@ class RealBackend:
         # A stale goal would make the arm jump the moment torque comes on.
         present = bus.sync_read("Present_Position", normalize=False, num_retry=2)
         for motor, raw in present.items():
-            bus.write("Goal_Position", motor, raw, normalize=False)
+            bus.write("Goal_Position", motor, raw, normalize=False, num_retry=3)  # the bus sometimes misses one
         self.shim.reset(measured=self.joints())
         bus.enable_torque(num_retry=2)
         self.armed = True

@@ -198,7 +198,22 @@ way and fixed: the lid's bright rim and bright middle were counted as two object
 the camera sees, was stood half a lean away from its lid instead of a whole one (about 1.5 cm out for this can).
 A can standing where the arm unfolds from rest (about 16 cm in front of the base) is knocked by `ready` in sim; not fixed.
 
+**Trial 9, the can command with the height felt for first** (`runs/real_trials/t11_can_probe/`). The probe read 14.9 cm
+and the stored side-grip plan passed its rehearsal (0 refused commands, 0 arm-table contacts). On the arm the open jaws
+came down either side of the lid without touching it, which is what the height reading was for. But they stopped about
+2 cm short of the can and 1 cm to its right, so closing them pushed the can out from between the tips. Arav then put
+the can back between the jaws by hand, so everything after that (a 4.2 cm grip, a tilted lift, two more empty closes)
+says nothing about the plan. The command reported failure: the can ended 6.5 cm from the asked spot.
+
+The can is where the scan puts it: its base, drawn on the overhead picture from the lid and the felt height, lands on
+the bottom of the can in the picture. So the 2 cm is the arm's: at 14 cm above the table, with the jaws level, the
+gripper is not where the arm model says. The joint-zero corrections were measured from touches on the table, with the
+jaws pointing down, and nothing has checked them this high. Not measured yet, so the cause is a guess.
+
 ### What is still wrong
+
+- **The gripper is about 2 cm off at can height** (trial 9). Next: hold the closed tip at known points 10 to 15 cm up,
+  compare where the overhead camera sees it with where the model draws it, and correct the difference.
 
 - **Setting a tall, empty can down.** The plan releases it about 0.6 cm above the table with the jaws at full speed,
   which passes in sim (92% held-out, and upright in a rehearsal across can weights 15 to 100 g and friction 0.3 to 0.9)
