@@ -38,6 +38,10 @@ Success is always measured by the fixed success check, never by the reward.
 - `uv run rocky --backend real say "push the charger left 8 cm" --gemini-mode auto --arm --max-speed 0.4` — typed command on the real arm: scans, runs Gemini's skill calls through the shim, then rests. `listen` is the spoken version (`--wav <clip>` or the microphone, which only works from Arav's terminal). Without `--arm` nothing moves; `--dry-run` shows the calls only
 - `uv run rocky --backend real run-skill rest --arm` — fold the arm down near its base; always run before torque off, or the limp arm falls where it is
 - A learned push on the real arm (`push_learned`, which `say`/`listen` pick when a library skill covers the object) sets itself up: the control period grows so one command is the trained step (0.4 rad/s x 0.125 s = 1.0 x 0.05, slow motion, speed cap untouched), the shim's floor is raised 1.2 cm because the arm hangs about 1 cm below its commands, and the skill gives up (the arm then rests) if the object nears the mat's edge, the tip nears the table or a joint is held far from its command. Run with `--max-speed 0.4`; faster is untested
+- `uv run rocky say "pick up the can and put it on the marker" --gemini-mode auto --learn` — learning on request (also `listen --learn`). With `--learn` Gemini is offered `learn_skill`; when the request needs pick-and-place and no library skill covers the object, it asks for one, the sim lab learns it (about 2 minutes: one Gemini call estimates the object's mass and friction, a search tunes the grasp routine's numbers on randomized copies of the object, and the fixed check `pick_place_success` on 200 held-out setups must pass 60%), and Gemini then calls `pick_place`. Without `--learn` nothing about `say` changes. `uv run rocky learn pick_place <object>` runs only the learning step; reports go to `experiments/results/on_request/`
+- A learned pick-and-place is numbers, not a policy: `params` in its `data/skills/library.json` entry, used by the fixed routine in `rocky/skills/grasp.py`. On the real arm the `pick_place` skill first rehearses the exact move in sim from the arm's current joints and does not move unless the object ends on the target with 0 refused commands and 0 arm–table contacts. It has not run on the real arm yet
+- Grasping in sim needs a scene whose `interaction` is `pick_place` (or `pick`): only those scenes get box-shaped jaws, the wrist camera as a box and stiff contacts (`rocky/sim/scene.py`); push scenes are built exactly as before. For a sim demo: `rocky reset --scene <json with "interaction": "pick_place">`
+- What the gripper can take from above: up to 7.5 cm across, and in sim a 4 cm can passes about 90% while a charger 5.5 cm across passes about 65% and a full-size drinks can (6.6 cm) fails, because the moving jaw comes down on its rim; such an object is reported as not learnable and nothing is added to the library
 - `uv run python scripts/real/run_skill_real.py <out_dir> <skill> '<args json>' 0.4` — one skill on the real arm with frames, joints and the object's track logged for `scripts/real/replay_tracker.py`
 - `scripts/real/rehearse_push.py` and `rehearse_skill.py` rehearse a real run in sim from the arm's current joints
 - Before any real push, rehearse it in sim from the arm's current joints and read the rejected-command and arm–table contact counts (contacts must be 0; rejected must be 0 for a scripted skill, while a learned push may have a few commands held at its raised floor) before starting the real run; never chain the two in one command
@@ -53,10 +57,10 @@ Success is always measured by the fixed success check, never by the reward.
 ```
 rocky/io/          safety shim, robot backends (sim, real follower), leader arm
 rocky/perception/  table calibration, Gemini pointing, tracker
-rocky/skills/      scripted skills, policy loader, registry
-rocky/sim/         scene builder, Gymnasium envs, randomization, vendored SO-101 model
-rocky/learn/       SAC training, reward loop, sandbox, eval
-rocky/brain/       voice session, function declarations, curiosity
+rocky/skills/      scripted skills, policy loader, grasp routine, registry
+rocky/sim/         scene builder, Gymnasium envs, pick-and-place task, randomization, vendored SO-101 model
+rocky/learn/       SAC training, reward loop, grasp search, sandbox, eval
+rocky/brain/       voice session, function declarations, curiosity, learning on request
 rocky/tools/       CLI and MCP server
 experiments/       configs, seeds, results for EC518
 data/              calibration, demos, Gemini logs
