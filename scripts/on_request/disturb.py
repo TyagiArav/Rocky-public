@@ -106,6 +106,28 @@ def film(entry: dict, out_dir: Path, tries: int = 40) -> None:
     print("no setup found where the checks turn a failure into a pass")
 
 
+def table(path: Path) -> str:
+    """The results as a markdown table: success as written -> with checks, per world."""
+    data = json.loads(path.read_text())
+
+    def pair(row, kind, key="success"):
+        if kind not in row:
+            return "–"
+        p, c = row[kind]["plain"][key], row[kind]["checked"][key]
+        return f"{p:.0%} → {c:.0%}" if key == "success" else f"{p:.0f} → {c:.0f}" if key == "mean_seconds" else f"{c:.2f}"
+
+    lines = ["| Command | Calm | Nudged | Dropped | Arm-table contact runs, calm / nudged / dropped (as written → checks) | Retries per run, calm / nudged / dropped | Seconds per run, calm / nudged / dropped |",
+             "|---|---|---|---|---|---|---|"]
+    for r in data["rows"]:
+        kinds = [k for k in ("calm", "nudge", "drop") if k in r]
+        lines.append(f"| {r['command'][:58]} | {pair(r, 'calm')} | {pair(r, 'nudge')} | {pair(r, 'drop')} | "
+                     + " / ".join(f"{r[k]['plain']['runs_with_arm_table_contact']} → {r[k]['checked']['runs_with_arm_table_contact']}" for k in kinds) + " | "
+                     + " / ".join(pair(r, k, "mean_retries") for k in kinds) + " | " + " / ".join(pair(r, k, "mean_seconds") for k in kinds) + " |")
+    mean = lambda kind, who: float(np.mean([r[kind][who]["success"] for r in data["rows"] if kind in r]))  # noqa: E731
+    lines.append("| **Mean over the plans** | " + " | ".join(f"**{mean(k, 'plain'):.0%} → {mean(k, 'checked'):.0%}**" for k in ("calm", "nudge", "drop")) + " | | | |")
+    return "\n".join(lines)
+
+
 def main(argv=None) -> int:
     from rocky.brain import author as A
     from rocky.skills import plan as P
@@ -115,7 +137,11 @@ def main(argv=None) -> int:
     ap.add_argument("--n", type=int, default=A.HELDOUT_N)
     ap.add_argument("--film", action="store_true")
     ap.add_argument("--out", default=str(OUT / "disturb.json"))
+    ap.add_argument("--table", action="store_true", help="print the saved results as a markdown table")
     a = ap.parse_args(argv)
+    if a.table:
+        print(table(Path(a.out)))
+        return 0
     entries = [e for e in A.library_entries() if not a.names or any(n in e["command"].lower() for n in a.names)]
     if a.film:
         film(entries[0], OUT / "disturb")
