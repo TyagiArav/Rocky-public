@@ -166,3 +166,16 @@ def test_tracked_round_trips_through_a_dict():
     assert again.spec == obj.spec and (again.yaw, again.label, again.seen_at) == (0.4, "a charger", 12.5)
     assert again.name == "charger" and again.template is None and not again.hidden
 
+
+
+def test_scan_keeps_an_object_that_only_brushes_the_margin_round_the_arm():
+    picture = frame(box_at(START))
+    white = tracker.bright(picture, CAM)
+    ys, xs = np.nonzero(white)
+    arm = np.zeros(white.shape, bool)
+    arm[:, : xs.min() + 3] = True  # the grown outline reaches a few pixels into the object's blob
+    assert tracker.blobs(white, CAM, arm) == [] and len(tracker.blobs(white, CAM, arm, brush=tracker.SCAN_BRUSH)) == 1
+    objects, _ = scan(picture, CAM, arm=arm)
+    assert len(objects) == 1 and np.linalg.norm(objects[0].xy - START) < 0.003
+    arm[:, : (xs.min() + xs.max()) // 2] = True  # half under the arm: not a clean view, so it is left out
+    assert scan(picture, CAM, arm=arm)[0] == []

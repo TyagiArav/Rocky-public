@@ -227,3 +227,61 @@ def test_height_error_moves_the_table_but_not_what_the_robot_is_told():
     assert A.make_configs(3, 1, dict(objects=[dict(BLOCK)], table_z=-0.04))[0]["height_error"] == 0.0  # off unless asked for
     spread = [c["height_error"] for c in A.make_configs(20, 1, dict(objects=[dict(BLOCK)], table_z=-0.04, randomization=dict(height_error_m=0.01)))]
     assert max(spread) > 0.003 and min(spread) < -0.003 and all(abs(v) <= 0.01 for v in spread)
+
+
+def test_a_stored_plan_is_found_when_the_scan_gives_the_object_another_name(tmp_path):
+    lib = tmp_path / "plans.json"
+    goal = [dict(check="moved", object="block", forward_cm=0.0, left_cm=-3.0)]
+    A.library_add(dict(command="move the block right 3 cm", goal=goal, plan=dict(PICK), table_z=0.0, objects=[dict(BLOCK)], success=0.9, heldout_n=200), lib)
+    again = A.library_find("move the block right 3 cm", [dict(BLOCK, name="red_cube")], 0.0, lib)
+    assert again is not None and again["goal"][0]["object"] == "red_cube" and again["objects"][0]["name"] == "red_cube"
+    assert '"block"' not in json.dumps(again["plan"]) and A.library_find("move the block right 3 cm", [dict(BLOCK)], 0.0, lib)["goal"] == goal
+    big = dict(BLOCK, name="red_cube", size=[2 * v for v in BLOCK["size"]])
+    assert A.library_find("move the block right 3 cm", [big], 0.0, lib) is None  # another size is another object
+    A.library_remove("move the block right 3 cm", lib)
+    assert A.library_find("move the block right 3 cm", [dict(BLOCK)], 0.0, lib) is None
+
+
+def test_the_shorter_plan_wins_a_near_tie():
+    grasp = dict(success=0.93, grade=0.95, plan=dict(steps=[{}] * 9))
+    push = dict(success=0.92, grade=0.90, plan=dict(steps=[{}] * 2))
+    assert A._beats(push, grasp) and not A._beats(grasp, push)
+    assert A._beats(dict(grasp, success=0.99), push)  # a clear lead still wins
+
+
+def test_seen_checks_measure_where_things_ended_up():
+    goal = [dict(check="moved", object="block", forward_cm=0.0, left_cm=-3.0), dict(check="undisturbed", object="cup"),
+            dict(check="resting", object="block", upright=True)]
+    before = dict(block=[0.20, 0.00], cup=[0.25, 0.10])
+    moved, still, resting = A.seen_checks(goal, before, dict(block=[0.20, -0.028], cup=[0.25, 0.10]))
+    assert moved["ok"] and moved["value"] < 0.3 and still["ok"] and resting["ok"] is None  # a tilt is not measured from above
+    dragged = A.seen_checks(goal, before, dict(block=[0.14, 0.00], cup=[0.25, 0.10]))[0]
+    assert dragged["ok"] is False and dragged["value"] > 6
+    assert A.seen_checks(goal, before, dict(block=[0.20, -0.03], cup=[0.25, 0.10]), unclear=["block"])[0]["ok"] is None
+
+
+def test_a_bystander_object_need_not_match_for_a_stored_plan_to_be_found(tmp_path):
+    lib = tmp_path / "plans.json"
+    goal = [dict(check="moved", object="block", forward_cm=0.0, left_cm=-3.0)]
+    can = dict(name="can", shape="cylinder", size=[0.02, 0.06], pos=[0.2, -0.12], yaw=0.0)
+    A.library_add(dict(command="move the block right 3 cm", goal=goal, plan=dict(PICK), table_z=0.0, objects=[dict(BLOCK), can], success=0.9, heldout_n=200), lib)
+    seen_as_box = dict(name="can", shape="box", size=[0.04, 0.02, 0.03], pos=[0.2, -0.12], yaw=0.0)
+    assert A.library_find("move the block right 3 cm", [dict(BLOCK), seen_as_box], 0.0, lib) is not None
+    assert A.library_find("move the block right 3 cm", [dict(BLOCK)], 0.0, lib) is not None  # or gone altogether
+
+
+def test_ready_brings_the_arm_from_rest_to_the_pose_plans_are_practised_from():
+    from rocky.sim.task_env import start_pose
+    from rocky.skills.registry import run_skill
+
+    can = dict(name="can", shape="cylinder", size=[0.029, 0.072], pos=[0.19, -0.12], yaw=0.0)  # 14 cm: taller than the home pose
+    env = TaskSim([can], table_z=-0.042)
+    env.reset(env.nominal_config())
+    practised_from = env.joints().copy()
+    assert run_skill(env, "rest", {}).success
+    assert env.joints()[5] < -0.1 and env.ee_pos()[2] - env.table_z < 0.04  # folded low, jaws shut
+    assert run_skill(env, "ready", {}).success
+    assert np.allclose(env.joints()[:5], start_pose(env.kin, env.table_z, 0.144), atol=0.06)
+    assert np.allclose(env.joints()[:5], practised_from[:5], atol=0.06) and env.ee_pos()[2] - env.table_z > 0.144
+    env.settle(0.3)
+    assert np.linalg.norm(env.locate("can")[:2] - can["pos"]) < 0.005  # and the can was not touched on the way up

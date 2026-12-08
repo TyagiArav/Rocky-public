@@ -28,6 +28,7 @@ SHAPES = ("box", "cylinder", "sphere")
 INTERACTIONS = ("push", "touch", "reach", "pick", "pick_place")
 GRASP_INTERACTIONS = ("pick", "pick_place")  # scenes for these are built with the grasp contact model below
 SIZE_RANGE_M = (0.005, 0.06)  # any half-extent or radius
+HALF_HEIGHT_MAX_M = 0.09  # a box or an upright cylinder may stand taller than it is wide: a drinks can is 16 cm
 ROLLING_FRICTION_M = 0.001  # rolling resistance of round objects; a 2 cm ball slows at about 0.5 m/s^2
 TABLE_X, TABLE_Y = (0.08, 0.40), (-0.26, 0.26)  # where objects and targets may be placed
 
@@ -163,8 +164,9 @@ class SceneSpec:
             size = o.get("size")
             if not isinstance(size, (list, tuple)) or not all(isinstance(c, (int, float)) for c in size):
                 raise ValueError(f"object size must be a list of numbers, got {size!r}")
-            if not all(SIZE_RANGE_M[0] <= c <= SIZE_RANGE_M[1] for c in size):
-                raise ValueError(f"object sizes must be within {SIZE_RANGE_M} m, got {list(size)}")
+            tops = [HALF_HEIGHT_MAX_M if o.get("shape") in ("box", "cylinder") and i == len(size) - 1 else SIZE_RANGE_M[1] for i in range(len(size))]
+            if not all(SIZE_RANGE_M[0] <= c <= top for c, top in zip(size, tops)):
+                raise ValueError(f"object sizes must be within {SIZE_RANGE_M} m (half-height up to {HALF_HEIGHT_MAX_M} m), got {list(size)}")
             kw = dict(name=str(o.get("name", "")), shape=o.get("shape"), size=tuple(float(c) for c in size),
                       pos=xy(o.get("pos"), "object pos"))
             for k, lo, hi in (("mass", 0.001, 1.0), ("friction", 0.05, 2.0)):

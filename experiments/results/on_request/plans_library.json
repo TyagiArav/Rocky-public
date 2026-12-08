@@ -158,66 +158,6 @@
     "height_error_cm": 1.0
   },
   {
-    "command": "move the charging block to the right 3 centimeters.",
-    "key": "move the charging block to the right 3 centimeters",
-    "goal": [
-      {
-        "check": "moved",
-        "object": "charger",
-        "forward_cm": 0.0,
-        "left_cm": -3.0
-      },
-      {
-        "check": "resting",
-        "object": "charger",
-        "upright": true
-      }
-    ],
-    "plan": {
-      "steps": [
-        {
-          "do": "push",
-          "object": "charger",
-          "to": {
-            "at": "charger",
-            "part": "centre",
-            "left_cm": -3.0
-          }
-        }
-      ]
-    },
-    "table_z": -0.042,
-    "beyond": [],
-    "marker": null,
-    "objects": [
-      {
-        "name": "charger",
-        "shape": "box",
-        "size": [
-          0.0257,
-          0.0273,
-          0.014
-        ],
-        "pos": [
-          0.22,
-          0.03
-        ],
-        "mass": [
-          0.05,
-          0.1
-        ],
-        "friction": [
-          0.4,
-          0.6
-        ],
-        "imagined": false
-      }
-    ],
-    "heldout_success": 0.98,
-    "heldout_n": 200,
-    "added": "2026-12-08 01:48"
-  },
-  {
     "command": "crush the soda can and move it to the right 5 centimeters.",
     "key": "crush the soda can and move it to the right 5 centimeters",
     "goal": [
@@ -1447,5 +1387,357 @@
     "added": "2026-12-08 01:54",
     "with_height_error": 0.65,
     "height_error_cm": 1.0
+  },
+  {
+    "command": "move the charging block to the right 3 centimeters",
+    "key": "move the charging block to the right 3 centimeters",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "white_power_adapter",
+        "forward_cm": 0.0,
+        "left_cm": -3.0
+      },
+      {
+        "check": "resting",
+        "object": "white_power_adapter",
+        "upright": true
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "push",
+          "object": "white_power_adapter",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "centre",
+            "left_cm": -3.2
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "white_power_adapter",
+        "shape": "box",
+        "size": [
+          0.034901454305182406,
+          0.025274010741038185,
+          0.015
+        ],
+        "pos": [
+          0.23828174375662348,
+          0.039173718491058815
+        ],
+        "yaw": -0.5066595730372817,
+        "mass": [
+          0.05,
+          0.12
+        ],
+        "friction": [
+          0.4,
+          0.6
+        ],
+        "imagined": false
+      },
+      {
+        "name": "purple_can",
+        "shape": "box",
+        "size": [
+          0.03792897428060849,
+          0.017922571003052164,
+          0.0325
+        ],
+        "pos": [
+          0.1867748275898767,
+          -0.13416707051273005
+        ],
+        "yaw": 0.0027120300960821186,
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.945,
+    "heldout_n": 200,
+    "added": "2026-12-08 09:58"
+  },
+  {
+    "command": "move the soda can to the left 8 centimeters",
+    "key": "move the soda can to the left 8 centimeters",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "purple_can",
+        "forward_cm": 0.0,
+        "left_cm": 8.0
+      },
+      {
+        "check": "resting",
+        "object": "purple_can",
+        "upright": true
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 76.56,
+          "jaws": "sideways",
+          "object": "purple_can",
+          "inset_cm": 1.48
+        },
+        {
+          "do": "open",
+          "around": "purple_can",
+          "extra_cm": 2.41
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "purple_can",
+            "part": "top",
+            "up_cm": -2.0
+          },
+          "path": "over"
+        },
+        {
+          "do": "close"
+        },
+        {
+          "do": "squeeze",
+          "seconds": 1
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "purple_can",
+            "part": "top",
+            "up_cm": 1.03,
+            "left_cm": 7.64
+          }
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "purple_can",
+            "part": "top",
+            "up_cm": -1.35,
+            "left_cm": 8.17
+          }
+        },
+        {
+          "do": "release"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "purple_can",
+            "part": "top",
+            "up_cm": 3.82,
+            "left_cm": 9.37
+          },
+          "path": "over"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "power_adapter",
+        "shape": "box",
+        "size": [
+          0.03408869601247606,
+          0.0266228079228925,
+          0.015
+        ],
+        "pos": [
+          0.24291257613333017,
+          0.011370585612180236
+        ],
+        "yaw": -0.1284470640160447,
+        "imagined": false
+      },
+      {
+        "name": "purple_can",
+        "shape": "cylinder",
+        "size": [
+          0.028283102732535034,
+          0.0725
+        ],
+        "pos": [
+          0.18952045429070227,
+          -0.11717703433699043
+        ],
+        "yaw": 0.0027120300960821186,
+        "mass": [
+          0.015,
+          0.35000000000000003
+        ],
+        "friction": [
+          0.2,
+          0.4
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.92,
+    "heldout_n": 200,
+    "added": "2026-12-08 10:17"
+  },
+  {
+    "command": "touch the top of the charging block without moving it",
+    "key": "touch the top of the charging block without moving it",
+    "goal": [
+      {
+        "check": "touched",
+        "object": "white_power_adapter"
+      },
+      {
+        "check": "undisturbed",
+        "object": "white_power_adapter"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 90,
+          "jaws": "radial"
+        },
+        {
+          "do": "open",
+          "cm": 0.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "top",
+            "up_cm": 4.0
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "top",
+            "up_cm": 1.5
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "top",
+            "up_cm": 4.0
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "white_power_adapter",
+        "shape": "box",
+        "size": [
+          0.034088592480824784,
+          0.02650719475796402,
+          0.015
+        ],
+        "pos": [
+          0.24289903930173626,
+          0.011344273395769523
+        ],
+        "yaw": -0.13064353109222274,
+        "mass": [
+          0.05,
+          0.1
+        ],
+        "friction": [
+          0.4,
+          0.7
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.99,
+    "heldout_n": 200,
+    "added": "2026-12-08 10:23"
+  },
+  {
+    "command": "push the charging block away from you 4 centimeters",
+    "key": "push the charging block away from you 4 centimeters",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "charger_block",
+        "forward_cm": 4.0,
+        "left_cm": 0.0
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "posture",
+          "tilt_deg": 90,
+          "jaws": "radial"
+        },
+        {
+          "do": "open",
+          "cm": 0
+        },
+        {
+          "do": "push",
+          "object": "charger_block",
+          "to": {
+            "at": "charger_block",
+            "part": "centre",
+            "forward_cm": 4.0,
+            "left_cm": 0.0
+          }
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "charger_block",
+        "shape": "box",
+        "size": [
+          0.03405787116572058,
+          0.026512999011659075,
+          0.015
+        ],
+        "pos": [
+          0.242918535282021,
+          0.011446378994402321
+        ],
+        "yaw": -0.1293016058308238,
+        "mass": [
+          0.05,
+          0.1
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.76,
+    "heldout_n": 200,
+    "added": "2026-12-08 10:33"
   }
 ]

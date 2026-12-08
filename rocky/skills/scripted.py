@@ -162,6 +162,39 @@ def reach(robot, xyz) -> SkillResult:
 
 
 
+def _swing(robot, goal) -> None:
+    """A joint-space move to `goal`; the shim ramps it at the speed cap."""
+    for _ in range(600):
+        cmd = robot.command(goal)
+        if robot.shim.stopped:
+            raise MotionError("stopped")
+        if robot.shim.last_report.rejected:
+            raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
+        if np.allclose(cmd, goal, atol=1e-6) and np.allclose(robot.joints()[:5], goal[:5], atol=0.05):
+            return
+
+
+@skill("ready", "Raise the arm from rest to where plans start: tip forward and above everything on the table.", {})
+def ready(robot) -> SkillResult:
+    """The way out of rest. Plans are practised from this pose; from the folded rest pose the tip cannot rise
+    straight up past a tall object, so a plan started there fails where its practice did not."""
+    from rocky.io.backends import HOME
+    from rocky.sim.task_env import start_pose
+
+    tz = _table_z(robot)
+    tallest = max((2 * robot.object_spec(n).half_height for n in robot.object_names()), default=0.0)
+    try:
+        goal = np.append(start_pose(robot.kin, tz, tallest), HOME[5])
+        here = robot.ee_pos()
+        up = next((tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [here[0], here[1], max(tz + h, here[2])])), here[2])
+        if here[2] < up - 0.01:
+            move_to(robot, [here[0], here[1], up])  # straight up first, as rest came down
+        _swing(robot, goal)
+    except (MotionError, ValueError) as exc:
+        return SkillResult(False, f"could not raise the arm: {exc}")
+    return SkillResult(True, f"tip is {(robot.ee_pos()[2] - tz) * 100:.1f} cm above the table, ready")
+
+
 @skill("rest", "Put the arm down near its base: lift, fold back, lower the tip to just above the table. Run before torque is cut.", {})
 def rest(robot) -> SkillResult:
     """A limp arm falls from wherever it is, onto whatever is under it. From here it has 1.5 cm to fall."""
@@ -175,16 +208,10 @@ def rest(robot) -> SkillResult:
         q = robot.joints()
         # Seeded from the folded pose, not from where the arm is: from a pose a learned skill left it in,
         # the same tip position was once reached with the upper arm upright, which is no rest.
-        goal = np.append(_solve(robot, [REST_XY[0], REST_XY[1], high], REST_SEED), q[5])
+        # Jaws shut: an open jaw sticks out over the mat, where it hides objects from the overhead camera.
+        goal = np.append(_solve(robot, [REST_XY[0], REST_XY[1], high], REST_SEED), robot.shim.limits.joint_low[5])
         goal[4] = 0.0  # wrist roll back to neutral, whatever the last skill left it at
-        for _ in range(600):  # a joint-space swing at travel height; the shim ramps it at the speed cap
-            cmd = robot.command(goal)
-            if robot.shim.stopped:
-                raise MotionError("stopped")
-            if robot.shim.last_report.rejected:
-                raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
-            if np.allclose(cmd, goal, atol=1e-6) and np.allclose(robot.joints()[:5], goal[:5], atol=0.05):
-                break
+        _swing(robot, goal)
         move_to(robot, [REST_XY[0], REST_XY[1], tz + REST_ABOVE_M])
     except (MotionError, StopIteration) as exc:
         return SkillResult(False, f"could not put the arm down: {exc}")

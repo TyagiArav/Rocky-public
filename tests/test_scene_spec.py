@@ -107,7 +107,7 @@ def test_unusable_objects_are_dropped_or_clipped_with_a_reason():
     ]
     est = detections_to_spec(detections, cal, W, H, cam)
     assert est.ok and [o.name for o in est.spec.objects] == ["huge_slab", "target_object"]
-    assert max(est.spec.objects[0].size) == 0.06
+    assert max(est.spec.objects[0].size[:2]) == 0.06 and est.spec.objects[0].size[2] == 0.09  # width range; a box may stand taller
     text = " | ".join(est.problems)
     assert "far thing" in text and "off the usable table" in text and "clipped" in text and "no height estimate" in text
     build_scene(est.spec)

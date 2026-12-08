@@ -524,7 +524,8 @@ class RealBackend:
         from rocky.perception import tracker
 
         frame, arm, at = self._overhead()
-        self.objects, notes = tracker.scan(frame, self._camera()[0], client, arm, when=at)
+        side = _feed_frame("side") if client is not None else None  # a side camera, when there is one, shows heights
+        self.objects, notes = tracker.scan(frame, self._camera()[0], client, arm, when=at, side_bgr=side)
         self._seen_frame_at = at
         self._save_scene()
         return dict(objects=[o.to_dict() for o in self.objects], notes=notes)
@@ -579,6 +580,13 @@ class RealBackend:
         obj = self._object(name)
         self._see()
         return np.array([obj.spec.pos[0], obj.spec.pos[1], self.table_z + obj.spec.half_height])
+
+    def seen_clearly(self, name: str) -> bool:
+        """Whether the object's position comes from a clean view in the latest frame, not from a part-hidden fit
+        or from where it last was."""
+        obj = self._object(name)
+        self._see()
+        return not obj.hidden and obj.seen_at >= self._seen_frame_at - 1e-6
 
     # ---- acting ------------------------------------------------------------------
     def arm(self) -> None:

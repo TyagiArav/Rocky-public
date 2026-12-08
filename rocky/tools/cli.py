@@ -259,7 +259,8 @@ def main(argv=None) -> int:
             if real:
                 robot.scan(client)
             out = author.do(text, robot, client, png_bytes(rocky.look("overhead")), execute=not a.dry_run, relearn=a.relearn, log=_note,
-                            before_learning=(lambda: rocky.run_skill("rest", {})) if real and not a.dry_run else None)
+                            before_learning=(lambda: rocky.run_skill("rest", {})) if real and not a.dry_run else None,
+                            after_run=(lambda: rocky.run_skill("rest", {})) if real else None)
         elif a.cmd == "listen":
             from rocky.brain.gemini import GeminiClient
             from rocky.brain.voice import listen_and_run

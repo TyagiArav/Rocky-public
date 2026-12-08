@@ -114,6 +114,63 @@ What it shows:
 - **From now on `rocky do` on the real arm practises with ±0.5 cm of height error**, so a newly learned plan has to tolerate
   it before it is stored.
 
+## On the real arm (8 December, morning)
+
+Six typed commands went to the real arm at 0.4 rad/s. Three did what was asked, one failed on the arm, one failed
+before the fixes below, and one was refused in sim so the arm never moved.
+
+| # | Command | Plan Gemini chose | What happened on the arm |
+|---|---|---|---|
+| 1 | move the charging block to the right 3 centimeters | grasp and carry (9 steps) | **Failed.** Jaws closed on nothing; the charger ended tipped on its edge against the jaw. The command still said "success". |
+| 2 | same, after fixes | built-in push (1 step) | **Worked.** 0.5 cm from the asked spot (limit 1.2 cm), measured by a scan afterwards. |
+| 3 | move the soda can to the left 8 centimeters | side grip near the rim, carry | **Failed.** Gripped (jaws stopped 5.2 cm apart), carried and set down; the can fell over when the jaws opened and rolled off the mat. The command reported the failure. |
+| 4 | touch the top of the charging block without moving it | closed jaws straight down | **Worked.** Side camera shows the touch; overhead camera measured 0.0 cm of movement. |
+| 5 | pick up the charging block and hold it up | none good enough | **Refused.** Best plan passed 42% of 200 held-out sim runs (needs 60%), so the arm did not move. |
+| 6 | move the charging block to the right 3 centimeters (again) | stored push, reused | **Worked.** 0.75 cm from the asked spot, confirmed by the command's own camera check. |
+
+![The charger push, before and after](real/charger_right.jpg)
+
+![The can: gripped, carried, set down, and falling as the jaws open](real/can_left.jpg)
+
+![The touch](real/touch.jpg)
+
+### What the real arm showed, and what changed because of it
+
+- **A plan that ran is not a goal that was met.** Trial 1 reported success with the charger on its side. After a real
+  run the arm now folds away, the overhead camera measures where things ended up, and the command fails unless the
+  goal's position checks are confirmed. A newly written plan that fails this is dropped from the library. Lifts,
+  taps and tilts cannot be measured from above and are listed as not measured.
+- **The dry run did not predict the real run.** Each scan names objects afresh ("charger_adapter", then
+  "charger_block"), so the stored plan was not found and Gemini wrote a different one. Stored plans are now matched by
+  shape and size, and an object the plan never names no longer has to match.
+- **A short plan beats a long one when scores are close.** The 9-step grasp had beaten the 1-step push by one point of
+  24 practice runs. Within 5 points the plan with fewer steps is now kept.
+- **Practice started from a pose the real arm is never in.** Practice starts with the arm raised above the tallest
+  object; the real arm starts folded at rest and could not rise past a 14 cm can. A `ready` move now takes the arm
+  from rest to the practice start pose, in the rehearsal and on the arm.
+- **Rest left the jaws open, hiding objects from the camera.** Rest now closes them.
+- **The scan dropped an object resting beside the folded arm**, because it touched the safety margin drawn round the
+  arm. A scan now keeps a blob with under 15% of its area inside that margin.
+- **Heights now come from the side camera** (Arav's suggestion). Its frame goes to Gemini with the overhead one. The can
+  read 14 to 15 cm with it against 12 cm without, where 12 was also the old cap; objects may now be up to 18 cm tall.
+  The height matters twice for a tall object: for the grip, and because the overhead camera sits only 43.5 cm up, so a
+  tall object's top appears far from its base. Four scans gave 15, 14, 12 and 14.5 cm, so it is still a guess, not a
+  measurement; the side camera is not calibrated to the table.
+- **A dark can shows the overhead camera only its lid.** Its radius came out 2.0 cm; Gemini's wider box is now used
+  for a standing cylinder when larger (2.9 cm).
+
+### What is still wrong
+
+- **Setting a tall, empty can down.** The plan releases it about 0.6 cm above the table with the jaws at full speed,
+  which passes in sim (92% held-out, and upright in a rehearsal across can weights 15 to 100 g and friction 0.3 to 0.9)
+  and failed the one time it was tried. Why it fell is not known from one run: the can may have been tilted in the
+  grip, or the opening jaw may have flicked it. A set-down that lowers until the arm feels the table and opens slowly
+  is the likely fix; it is not built.
+- **A missed grasp does not stop a plan** (trial 1). The check-and-retry work is in another branch.
+- **The pen cannot be followed**: it is too thin and too dark for the overhead tracker.
+- **Cost of a new command varies a lot**: 2 cents when the first plan works, 16 to 18 cents when four revisions are
+  needed. The morning used $0.82 of Gemini.
+
 ## What does not work yet
 
 - **Two scores are second attempts.** The double tap (88%) and the can lift (70%) failed from scratch and were learned

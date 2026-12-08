@@ -49,6 +49,7 @@ MIN_SUCCESS, HELDOUT_N, PRACTICE_N = 0.6, 200, 24
 PRACTICE_SEED, TUNE_SEED, HELDOUT_SEED = 50_000, 60_000, 70_000
 IMAGINED_SIZE_M = (0.004, 0.08)  # half-extents an imagined object may have
 GOOD_ENOUGH = 0.9  # practice success at which revising stops
+CLOSE = 0.05  # two plans whose practice scores are this close count as tied, and the shorter one is kept
 REAL_HEIGHT_ERROR_M = 0.005  # practice for a real arm: its tip hangs low and the table's height is a measurement
 _ENVS: dict = {}
 
@@ -575,7 +576,7 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
                 log(f"plan {attempt['label']}: {s['success']:.0%} of {practice_n} practice runs ({len(plan['steps'])} steps): {str(cand.get('idea'))[:140]}")
                 if round_best is None or (s["success"], s["grade"]) > (round_best[0]["success"], round_best[0]["grade"]):
                     round_best = (attempt, episodes)
-                if best is None or (s["success"], s["grade"]) > (best["success"], best["grade"]):
+                if best is None or _beats(attempt, best):
                     best = attempt
             if best["success"] >= GOOD_ENOUGH or revision == max_revisions:
                 break
@@ -661,6 +662,41 @@ def _finish(report: dict, out_dir: Path | None) -> dict:
     return report
 
 
+def _beats(a: dict, b: dict) -> bool:
+    """Whether practised plan `a` should replace `b`. Near a tie the plan with fewer steps wins: each extra step is
+    one more thing the real arm can get wrong, and a push the robot already has beats a grasp written for the occasion."""
+    if abs(a["success"] - b["success"]) > CLOSE:
+        return a["success"] > b["success"]
+    na, nb = len(a["plan"]["steps"]), len(b["plan"]["steps"])
+    return na < nb if na != nb else (a["success"], a["grade"]) > (b["success"], b["grade"])
+
+
+def seen_checks(goal: list[dict], before: dict, after: dict, unclear=()) -> list[dict]:
+    """The goal's checks as the overhead camera can measure them after a run on the real arm: where things ended up
+    on the table. `before` and `after` map object names to (x, y) in metres; `unclear` names objects the camera could
+    not place cleanly afterwards. A check that needs more than positions (a lift, a tap, a squeeze, a tilt) comes back
+    with ok None: not measured."""
+    from rocky.sim import checks as C
+
+    out = []
+    for c in goal:
+        name, row = c.get("object"), dict(check=c["check"], object=c.get("object"), ok=None, value=None, unit="not measured on the real arm")
+        if name in before and name in after and name not in unclear:
+            a, b = np.asarray(before[name], dtype=float)[:2], np.asarray(after[name], dtype=float)[:2]
+            if c["check"] == "moved":
+                asked = np.array([float(c.get("forward_cm", 0.0)), float(c.get("left_cm", 0.0))]) / 100
+                err = float(np.linalg.norm(b - (a + asked))) * 100
+                tol = float(np.clip(0.4 * np.linalg.norm(asked) * 100, *C.MOVE_TOL_CM))
+                row.update(ok=bool(err <= tol), value=round(err, 2), unit="cm from the asked spot", limit=round(tol, 2))
+            elif c["check"] == "undisturbed":
+                err = float(np.linalg.norm(b - a)) * 100
+                row.update(ok=bool(err <= C.STILL_CM), value=round(err, 2), unit="cm moved", limit=C.STILL_CM)
+        elif name in unclear and c["check"] in ("moved", "undisturbed"):
+            row.update(unit="the camera could not place it after the run")
+        out.append(row)
+    return out
+
+
 # ---- the plan library --------------------------------------------------------------------------
 def _key(command: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", command.lower()).strip()
@@ -703,21 +739,42 @@ def experience(command: str, objects: list[dict], path: Path = PLAN_LIBRARY, mos
 
 
 def library_find(command: str, objects: list[dict], table_z: float, path: Path = PLAN_LIBRARY, spread: float = 0.25) -> dict | None:
-    """A stored plan for the same command, if the objects it names are here again at about the same size."""
+    """A stored plan for the same command, if the objects it names are here again at about the same size.
+
+    A scan names objects afresh each time ("charger_adapter", then "charger_block"), so an object is matched by its
+    name first and otherwise by shape and size; the entry comes back with its names changed to the ones here."""
+    def alike(h, o):
+        return h["shape"] == o["shape"] and len(h["size"]) == len(o["size"]) and all(abs(a - b) <= spread * b for a, b in zip(h["size"], o["size"]))
+
     for e in library_entries(path):
         if e["key"] != _key(command) or abs(e["table_z"] - table_z) > 0.01:
             continue
-        here = {o["name"]: o for o in objects}
-        ok = True
-        for o in e["objects"]:
-            if o.get("imagined"):
-                continue
-            h = here.get(o["name"])
-            if h is None or h["shape"] != o["shape"] or any(abs(a - b) > spread * b for a, b in zip(h["size"], o["size"])):
-                ok = False
-        if ok:
-            return e
+        here, names = {o["name"]: o for o in objects}, {}
+        used = json.dumps({k: e.get(k) for k in ("goal", "plan", "beyond")})
+        # an object the plan never names (a can standing by while the charger is pushed) need not be here again
+        for o in (o for o in e["objects"] if not o.get("imagined") and json.dumps(o["name"]) in used):
+            free = [h for n, h in here.items() if n not in names.values() and alike(h, o)]
+            if not free:
+                names = None
+                break
+            names[o["name"]] = min(free, key=lambda h: (h["name"] != o["name"], sum(abs(a - b) for a, b in zip(h["size"], o["size"]))))["name"]
+        if names is None:
+            continue
+        if any(old != new for old, new in names.items()):
+            text = json.dumps({k: e[k] for k in ("goal", "plan", "beyond", "objects")})
+            for i, old in enumerate(names):  # two passes, so swapped names do not collide
+                text = text.replace(json.dumps(old), f'"\x00{i}"')
+            for i, new in enumerate(names.values()):
+                text = text.replace(f'"\x00{i}"', json.dumps(new))
+            e = dict(e, **json.loads(text))
+        return e
     return None
+
+
+def library_remove(command: str, path: Path = PLAN_LIBRARY) -> None:
+    entries = [e for e in library_entries(path) if e["key"] != _key(command)]
+    if path.exists():
+        path.write_text(json.dumps(entries, indent=2))
 
 
 # ---- a command, start to finish ------------------------------------------------------------------
@@ -749,15 +806,23 @@ def rehearse(entry: dict, objects: list[dict], table_z: float, marker=None, star
     if start_joints is not None:
         config["start_joints"] = [float(v) for v in start_joints]
     env.reset(config)
-    result = P.run_plan(env, entry["plan"])
+    result = _ready(env) if start_joints is not None else None  # a real arm starts at rest, and comes up from it first
+    if result is None or result.success:
+        result = P.run_plan(env, entry["plan"])
     env.settle(0.6)
     out = env.judge(entry["goal"], entry.get("beyond") or ())
     out.update(message=result.message, ok=bool(result.success and out["success"] and not out["shim_rejections"] and not out["arm_table_contacts"]))
     return out
 
 
+def _ready(robot):
+    from rocky.skills.registry import run_skill
+
+    return run_skill(robot, "ready", {})
+
+
 def do(command: str, robot, client, image_png: bytes | None = None, execute: bool = True, relearn: bool = False,
-       library: Path = PLAN_LIBRARY, before_learning=None, recheck_n: int = PRACTICE_N, log=print, **author_kwargs) -> dict:
+       library: Path = PLAN_LIBRARY, before_learning=None, after_run=None, recheck_n: int = PRACTICE_N, log=print, **author_kwargs) -> dict:
     """Carry out a typed command: reuse a stored plan for it, or have Gemini write one and practise it in sim first.
 
     On the sim backend the plan is run in the practice simulator and judged by the goal's checks. On the real
@@ -810,5 +875,24 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
     if not trial["ok"]:
         return dict(out, success=False, message=f"not run: the rehearsal in sim did not pass ({trial['message']}; {trial['shim_rejections']} refused commands, "
                                                 f"{trial['arm_table_contacts']} arm-table contacts)")
-    result = P.run_plan(robot, entry["plan"])
-    return dict(out, success=bool(result.success), message=result.message, log=result.data.get("log", []))
+    result = _ready(robot)  # out of rest, to the pose the plan was practised from
+    if result.success:
+        result = P.run_plan(robot, entry["plan"])
+    out.update(log=result.data.get("log", []))
+    if after_run is not None:
+        after_run()  # the arm folds out of the camera's way before the table is looked at
+    # The plan having run is not the goal having been met: look at where things are now.
+    names = [o["name"] for o in objects]
+    after = {n: robot.locate(n)[:2] for n in names}
+    clear = getattr(robot, "seen_clearly", lambda n: True)
+    seen = seen_checks(entry["goal"], {o["name"]: o["pos"] for o in objects}, after, unclear=[n for n in names if not clear(n)])
+    out["seen"] = seen
+    failed = [c for c in seen if c["ok"] is False]
+    unsure = [c for c in seen if c["ok"] is None and c["check"] in ("moved", "undisturbed")]
+    if failed or unsure:
+        if out["learned"] and failed:
+            library_remove(command, library)  # a plan that fails its first real run is not kept for next time
+        what = "; ".join(f"{c['check']} {c['object']}: " + (f"{c['value']} {c['unit']} (limit {c['limit']})" if c["ok"] is False else c["unit"]) for c in failed + unsure)
+        return dict(out, success=False, message=f"{result.message}, but the camera does not confirm the goal: {what}")
+    return dict(out, success=bool(result.success), message=result.message + ("; the camera confirms " + ", ".join(
+        f"{c['check']} {c['object']} ({c['value']} {c['unit']})" for c in seen if c["ok"]) if any(c["ok"] for c in seen) else ""))

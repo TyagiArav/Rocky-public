@@ -1,0 +1,868 @@
+{
+  "experience": "",
+  "command": "move the soda can to the left 8 centimeters",
+  "name": null,
+  "understanding": "The user wants the purple soda can to be moved 8 centimeters to the left.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "moved",
+      "object": "purple_can",
+      "forward_cm": 0.0,
+      "left_cm": 8.0
+    },
+    {
+      "check": "resting",
+      "object": "purple_can",
+      "upright": true
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "power_adapter",
+      "shape": "box",
+      "size": [
+        0.03408869601247606,
+        0.0266228079228925,
+        0.015
+      ],
+      "pos": [
+        0.24291257613333017,
+        0.011370585612180236
+      ],
+      "yaw": -0.1284470640160447
+    },
+    {
+      "name": "purple_can",
+      "shape": "cylinder",
+      "size": [
+        0.028283102732535034,
+        0.0725
+      ],
+      "pos": [
+        0.18952045429070227,
+        -0.11717703433699043
+      ],
+      "yaw": 0.0027120300960821186,
+      "mass": [
+        0.015,
+        0.35000000000000003
+      ],
+      "friction": [
+        0.2,
+        0.4
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "power_adapter",
+        "shape": "box",
+        "size": [
+          0.03408869601247606,
+          0.0266228079228925,
+          0.015
+        ],
+        "pos": [
+          0.24291257613333017,
+          0.011370585612180236
+        ],
+        "yaw": -0.1284470640160447
+      },
+      {
+        "name": "purple_can",
+        "shape": "cylinder",
+        "size": [
+          0.028283102732535034,
+          0.0725
+        ],
+        "pos": [
+          0.18952045429070227,
+          -0.11717703433699043
+        ],
+        "yaw": 0.0027120300960821186,
+        "mass": [
+          0.015,
+          0.35000000000000003
+        ],
+        "friction": [
+          0.2,
+          0.4
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.03333333333333333,
+    "randomization": {
+      "height_error_m": 0.005
+    }
+  },
+  "seeded": false,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1a",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "purple_can",
+            "to": {
+              "at": "purple_can",
+              "left_cm": 8.0
+            }
+          }
+        ]
+      },
+      "idea": "We use the robot's built-in push skill to slide the soda can 8 cm to the left. This is highly reliable for a tall, heavy object like a can because it avoids any risk of the arm tipping it over or losing grip during a lift.",
+      "diagnosis": null,
+      "success": 0.0,
+      "grade": 0.3166666666666667,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "purple_can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 19.235,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "purple_can",
+          "required": true,
+          "passed": 2,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check moved(purple_can): passed in 0 of 24 runs; median measured 19.23 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 2 of 24 runs; median measured 0.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nRuns that stopped before the last step:\n- 13 runs: step 1 (push): push: push: end-effector target [0.16375777579256112, -0.2928726597848803, 0.058] is outside the workspace box [0.04, -0.28, -0.037000000000000005] .. [0.42, 0.28, 0.35]\n- 5 runs: step 1 (push): push: pass 2: cannot reach above [-0.113, -0.202] at a safe height\n- 4 runs: step 1 (push): push: purple_can is 15.6 cm from the target\n- 2 runs: step 1 (push): push: pass 3: cannot reach above [-0.089, -0.174] at a safe height\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on purple_can (24 runs), moving jaw on purple_can (16 runs)\nOne failed run, step by step:\n- step 1 (push): ERROR: push: push: end-effector target [0.03379065665436768, -0.24589052085435714, 0.058] is outside the workspace box [0.04, -0.28, -0.037000000000000005] .. [0.42, 0.28, 0.35] | purple_can moved 14.4 cm during this step (-12.0 forward, -6.3 left, -4.7 up) and is lying on its side\n  at the end: moved(purple_can) FAILED with 18.68 cm from the asked spot; resting(purple_can) FAILED with -0.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 0,
+      "label": "1b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 60,
+            "jaws": "sideways",
+            "object": "purple_can"
+          },
+          {
+            "do": "open",
+            "around": "purple_can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -3.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -1.0,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -3.0,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 5.0,
+              "left_cm": 8.0
+            },
+            "path": "over"
+          }
+        ]
+      },
+      "idea": "We grip the top part of the soda can with a sideways grip at a 60-degree tilt, lift it slightly to clear the table, carry it 8 cm to the left, set it down, and release it. This uses a direct pick-and-place approach.",
+      "diagnosis": null,
+      "success": 0.5833333333333334,
+      "grade": 0.8157936359515535,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "purple_can",
+          "required": true,
+          "passed": 14,
+          "of": 24,
+          "median": 1.595,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "purple_can",
+          "required": true,
+          "passed": 18,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "14 of 24 practice runs passed every check.\n- check moved(purple_can): passed in 14 of 24 runs; median measured 1.59 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 18 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on purple_can (4 runs), moving jaw on purple_can (12 runs), wrist camera on purple_can (1 runs)\n- step 4: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (1 runs)\n- step 5: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (2 runs)\n- step 6: arm on purple_can (1 runs), fixed jaw on purple_can (23 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (3 runs)\n- step 7: fixed jaw on purple_can (17 runs), moving jaw on purple_can (18 runs)\n- step 8: fixed jaw on purple_can (16 runs), moving jaw on purple_can (18 runs), wrist camera on purple_can (1 runs)\n- step 9: fixed jaw on purple_can (1 runs), moving jaw on purple_can (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 3 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 60, jaws sideways\n- step 2 (open): jaws open 7.3 cm\n- step 3 (move): grip point at [19.4, -13.6, 12.8] cm (forward, left, up from the base), jaws tilted 62 degrees\n- step 4 (close): the jaws stopped on something 6.8 cm wide\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [19.4, -5.6, 13.8] cm (forward, left, up from the base), jaws tilted 61 degrees | purple_can moved 11.6 cm during this step (+8.4 forward, +6.4 left, -4.7 up) and is lying on its side\n- step 7 (move): grip point at [19.4, -5.6, 12.8] cm (forward, left, up from the base), jaws tilted 61 degrees\n- step 8 (release): jaws open\n- step 9 (move): grip point at [19.4, -5.6, 19.8] cm (forward, left, up from the base), jaws tilted 58 degrees\n  at the end: moved(purple_can) FAILED with 8.98 cm from the asked spot; resting(purple_can) FAILED with 0.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "label": "2a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 60,
+            "jaws": "sideways",
+            "object": "purple_can"
+          },
+          {
+            "do": "open",
+            "around": "purple_can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -3.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 2.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 2.0,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -3.0,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 5.0,
+              "left_cm": 8.0
+            },
+            "path": "over"
+          }
+        ]
+      },
+      "idea": "Improve the pick-and-place method from plan 1b by dividing the carry into three distinct, linear phases: a straight vertical lift to clear the table, a horizontal move to the left, and a straight vertical descent to place it back down.",
+      "diagnosis": "In plan 1b, the step that moves the object left also lifts it at the same time (diagonal path). Because the soda can is tall and still in contact with the table at the beginning of this step, the diagonal move drags and tips the can over. Performing a separate vertical lift step before moving it sideways will prevent this tipping.",
+      "success": 0.5833333333333334,
+      "grade": 0.766075884959117,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "purple_can",
+          "required": true,
+          "passed": 14,
+          "of": 24,
+          "median": 1.45,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "purple_can",
+          "required": true,
+          "passed": 18,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "14 of 24 practice runs passed every check.\n- check moved(purple_can): passed in 14 of 24 runs; median measured 1.45 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 18 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on purple_can (4 runs), moving jaw on purple_can (12 runs), wrist camera on purple_can (1 runs)\n- step 4: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (1 runs)\n- step 5: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (2 runs)\n- step 6: fixed jaw on purple_can (23 runs), moving jaw on purple_can (23 runs), wrist camera on purple_can (2 runs)\n- step 7: fixed jaw on purple_can (18 runs), moving jaw on purple_can (18 runs)\n- step 8: fixed jaw on purple_can (18 runs), moving jaw on purple_can (18 runs), wrist camera on purple_can (1 runs)\n- step 9: fixed jaw on purple_can (17 runs), moving jaw on purple_can (19 runs), wrist camera on purple_can (4 runs)\n- step 10: arm on purple_can (1 runs), moving jaw on purple_can (5 runs), wrist camera on purple_can (2 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 3 in 1 runs, step 8 in 4 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 60, jaws sideways\n- step 2 (open): jaws open 7.1 cm\n- step 3 (move): grip point at [21.0, -11.7, 12.4] cm (forward, left, up from the base), jaws tilted 62 degrees | purple_can moved 0.7 cm during this step (+0.7 forward, +0.2 left, +0.0 up)\n- step 4 (close): the jaws stopped on something 5.9 cm wide\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [21.0, -11.7, 16.4] cm (forward, left, up from the base), jaws tilted 58 degrees | purple_can moved 10.4 cm during this step (+8.1 forward, -4.2 left, -5.0 up) and is lying on its side\n- step 7 (move): grip point at [21.0, -3.7, 16.4] cm (forward, left, up from the base), jaws tilted 60 degrees\n- step 8 (move): grip point at [21.0, -3.7, 12.4] cm (forward, left, up from the base), jaws tilted 62 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [21.0, -3.7, 19.4] cm (forward, left, up from the base), jaws tilted 58 degrees\n  at the end: moved(purple_can) FAILED with 15.68 cm from the asked spot; resting(purple_can) FAILED with 0.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "label": "2b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 45,
+            "jaws": "sideways",
+            "object": "purple_can"
+          },
+          {
+            "do": "open",
+            "around": "purple_can",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 1.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 1.0,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -5.0,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 5.0,
+              "left_cm": 8.0
+            },
+            "path": "over"
+          }
+        ]
+      },
+      "idea": "Grip the can lower down with a lower tilt angle of 45 degrees for a more secure grip, then execute a 3-step lift-shift-lower sequence to ensure the tall object does not tip or slip.",
+      "diagnosis": "In plan 1b, the step that moves the object left also lifts it at the same time (diagonal path). Because the soda can is tall and still in contact with the table at the beginning of this step, the diagonal move drags and tips the can over. Performing a separate vertical lift step before moving it sideways will prevent this tipping.",
+      "success": 0.2916666666666667,
+      "grade": 0.6031356584374217,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "purple_can",
+          "required": true,
+          "passed": 7,
+          "of": 24,
+          "median": 9.46,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "purple_can",
+          "required": true,
+          "passed": 13,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "7 of 24 practice runs passed every check.\n- check moved(purple_can): passed in 7 of 24 runs; median measured 9.46 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 13 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on purple_can (3 runs), moving jaw on purple_can (12 runs), wrist camera on purple_can (1 runs)\n- step 4: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (2 runs)\n- step 5: fixed jaw on purple_can (21 runs), moving jaw on purple_can (22 runs), wrist camera on purple_can (2 runs)\n- step 6: fixed jaw on purple_can (20 runs), moving jaw on purple_can (21 runs), wrist camera on purple_can (2 runs)\n- step 7: fixed jaw on purple_can (13 runs), moving jaw on purple_can (14 runs)\n- step 8: fixed jaw on purple_can (8 runs), moving jaw on purple_can (9 runs)\n- step 9: fixed jaw on purple_can (8 runs), moving jaw on purple_can (10 runs), wrist camera on purple_can (1 runs)\n- step 10: moving jaw on purple_can (2 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 3 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 45, jaws sideways\n- step 2 (open): jaws open 7.3 cm\n- step 3 (move): grip point at [19.4, -13.6, 12.8] cm (forward, left, up from the base), jaws tilted 46 degrees\n- step 4 (close): the jaws stopped on something 6.3 cm wide\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [19.4, -13.6, 15.8] cm (forward, left, up from the base), jaws tilted 44 degrees | purple_can moved 10.4 cm during this step (+9.1 forward, -1.3 left, -4.9 up) and is lying on its side\n- step 7 (move): grip point at [19.4, -5.6, 15.8] cm (forward, left, up from the base), jaws tilted 45 degrees\n- step 8 (move): grip point at [19.4, -5.6, 12.8] cm (forward, left, up from the base), jaws tilted 46 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [19.4, -5.6, 19.8] cm (forward, left, up from the base), jaws tilted 44 degrees\n  at the end: moved(purple_can) FAILED with 13.63 cm from the asked spot; resting(purple_can) FAILED with 0.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 60,
+            "jaws": "sideways",
+            "object": "purple_can"
+          },
+          {
+            "do": "open",
+            "around": "purple_can",
+            "extra_cm": 2.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -1.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 0.5,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -1.5,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 5.0,
+              "left_cm": 8.0
+            },
+            "path": "over"
+          }
+        ]
+      },
+      "idea": "Grip the can higher (up_cm -1.5) with tilt_deg 60 and sideways jaws to avoid colliding with the can't top rim, open the jaws wider (extra_cm 2.5) for a clean approach, and perform a single diagonal carry to keep the motion smooth.",
+      "diagnosis": "The gripper and camera collided with the top of the tall can during descent because a grip depth of up_cm -3.0 was too deep, causing the can to tip or be gripped insecurely so it fell during the lift. Gripping the can higher (up_cm -1.5) and opening the jaws wider will prevent collision.",
+      "success": 0.625,
+      "grade": 0.8887408491585393,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "purple_can",
+          "required": true,
+          "passed": 15,
+          "of": 24,
+          "median": 1.335,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "purple_can",
+          "required": true,
+          "passed": 21,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "15 of 24 practice runs passed every check.\n- check moved(purple_can): passed in 15 of 24 runs; median measured 1.33 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 21 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (1 runs)\n- step 5: fixed jaw on purple_can (23 runs), moving jaw on purple_can (23 runs)\n- step 6: fixed jaw on purple_can (22 runs), moving jaw on purple_can (22 runs)\n- step 7: fixed jaw on purple_can (19 runs), moving jaw on purple_can (20 runs)\n- step 8: fixed jaw on purple_can (19 runs), moving jaw on purple_can (18 runs)\n- step 9: fixed jaw on purple_can (4 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 7 in 2 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 60, jaws sideways\n- step 2 (open): jaws open 8.1 cm\n- step 3 (move): grip point at [21.0, -11.7, 12.9] cm (forward, left, up from the base), jaws tilted 62 degrees\n- step 4 (close): the jaws closed on nothing | purple_can moved 11.6 cm during this step (+10.4 forward, -1.1 left, -5.0 up) and is lying on its side\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [21.0, -3.7, 14.9] cm (forward, left, up from the base), jaws tilted 60 degrees\n- step 7 (move): grip point at [21.0, -3.7, 12.9] cm (forward, left, up from the base), jaws tilted 62 degrees\n- step 8 (release): jaws open\n- step 9 (move): grip point at [21.0, -3.7, 19.4] cm (forward, left, up from the base), jaws tilted 58 degrees\n  at the end: moved(purple_can) FAILED with 13.8 cm from the asked spot; resting(purple_can) FAILED with -0.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 75,
+            "jaws": "sideways",
+            "object": "purple_can"
+          },
+          {
+            "do": "open",
+            "around": "purple_can",
+            "extra_cm": 2.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -1.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 0.5,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": -1.5,
+              "left_cm": 8.0
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "purple_can",
+              "part": "top",
+              "up_cm": 5.0,
+              "left_cm": 8.0
+            },
+            "path": "over"
+          }
+        ]
+      },
+      "idea": "Use a steeper 75-degree tilt to keep the wrist camera and gripper body elevated and clear of the tall can't rim during descent, gripping at up_cm -1.5 and moving smoothly to prevent the can from slipping.",
+      "diagnosis": "The gripper and camera collided with the top of the tall can during descent because a grip depth of up_cm -3.0 was too deep, causing the can to tip or be gripped insecurely so it fell during the lift. Gripping the can higher (up_cm -1.5) and opening the jaws wider will prevent collision.",
+      "success": 0.9583333333333334,
+      "grade": 0.9996030088721559,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "purple_can",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 0.83,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "purple_can",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "23 of 24 practice runs passed every check.\n- check moved(purple_can): passed in 23 of 24 runs; median measured 0.83 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs)\n- step 5: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs)\n- step 6: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs)\n- step 7: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs)\n- step 8: fixed jaw on purple_can (24 runs), moving jaw on purple_can (24 runs), wrist camera on purple_can (1 runs)\n- step 9: fixed jaw on purple_can (5 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 7 in 2 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 75, jaws sideways\n- step 2 (open): jaws open 7.8 cm\n- step 3 (move): grip point at [19.1, -13.5, 13.1] cm (forward, left, up from the base), jaws tilted 80 degrees\n- step 4 (close): the jaws stopped on something 6.0 cm wide | purple_can moved 0.8 cm during this step (+0.6 forward, +0.6 left, -0.0 up)\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [19.1, -5.5, 15.1] cm (forward, left, up from the base), jaws tilted 79 degrees | purple_can moved 7.6 cm during this step (+0.4 forward, +7.5 left, +0.4 up)\n- step 7 (move): grip point at [19.1, -5.5, 13.1] cm (forward, left, up from the base), jaws tilted 75 degrees; BLOCKED: the gripper stopped 2.0 cm short of this, pressing on something | purple_can moved 0.7 cm during this step (+0.7 forward, -0.2 left, -0.2 up)\n- step 8 (release): jaws open | purple_can moved 0.7 cm during this step (+0.6 forward, +0.2 left, +0.2 up)\n- step 9 (move): grip point at [19.1, -5.5, 19.6] cm (forward, left, up from the base), jaws tilted 64 degrees\n  at the end: moved(purple_can) FAILED with 2.15 cm from the asked spot; resting(purple_can) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0",
+      "kept": true
+    }
+  ],
+  "revisions": 2,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 75,
+        "jaws": "sideways",
+        "object": "purple_can"
+      },
+      {
+        "do": "open",
+        "around": "purple_can",
+        "extra_cm": 2.5
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": -1.5
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "squeeze",
+        "seconds": 1
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": 0.5,
+          "left_cm": 8.0
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": -1.5,
+          "left_cm": 8.0
+        }
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": 5.0,
+          "left_cm": 8.0
+        },
+        "path": "over"
+      }
+    ]
+  },
+  "practice_success": 0.9583333333333334,
+  "chosen_revision": 2,
+  "chosen_label": "3b",
+  "heldout_untuned": {
+    "success": 0.86,
+    "n": 200,
+    "grade": 0.9763377405588872,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "purple_can",
+        "required": true,
+        "passed": 172,
+        "of": 200,
+        "median": 0.985,
+        "unit": "cm from the asked spot",
+        "limit": 2.0
+      },
+      {
+        "check": "resting",
+        "object": "purple_can",
+        "required": true,
+        "passed": 197,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "tuned": {
+    "validation_as_written": 0.8666666666666667,
+    "validation_tuned": 0.95,
+    "kept": true
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 76.56,
+        "jaws": "sideways",
+        "object": "purple_can",
+        "inset_cm": 1.48
+      },
+      {
+        "do": "open",
+        "around": "purple_can",
+        "extra_cm": 2.41
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": -2.0
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "squeeze",
+        "seconds": 1
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": 1.03,
+          "left_cm": 7.64
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": -1.35,
+          "left_cm": 8.17
+        }
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "purple_can",
+          "part": "top",
+          "up_cm": 3.82,
+          "left_cm": 9.37
+        },
+        "path": "over"
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.92,
+    "n": 200,
+    "grade": 0.9788454063599745,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "purple_can",
+        "required": true,
+        "passed": 185,
+        "of": 200,
+        "median": 0.81,
+        "unit": "cm from the asked spot",
+        "limit": 2.0
+      },
+      {
+        "check": "resting",
+        "object": "purple_can",
+        "required": true,
+        "passed": 195,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.92,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "45 of 48 practice runs passed every check.\n- check moved(purple_can): passed in 45 of 48 runs; median measured 0.73 cm from the asked spot; needed: 2.0\n- check resting(purple_can): passed in 47 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: wrist camera on purple_can (11 runs)\n- step 4: fixed jaw on purple_can (48 runs), moving jaw on purple_can (48 runs), wrist camera on purple_can (12 runs)\n- step 5: fixed jaw on purple_can (47 runs), moving jaw on purple_can (47 runs), wrist camera on purple_can (2 runs)\n- step 6: fixed jaw on purple_can (46 runs), moving jaw on purple_can (47 runs), wrist camera on purple_can (2 runs)\n- step 7: fixed jaw on purple_can (44 runs), moving jaw on purple_can (46 runs)\n- step 8: fixed jaw on purple_can (44 runs), moving jaw on purple_can (46 runs), wrist camera on purple_can (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 7 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 77, jaws sideways\n- step 2 (open): jaws open 8.2 cm\n- step 3 (move): grip point at [19.6, -13.3, 13.8] cm (forward, left, up from the base), jaws tilted 83 degrees\n- step 4 (close): the jaws stopped on something 6.6 cm wide | purple_can moved 1.1 cm during this step (+0.5 forward, +1.0 left, +0.0 up)\n- step 5 (squeeze): squeezed | purple_can moved 0.7 cm during this step (-0.5 forward, +0.5 left, +0.1 up)\n- step 6 (move): grip point at [19.6, -5.7, 16.9] cm (forward, left, up from the base), jaws tilted 81 degrees | power_adapter moved 1.4 cm during this step (+1.4 forward, -0.1 left, -0.0 up); purple_can moved 9.7 cm during this step (-1.9 forward, +8.2 left, -4.8 up) and is lying on its side\n- step 7 (move): grip point at [19.6, -5.2, 14.5] cm (forward, left, up from the base), jaws tilted 83 degrees\n- step 8 (release): jaws open\n- step 9 (move): grip point at [19.6, -4.0, 19.6] cm (forward, left, up from the base), jaws tilted 67 degrees\n  at the end: moved(purple_can) FAILED with 3.02 cm from the asked spot; resting(purple_can) FAILED with 0.0 cosine of its tilt from the start; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "task",
+      "key": "106cd19d6db6f492",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/101254_plan_106cd19d6db6f492",
+      "cost_usd": 0.006452,
+      "replayed": false
+    },
+    {
+      "stage": "plan",
+      "key": "c46dcfb2e925fba0",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/101310_plan_c46dcfb2e925fba0",
+      "cost_usd": 0.021574,
+      "replayed": false
+    },
+    {
+      "stage": "revise1",
+      "key": "9ab6b9dd3ebeac86",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/101328_plan_9ab6b9dd3ebeac86",
+      "cost_usd": 0.024343,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "f1caaca9f7fa7d30",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/101355_plan_f1caaca9f7fa7d30",
+      "cost_usd": 0.039098,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.0915,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 300.6
+}

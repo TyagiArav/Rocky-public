@@ -23,11 +23,19 @@ from pathlib import Path
 
 import numpy as np
 
-from rocky.sim.scene import SHAPES, SIZE_RANGE_M, TABLE_X, TABLE_Y, SceneSpec
+from rocky.sim.scene import HALF_HEIGHT_MAX_M, SHAPES, SIZE_RANGE_M, TABLE_X, TABLE_Y, SceneSpec
 
 REPO = Path(__file__).resolve().parents[2]
 MAX_OBJECTS = 6
-HEIGHT_RANGE_CM = (1.0, 12.0)
+HEIGHT_RANGE_CM = (1.0, 200 * HALF_HEIGHT_MAX_M)
+# Height is the one size a top-down picture cannot show. When a second camera sees the table from the side, its
+# frame goes along and the model reads heights from it.
+SIDE_PROMPT = (
+    "\nThe second picture shows the same table and the same objects from the side and a little above; the robot arm is "
+    "at the back. Use it only for height_cm: in it you can see how tall each object stands. Compare an object's height "
+    "with its own width, which both pictures show, and with the other objects. A tall object such as a standing can "
+    "or bottle looks short from above, so trust the side picture for it. Detect and box objects in the first picture only."
+)
 # Box format follows the object-detection example in Google's Robotics-ER docs.
 SCENE_PROMPT = (
     "This is a top-down view of a table in front of a robot arm. Detect every loose object lying on the "
@@ -149,7 +157,8 @@ def detections_to_spec(detections: list[dict], calibration, width: int, height: 
             size = [float(np.mean(half)), h_cm / 200]
         else:
             size = [float(np.mean(half))]
-        clipped = [float(np.clip(s, lo, hi)) for s in size]
+        tall = det["shape"] in ("box", "cylinder")  # their last size is half the height, which may exceed the width range
+        clipped = [float(np.clip(s, lo, HALF_HEIGHT_MAX_M if tall and i == len(size) - 1 else hi)) for i, s in enumerate(size)]
         if not np.allclose(clipped, size):
             problems.append(f"{label!r}: size {np.round(size, 3).tolist()} m clipped to the {lo}-{hi} m range the sim supports")
         obj = dict(name=_name(label, taken), shape=det["shape"], size=clipped, pos=[float(pos[0]), float(pos[1])])
@@ -169,9 +178,11 @@ def detections_to_spec(detections: list[dict], calibration, width: int, height: 
 
 
 def scene_from_image(client, image_png: bytes, calibration, width: int, height: int, camera_xyz=None,
-                     tag: str = "scene_spec", **options) -> SceneEstimate:
-    """One Gemini call on one frame, then geometry. `camera_xyz` enables the tall-object correction."""
-    reply = client.call("spatial", SCENE_PROMPT.format(max_objects=MAX_OBJECTS), images=[image_png], tag=tag, **options)
+                     tag: str = "scene_spec", side_png: bytes | None = None, **options) -> SceneEstimate:
+    """One Gemini call on one frame, then geometry. `camera_xyz` enables the tall-object correction.
+    `side_png`, a view of the same table from the side, is sent along for the height guesses."""
+    prompt = SCENE_PROMPT.format(max_objects=MAX_OBJECTS) + (SIDE_PROMPT if side_png else "")
+    reply = client.call("spatial", prompt, images=[image_png] + ([side_png] if side_png else []), tag=tag, **options)
     detections, problems = parse_detections(reply.text)
     estimate = detections_to_spec(detections, calibration, width, height, camera_xyz)
     estimate.problems = problems + estimate.problems

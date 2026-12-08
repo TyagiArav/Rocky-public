@@ -1,0 +1,656 @@
+{
+  "experience": "",
+  "command": "push the charging block away from you 4 centimeters",
+  "name": null,
+  "understanding": "The user wants to push the charging block 4 centimeters further away from the robot's base.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "moved",
+      "object": "charger_block",
+      "forward_cm": 4.0,
+      "left_cm": 0.0
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "charger_block",
+      "shape": "box",
+      "size": [
+        0.03405787116572058,
+        0.026512999011659075,
+        0.015
+      ],
+      "pos": [
+        0.242918535282021,
+        0.011446378994402321
+      ],
+      "yaw": -0.1293016058308238,
+      "mass": [
+        0.05,
+        0.1
+      ],
+      "friction": [
+        0.3,
+        0.6
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "charger_block",
+        "shape": "box",
+        "size": [
+          0.03405787116572058,
+          0.026512999011659075,
+          0.015
+        ],
+        "pos": [
+          0.242918535282021,
+          0.011446378994402321
+        ],
+        "yaw": -0.1293016058308238,
+        "mass": [
+          0.05,
+          0.1
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.03333333333333333,
+    "randomization": {
+      "height_error_m": 0.005
+    }
+  },
+  "seeded": false,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0
+          },
+          {
+            "do": "push",
+            "object": "charger_block",
+            "to": {
+              "at": "charger_block",
+              "part": "centre",
+              "forward_cm": 4.0,
+              "left_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Use the robot's built-in push skill to slide the charging block forward by 4 cm. This uses the pre-existing push motion that automatically plans the approach and contact.",
+      "diagnosis": null,
+      "success": 0.7916666666666666,
+      "grade": 0.8952414336218686,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 0.55,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "19 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 23 of 24 runs; median measured 0.55 cm from the asked spot; needed: 1.6\n- arm never touched the table: 19 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: arm on the table (5 runs), fixed jaw on charger_block (2 runs), moving jaw on charger_block (4 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 0.5 cm\n- step 3 (push): charger_block is 0.5 cm from the target | charger_block moved 4.5 cm during this step (+4.5 forward, +0.2 left, -0.0 up)\n  at the end: moved(charger_block) passed with 0.5 cm from the asked spot; arm-table contacts 13",
+      "kept": true
+    },
+    {
+      "revision": 0,
+      "label": "1b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": -5.0,
+              "left_cm": 0.0,
+              "up_cm": 5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": -5.0,
+              "left_cm": 0.0,
+              "up_cm": 1.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": 2.0,
+              "left_cm": 0.0,
+              "up_cm": 1.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": 2.0,
+              "left_cm": 0.0,
+              "up_cm": 5.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Manually execute the push by moving the closed gripper to a starting position behind the block, lowering it close to the table, and moving it straight forward by the required distance.",
+      "diagnosis": null,
+      "success": 0.0,
+      "grade": 0.6881528481353033,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 3.27,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 0 of 24 runs; median measured 3.27 cm from the asked spot; needed: 1.6\n- arm never touched the table: 23 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: moving jaw on charger_block (11 runs)\n- step 4: fixed jaw on charger_block (2 runs), moving jaw on charger_block (19 runs)\n- step 5: arm on the table (1 runs), fixed jaw on charger_block (15 runs), moving jaw on charger_block (20 runs)\n- step 6: fixed jaw on charger_block (15 runs), moving jaw on charger_block (19 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 4 in 19 runs, step 5 in 19 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 0.5 cm\n- step 3 (move): grip point at [21.6, 2.8, 5.0] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 4 (move): grip point at [21.6, 2.8, 1.0] cm (forward, left, up from the base), jaws tilted 83 degrees; BLOCKED: the gripper stopped 2.4 cm short of this, pressing on something\n- step 5 (move): grip point at [28.6, 2.8, 1.0] cm (forward, left, up from the base), jaws tilted 74 degrees; BLOCKED: the gripper stopped 2.0 cm short of this, pressing on something | charger_block moved 6.1 cm during this step (+6.1 forward, -0.2 left, +0.0 up)\n- step 6 (move): grip point at [28.6, 2.8, 5.0] cm (forward, left, up from the base), jaws tilted 80 degrees\n  at the end: moved(charger_block) FAILED with 3.01 cm from the asked spot; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "label": "2",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "top",
+              "forward_cm": -4.5,
+              "up_cm": 3.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "top",
+              "forward_cm": -4.5,
+              "up_cm": -1.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "top",
+              "forward_cm": 1.5,
+              "up_cm": -1.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "top",
+              "forward_cm": 1.5,
+              "up_cm": 4.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "An improved manual push that approaches from above and behind the block, lowers to 1.5 cm above the table, and pushes straight forward by the required distance using a linear path before retracting upwards.",
+      "diagnosis": "The built-in push skill scrapes the arm against the table because it lowers the gripper all the way to the table surface. A manual push with a controlled height of 1.5 cm above the table (the middle of the 3 cm tall charging block) or a pick-and-place task avoids any table contact.",
+      "success": 0.0,
+      "grade": 0.8436085365642009,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 2.5949999999999998,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 0 of 24 runs; median measured 2.59 cm from the asked spot; needed: 1.6\n- arm never touched the table: 23 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on charger_block (10 runs), moving jaw on charger_block (24 runs)\n- step 5: arm on the table (1 runs), fixed jaw on charger_block (20 runs), moving jaw on charger_block (24 runs)\n- step 6: fixed jaw on charger_block (20 runs), moving jaw on charger_block (23 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 4 in 23 runs, step 5 in 23 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 0.5 cm\n- step 3 (move): grip point at [22.1, 2.8, 6.1] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 4 (move): grip point at [22.1, 2.8, 1.6] cm (forward, left, up from the base), jaws tilted 84 degrees; BLOCKED: the gripper stopped 2.4 cm short of this, pressing on something | charger_block moved 0.8 cm during this step (+0.8 forward, +0.1 left, -0.1 up)\n- step 5 (move): grip point at [28.1, 2.8, 1.6] cm (forward, left, up from the base), jaws tilted 74 degrees; BLOCKED: the gripper stopped 2.0 cm short of this, pressing on something | charger_block moved 5.2 cm during this step (+5.2 forward, -0.2 left, -0.0 up)\n- step 6 (move): grip point at [28.1, 2.8, 7.1] cm (forward, left, up from the base), jaws tilted 80 degrees\n  at the end: moved(charger_block) FAILED with 2.6 cm from the asked spot; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3",
+      "plan": {
+        "steps": [
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0
+          },
+          {
+            "do": "push",
+            "object": "charger_block",
+            "to": {
+              "at": "charger_block",
+              "part": "centre",
+              "forward_cm": 4.0,
+              "left_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Improve the high-performing built-in push method by adding a 'look' step at the start to get the precise randomized coordinates of the charger block before executing the push.",
+      "diagnosis": "The previous manual push plan failed because the start position was too close to the block, causing premature contact and pushing the block too far. Additionally, the lack of a 'look' action meant that the randomized initial block positions led to positioning errors.",
+      "success": 0.7916666666666666,
+      "grade": 0.8952414336218686,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 0.55,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "19 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 23 of 24 runs; median measured 0.55 cm from the asked spot; needed: 1.6\n- arm never touched the table: 19 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: arm on the table (5 runs), fixed jaw on charger_block (2 runs), moving jaw on charger_block (4 runs)\nOne failed run, step by step:\n- step 1 (look): looked: charger_block at [26.6, 2.8] cm\n- step 2 (posture): tilt 90, jaws radial\n- step 3 (open): jaws open 0.5 cm\n- step 4 (push): charger_block is 0.5 cm from the target | charger_block moved 4.5 cm during this step (+4.5 forward, +0.2 left, -0.0 up)\n  at the end: moved(charger_block) passed with 0.5 cm from the asked spot; arm-table contacts 13"
+    },
+    {
+      "revision": 3,
+      "label": "4",
+      "plan": {
+        "steps": [
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": -5.0,
+              "up_cm": 1.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": 0.0,
+              "up_cm": 1.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "bottom",
+              "forward_cm": 0.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "An improved manual push using the 'over' path to safely move behind the block first, then performing a controlled linear push at 1.5 cm height to guarantee no contact with the table.",
+      "diagnosis": "The built-in 'push' skill in Plan 3 occasionally went too low during its trajectory, resulting in the robot's arm touching the table. Additionally, manual push Plan 2 failed because it did not use the 'over' path when moving to the start position behind the block, leading to an accidental collision that knocked the block out of place before the push.",
+      "success": 0.5,
+      "grade": 0.9327151668153505,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 13,
+          "of": 24,
+          "median": 1.53,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "12 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 13 of 24 runs; median measured 1.53 cm from the asked spot; needed: 1.6\n- arm never touched the table: 22 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: moving jaw on charger_block (15 runs)\n- step 5: arm on the table (2 runs), fixed jaw on charger_block (9 runs), moving jaw on charger_block (16 runs)\n- step 6: fixed jaw on charger_block (9 runs), moving jaw on charger_block (13 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 4 in 13 runs, step 5 in 13 runs\nOne failed run, step by step:\n- step 1 (look): looked: charger_block at [24.3, 0.5] cm\n- step 2 (posture): tilt 90, jaws radial\n- step 3 (open): jaws open 0.5 cm\n- step 4 (move): grip point at [19.3, 0.5, 1.5] cm (forward, left, up from the base), jaws tilted 77 degrees; BLOCKED: the gripper stopped 3.3 cm short of this, pressing on something | charger_block moved 1.9 cm during this step (+1.9 forward, -0.0 left, -0.1 up)\n- step 5 (move): grip point at [24.3, 0.5, 1.5] cm (forward, left, up from the base), jaws tilted 71 degrees; BLOCKED: the gripper stopped 2.8 cm short of this, pressing on something | charger_block moved 4.2 cm during this step (+4.2 forward, -0.1 left, +0.0 up)\n- step 6 (move): grip point at [24.3, 0.5, 8.0] cm (forward, left, up from the base), jaws tilted 81 degrees\n  at the end: moved(charger_block) FAILED with 2.42 cm from the asked spot; arm-table contacts 0"
+    },
+    {
+      "revision": 4,
+      "label": "5a",
+      "plan": {
+        "steps": [
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0
+          },
+          {
+            "do": "push",
+            "object": "charger_block",
+            "to": {
+              "at": "charger_block",
+              "part": "centre",
+              "forward_cm": 5.0,
+              "left_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Improve the high-performing built-in push skill by adding a 'look' step to get precise coordinates, and pushing to 5.0 cm instead of 4.0 cm to ensure the 4.0 cm threshold is met reliably even with slight slips.",
+      "diagnosis": "In Plan 4, the manual approach to forward_cm -5.0 cm (which is 19.3 cm forward from the base) was too close to the robot's body for a tilt of 90 degrees, causing the gripper to collide with the block during the descent. Built-in push and grip-and-move are more reliable because the planner handles the approach automatically or from a higher clearance.",
+      "success": 0.5416666666666666,
+      "grade": 0.85885288882288,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 15,
+          "of": 24,
+          "median": 1.28,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "13 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 15 of 24 runs; median measured 1.28 cm from the asked spot; needed: 1.6\n- arm never touched the table: 18 of 24 runs\nRuns that stopped before the last step:\n- 1 runs: step 4 (push): push: charger_block is 3.2 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: arm on the table (6 runs), fixed jaw on charger_block (3 runs), moving jaw on charger_block (5 runs)\nOne failed run, step by step:\n- step 1 (look): looked: charger_block at [22.3, 0.5] cm\n- step 2 (posture): tilt 90, jaws radial\n- step 3 (open): jaws open 0.5 cm\n- step 4 (push): charger_block is 0.6 cm from the target | charger_block moved 5.6 cm during this step (+5.6 forward, +0.2 left, +0.0 up)\n  at the end: moved(charger_block) FAILED with 1.63 cm from the asked spot; arm-table contacts 0"
+    },
+    {
+      "revision": 4,
+      "label": "5b",
+      "plan": {
+        "steps": [
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "charger_block"
+          },
+          {
+            "do": "open",
+            "around": "charger_block"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "centre",
+              "forward_cm": 5.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "charger_block",
+              "part": "centre",
+              "forward_cm": 5.0,
+              "up_cm": 6.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Grip the charger block from above across its narrow (5.3 cm) side, slide it forward by 5.0 cm, and then release it, avoiding any manual push inaccuracies.",
+      "diagnosis": "In Plan 4, the manual approach to forward_cm -5.0 cm (which is 19.3 cm forward from the base) was too close to the robot's body for a tilt of 90 degrees, causing the gripper to collide with the block during the descent. Built-in push and grip-and-move are more reliable because the planner handles the approach automatically or from a higher clearance.",
+      "success": 0.625,
+      "grade": 0.8318702630050625,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger_block",
+          "required": true,
+          "passed": 19,
+          "of": 24,
+          "median": 0.99,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        }
+      ],
+      "feedback": "15 of 24 practice runs passed every check.\n- check moved(charger_block): passed in 19 of 24 runs; median measured 0.99 cm from the asked spot; needed: 1.6\n- arm never touched the table: 18 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on charger_block (3 runs)\n- step 5: fixed jaw on charger_block (24 runs), moving jaw on charger_block (24 runs)\n- step 6: arm on the table (3 runs), fixed jaw on charger_block (24 runs), moving jaw on charger_block (24 runs), wrist camera on charger_block (3 runs)\n- step 7: arm on the table (5 runs), fixed jaw on charger_block (20 runs), moving jaw on charger_block (19 runs), wrist camera on charger_block (1 runs)\n- step 8: arm on the table (2 runs), fixed jaw on charger_block (3 runs), wrist camera on charger_block (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 4 in 3 runs, step 6 in 1 runs\nOne failed run, step by step:\n- step 1 (look): looked: charger_block at [26.6, 2.8] cm\n- step 2 (posture): tilt 90, jaws narrow\n- step 3 (open): jaws open 6.6 cm\n- step 4 (move): grip point at [26.6, 2.8, 1.5] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 5 (close): the jaws stopped on something 5.5 cm wide | charger_block moved 0.8 cm during this step (-0.1 forward, -0.8 left, -0.1 up)\n- step 6 (move): grip point at [31.6, 2.8, 1.5] cm (forward, left, up from the base), jaws tilted 78 degrees | charger_block moved 6.6 cm during this step (+6.5 forward, +0.9 left, -0.0 up)\n- step 7 (release): jaws open\n- step 8 (move): grip point at [31.6, 2.8, 7.5] cm (forward, left, up from the base), jaws tilted 79 degrees\n  at the end: moved(charger_block) FAILED with 2.42 cm from the asked spot; arm-table contacts 0"
+    }
+  ],
+  "revisions": 4,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "radial"
+      },
+      {
+        "do": "open",
+        "cm": 0
+      },
+      {
+        "do": "push",
+        "object": "charger_block",
+        "to": {
+          "at": "charger_block",
+          "part": "centre",
+          "forward_cm": 4.0,
+          "left_cm": 0.0
+        }
+      }
+    ]
+  },
+  "practice_success": 0.7916666666666666,
+  "chosen_revision": 0,
+  "chosen_label": "1a",
+  "heldout_untuned": {
+    "success": 0.76,
+    "n": 200,
+    "grade": 0.8798150464593109,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "charger_block",
+        "required": true,
+        "passed": 198,
+        "of": 200,
+        "median": 0.58,
+        "unit": "cm from the asked spot",
+        "limit": 1.6
+      }
+    ],
+    "clean": 152,
+    "completed": 199
+  },
+  "tuned": {
+    "validation_as_written": 0.9833333333333333,
+    "validation_tuned": 0.95,
+    "kept": false
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "radial"
+      },
+      {
+        "do": "open",
+        "cm": 0
+      },
+      {
+        "do": "push",
+        "object": "charger_block",
+        "to": {
+          "at": "charger_block",
+          "part": "centre",
+          "forward_cm": 4.0,
+          "left_cm": 0.0
+        }
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.76,
+    "n": 200,
+    "grade": 0.8798150464593109,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "charger_block",
+        "required": true,
+        "passed": 198,
+        "of": 200,
+        "median": 0.58,
+        "unit": "cm from the asked spot",
+        "limit": 1.6
+      }
+    ],
+    "clean": 152,
+    "completed": 199
+  },
+  "heldout_n": 200,
+  "success": 0.76,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "31 of 48 practice runs passed every check.\n- check moved(charger_block): passed in 46 of 48 runs; median measured 0.59 cm from the asked spot; needed: 1.6\n- arm never touched the table: 31 of 48 runs\nRuns that stopped before the last step:\n- 1 runs: step 3 (push): push: charger_block is 2.1 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: arm on the table (17 runs), fixed jaw on charger_block (7 runs), moving jaw on charger_block (11 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 0.5 cm\n- step 3 (push): charger_block is 1.7 cm from the target | charger_block moved 5.7 cm during this step (+5.7 forward, -0.1 left, +0.0 up)\n  at the end: moved(charger_block) FAILED with 1.74 cm from the asked spot; arm-table contacts 66",
+  "calls": [
+    {
+      "stage": "task",
+      "key": "857d8cb23d0b593d",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/103026_plan_857d8cb23d0b593d",
+      "cost_usd": 0.004726,
+      "replayed": false
+    },
+    {
+      "stage": "plan",
+      "key": "e84f0cc6c734684c",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/103040_plan_e84f0cc6c734684c",
+      "cost_usd": 0.019026,
+      "replayed": false
+    },
+    {
+      "stage": "revise1",
+      "key": "314658d82bdafabc",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/103108_plan_314658d82bdafabc",
+      "cost_usd": 0.035957,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "3586cc6b95f5d158",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/103126_plan_3586cc6b95f5d158",
+      "cost_usd": 0.029921,
+      "replayed": false
+    },
+    {
+      "stage": "revise3",
+      "key": "5d31f69de3afa837",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/103146_plan_5d31f69de3afa837",
+      "cost_usd": 0.028987,
+      "replayed": false
+    },
+    {
+      "stage": "revise4",
+      "key": "d3743ab93b2f328c",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/103214_plan_d3743ab93b2f328c",
+      "cost_usd": 0.041498,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.1601,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 205.1
+}

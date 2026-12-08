@@ -39,6 +39,7 @@ REGION_X, REGION_Y = (0.07, 0.37), (-0.175, 0.175)  # the part of the mat object
 SAME_SIZE = 0.4  # a lost object is re-found in a blob whose sides are within this fraction of its own
 MATCH_M = 0.05  # an object is the nearest blob within this distance of where it last was
 DEFAULT_HEIGHT_M = 0.03
+SCAN_BRUSH = 0.15  # a scan keeps a blob with up to this share of it inside the grown arm outline
 ARM_GROW_PX = 14  # the drawn arm is grown by this much: model error, cables, and the arm moving between frame and joints
 SEARCH_PX = 24  # how far a part-hidden object may have moved since its last clean view, per update
 VISIBLE_REACH_M = 0.12  # a part-hidden object is looked for this far from where it last was
@@ -189,14 +190,20 @@ def bright(frame_bgr, cam: OverheadCamera) -> np.ndarray:
     return (cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY) > BRIGHT) & _region_mask(cam, frame_bgr.shape)
 
 
-def blobs(white: np.ndarray, cam: OverheadCamera, arm: np.ndarray | None = None, min_px: int = 250) -> list[dict]:
+def blobs(white: np.ndarray, cam: OverheadCamera, arm: np.ndarray | None = None, min_px: int = 250,
+          brush: float = 0.0) -> list[dict]:
     """Bright connected regions the arm does not touch, each with its outline's rectangle on the table plane.
 
-    A region that reaches the (grown) arm is left out: part of it may be the arm, or hidden by it."""
+    A region that reaches the (grown) arm is left out: part of it may be the arm, or hidden by it. With
+    `brush`, a region is kept when no more than that share of it lies inside the grown outline: an object
+    resting beside the folded arm only reaches the margin drawn round the arm, not the arm."""
     import cv2
 
     n, labels, stats, _ = cv2.connectedComponentsWithStats(white.astype(np.uint8), connectivity=8)
     touching = set(np.unique(labels[arm]).tolist()) if arm is not None else set()
+    if brush and touching:
+        inside = np.bincount(labels[arm], minlength=n)
+        touching = {i for i in touching if inside[i] > brush * stats[i][cv2.CC_STAT_AREA]}
     out = []
     for i in range(1, n):
         if stats[i][cv2.CC_STAT_AREA] < min_px or i in touching:
@@ -364,7 +371,7 @@ def update(objects: list[Tracked], frame_bgr, cam: OverheadCamera, arm: np.ndarr
     it is placed from the piece that still shows, and keeps its last position when too little does."""
     when = time.time() if when is None else when
     white = bright(frame_bgr, cam)
-    found = [b for b in blobs(white, cam, arm) if is_object(b)]
+    found = [b for b in blobs(white, cam, arm, brush=SCAN_BRUSH) if is_object(b)]
     used, lost = set(), []
     for obj in objects:
         h = 2 * obj.spec.half_height
@@ -418,7 +425,7 @@ def _fresh_name(base: str, taken: set[str]) -> str:
 
 
 def scan(frame_bgr, cam: OverheadCamera, client=None, arm: np.ndarray | None = None, when: float | None = None,
-         view=(640, 480)) -> tuple[list[Tracked], list[str]]:
+         view=(640, 480), side_bgr=None) -> tuple[list[Tracked], list[str]]:
     """What is on the table. Returns (objects, notes).
 
     Geometry comes from the bright blobs. With a Gemini client, one scene call (the same one the sim lab
@@ -429,7 +436,7 @@ def scan(frame_bgr, cam: OverheadCamera, client=None, arm: np.ndarray | None = N
 
     when = time.time() if when is None else when
     white = bright(frame_bgr, cam)
-    found = [b for b in blobs(white, cam, arm) if is_object(b)]
+    found = [b for b in blobs(white, cam, arm, brush=SCAN_BRUSH) if is_object(b)]
     notes, guesses = [], []
     if client is not None and found:
         from rocky.perception.scene_spec import scene_from_image
@@ -441,7 +448,11 @@ def scan(frame_bgr, cam: OverheadCamera, client=None, arm: np.ndarray | None = N
         crop = frame_bgr[:, (W - keep) // 2:(W - keep) // 2 + keep] if W / H > w / h else frame_bgr
         small = cv2.resize(crop, (w, h), interpolation=cv2.INTER_AREA)
         ok, png = cv2.imencode(".png", small)
-        est = scene_from_image(client, png.tobytes(), cal, w, h, cam.xyz, tag="scene_real")
+        side = None
+        if side_bgr is not None:  # heights are read from the side view; 720 px on the long side is plenty
+            k = 720 / max(side_bgr.shape[:2])
+            side = cv2.imencode(".png", cv2.resize(side_bgr, None, fx=k, fy=k, interpolation=cv2.INTER_AREA))[1].tobytes()
+        est = scene_from_image(client, png.tobytes(), cal, w, h, cam.xyz, tag="scene_real", side_png=side)
         notes += est.problems
         if est.ok:
             guesses = [(o, d) for o, d in zip(est.spec.objects, est.detections)]
@@ -456,6 +467,11 @@ def scan(frame_bgr, cam: OverheadCamera, client=None, arm: np.ndarray | None = N
             o, det = guesses[j]
             height, shape, name, label = 2 * o.half_height, o.shape, o.name, det["label"]
         xy, (hx, hy) = footprint(blob, cam, height)
+        if shape == "cylinder" and j is not None:
+            # A dark can shows the camera only its bright lid, which is narrower than its body; Gemini boxes the
+            # whole can. Its radius is taken when larger, within reason.
+            r = float(np.clip(guesses[j][0].size[0], (hx + hy) / 2, 1.6 * (hx + hy) / 2))
+            hx = hy = r
         size = {"box": (hx, hy, height / 2), "cylinder": ((hx + hy) / 2, height / 2), "sphere": ((hx + hy) / 2,)}[shape]
         spec = ObjectSpec(name=_fresh_name(name or "object_1", taken), shape=shape, size=tuple(float(s) for s in size),
                           pos=(float(xy[0]), float(xy[1])))

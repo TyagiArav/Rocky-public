@@ -142,16 +142,7 @@ class TaskSim(SimBackend):
                                          size=np.asarray(c.get("seen_size", [1, 1, 1]), dtype=float), yaw=float(c.get("seen_yaw", 0.0)))
         torque = float(cfg.get("grip_torque", 3.35))
         self.model.actuator_forcerange[self._gripper_act] = [-torque, torque]
-        home = self._home
-        rise = tallest + START_ABOVE_M - (self.kin.fk(home)[2] - self.table_z)
-        if rise > 0:  # something tall: the arm starts above it, not inside it
-            above = self.kin.fk(home) + [0.0, 0.0, rise]
-            for pitch in (1.3, 0.9, None):
-                home, err = self.kin.solve(above, self._home, pitch=pitch)
-                if err < 5e-3:
-                    break
-            else:
-                raise ValueError(f"no start pose above an object {tallest * 100:.0f} cm tall")
+        home = start_pose(self.kin, self.table_z, tallest, self._home)
         q0 = np.append(home + np.asarray(cfg.get("home_noise", np.zeros(5)), dtype=float), HOME[5])
         if "start_joints" in cfg:
             q0 = np.asarray(cfg["start_joints"], dtype=float)
@@ -256,3 +247,18 @@ class TaskSim(SimBackend):
         cam.distance, cam.azimuth, cam.elevation = distance, azimuth, elevation
         self._film.update_scene(self.data, camera=cam)
         return self._film.render()
+
+
+def start_pose(kin, table_z: float, tallest_m: float, home=None) -> np.ndarray:
+    """Arm joints a plan starts from: the home pose, raised if need be so the tip is above the tallest object.
+    Practice starts here, and a real arm is brought here from rest (the `ready` skill) before a plan runs."""
+    home = home_arm(kin, table_z) if home is None else home
+    rise = tallest_m + START_ABOVE_M - (kin.fk(home)[2] - table_z)
+    if rise <= 0:
+        return home
+    above = kin.fk(home) + [0.0, 0.0, rise]  # something tall: the arm starts above it, not inside it
+    for pitch in (1.3, 0.9, None):
+        q, err = kin.solve(above, home, pitch=pitch)
+        if err < 5e-3:
+            return q
+    raise ValueError(f"no start pose above an object {tallest_m * 100:.0f} cm tall")
