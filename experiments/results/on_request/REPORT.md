@@ -116,7 +116,7 @@ What it shows:
 
 ## On the real arm (8 December, morning)
 
-Seven typed commands went to the real arm at 0.4 rad/s. Four did what was asked, one failed on the arm, one failed
+Eight typed commands went to the real arm at 0.4 rad/s. Four did what was asked, two failed on the arm (both the can), one failed
 before the fixes below, and one was refused in sim so the arm never moved.
 
 | # | Command | Plan Gemini chose | What happened on the arm |
@@ -128,6 +128,14 @@ before the fixes below, and one was refused in sim so the arm never moved.
 | 5 | pick up the charging block and hold it up | none good enough | **Refused.** Best plan passed 42% of 200 held-out sim runs (needs 60%), so the arm did not move. |
 | 6 | move the charging block to the right 3 centimeters (again) | stored push, reused | **Worked.** 0.75 cm from the asked spot, confirmed by the command's own camera check. |
 | 7 | move the charging block to the left 4 centimeters, then touch its top | push, look, touch (7 steps) | **Worked.** 1.4 cm from the asked spot (limit 1.6 cm, so only just), then the side camera shows the touch. |
+
+| 8 | crush the soda can and move it to the right 5 centimeters | stored side grip near the rim, with check-and-retry | **Failed.** The scan read the can as 12 cm tall (it is nearer 15), so the open jaws came down onto its top and knocked it over. Check-and-retry saw the can was not where it was being put, went back three times, closed on nothing each time and gave up; the command reported the failure. |
+
+The can's height is the open problem. Gemini's number flips between 12 and 14.5 cm from one scan to the next even
+with the side camera's frame (nine scans of one scene: six said 14 to 14.5, three said 12), and taking the middle of
+three readings still came out at 12 in the run that mattered. Two tries at computing it from the overhead picture
+(the lid's lean against the can's body, and against Gemini's box) disagreed with each other by centimetres. What is
+left is to measure it: touch the top with the closed jaws and read the height from the joints. That is not built.
 
 A push "away from you 4 centimeters" was planned (76% held-out) but not run: the charger would have stopped about
 1 cm from the pen, which the tracker cannot see and the rehearsal does not know about.

@@ -39,6 +39,9 @@ FRAME_LATENCY_S = 0.1  # roughly how long before its file is written a feed fram
 FEED_DIR = FEED_FILE.parent
 
 
+TALL_M = 0.08  # an object at least this tall has its height read three times in a scan
+
+
 def feed_path(name: str) -> Path:
     """Where `rocky camera-feed` publishes camera `name`. The wrist camera keeps the original
     feed.jpg, which `look` reads; every other camera gets feed_<name>.jpg beside it."""
@@ -526,6 +529,15 @@ class RealBackend:
         frame, arm, at = self._overhead()
         side = _feed_frame("side") if client is not None else None  # a side camera, when there is one, shows heights
         self.objects, notes = tracker.scan(frame, self._camera()[0], client, arm, when=at, side_bgr=side)
+        if client is not None and any(o.spec.half_height >= TALL_M / 2 for o in self.objects):
+            # A tall object's height is a guess that moves by centimetres between calls, and its place on the table
+            # and the room the arm leaves above it both hang on it: take three readings and keep the middle one.
+            runs = [(self.objects, notes, at)]
+            for _ in range(2):
+                frame, arm, at = self._overhead(newer_than=at)
+                runs.append(tracker.scan(frame, self._camera()[0], client, arm, when=at, side_bgr=_feed_frame("side")) + (at,))
+            runs.sort(key=lambda r: max((o.spec.half_height for o in r[0]), default=0.0))
+            self.objects, notes, at = runs[1]
         self._seen_frame_at = at
         self._save_scene()
         return dict(objects=[o.to_dict() for o in self.objects], notes=notes)
