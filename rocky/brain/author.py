@@ -38,7 +38,7 @@ import numpy as np
 
 from rocky.io.backends import START_SPEED_CAP
 from rocky.sim import checks
-from rocky.sim.scene import SIZE_RANGE_M, TABLE_X, TABLE_Y
+from rocky.sim.scene import TABLE_X, TABLE_Y
 from rocky.skills import plan as P
 
 REPO = Path(__file__).resolve().parents[2]
@@ -46,6 +46,7 @@ RESULTS = REPO / "experiments" / "results" / "on_request"
 PLAN_LIBRARY = REPO / "data" / "skills" / "plans.json"
 MIN_SUCCESS, HELDOUT_N, PRACTICE_N = 0.6, 200, 24
 PRACTICE_SEED, TUNE_SEED, HELDOUT_SEED = 50_000, 60_000, 70_000
+IMAGINED_SIZE_M = (0.004, 0.08)  # half-extents an imagined object may have
 GOOD_ENOUGH = 0.9  # practice success at which revising stops
 _ENVS: dict = {}
 
@@ -194,7 +195,7 @@ def read_task(client, command: str, objects: list[dict], image_png: bytes | None
                 size = [float(v) / 200.0 for v in im["size_cm"]]
                 shape = im["shape"]
                 size = {"box": size[:3], "cylinder": size[:2], "sphere": size[:1]}[shape]
-                size = [float(np.clip(v, *SIZE_RANGE_M)) for v in size]
+                size = [float(np.clip(v, *IMAGINED_SIZE_M)) for v in size]
                 pos = [float(np.clip(im["forward_cm"] / 100.0, TABLE_X[0] + 0.04, TABLE_X[1] - 0.06)), float(np.clip(im["left_cm"] / 100.0, TABLE_Y[0] + 0.06, TABLE_Y[1] - 0.06))]
                 name = re.sub(r"[^a-z0-9_]", "_", str(im["name"]).lower()) or "thing"
                 if name in [o["name"] for o in scene]:
@@ -552,21 +553,36 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
                   min_success=min_success, final_feedback=feedback(episodes, final), calls=calls,
                   gemini_calls=len(calls), gemini_cost_usd=round(sum(c["cost_usd"] for c in calls), 4))
     if out_dir is not None:
-        out_dir = Path(out_dir)
-        show = next((i for i, e in enumerate(episodes) if e["success"]), 0)
-        frames = film(final, heldout[show], env_kwargs, every=1, size=(640, 480))
-        save_video(frames, out_dir / "run.mp4", fps=int(round(1 / control_dt)))
-        from PIL import Image
-
-        tiles = [frames[i] for i in np.linspace(0, len(frames) - 1, 8).astype(int)]
-        sheet = Image.new("RGB", (640 * 4, 480 * 2))
-        for i, f in enumerate(tiles):
-            sheet.paste(Image.fromarray(f), (640 * (i % 4), 480 * (i // 4)))
-        sheet.resize((1280, 480)).save(out_dir / "frames.png")
-        report.update(video="run.mp4", frames="frames.png", video_shows="a held-out run that " + ("passed" if episodes[show]["success"] else "failed"))
+        report.update(record(final, goal, heldout[:48], episodes, env_kwargs, Path(out_dir), control_dt))
     report["seconds"] = round(time.time() - t0, 1)
     log(f"{'PASSED' if report['passed'] else 'not good enough'}: {report['success']:.0%} on {heldout_n} held-out setups, "
         f"{report['gemini_calls']} Gemini calls (${report['gemini_cost_usd']:.3f}), {report['seconds']:.0f} s")
+    return _finish(report, out_dir)
+
+
+def record(plan: dict, goal, configs: list[dict], episodes: list[dict], env_kwargs: dict, out_dir: Path, control_dt: float = 0.05) -> dict:
+    """A video (run.mp4) and a sheet of frames (frames.png) of one run: the first that passed, or the first."""
+    from PIL import Image
+
+    show = next((i for i, e in enumerate(episodes) if e["success"]), 0)
+    frames = film(plan, configs[show], env_kwargs, every=1, size=(640, 480))
+    save_video(frames, out_dir / "run.mp4", fps=int(round(1 / control_dt)))
+    tiles = [frames[i] for i in np.linspace(0, len(frames) - 1, 8).astype(int)]
+    sheet = Image.new("RGB", (640 * 4, 480 * 2))
+    for i, f in enumerate(tiles):
+        sheet.paste(Image.fromarray(f), (640 * (i % 4), 480 * (i // 4)))
+    sheet.resize((1280, 480)).save(out_dir / "frames.png")
+    return dict(video="run.mp4", frames="frames.png", video_shows="a held-out run that " + ("passed" if episodes[show]["success"] else "failed"))
+
+
+def refilm(out_dir: Path) -> dict:
+    """Record the video again from a saved report (no Gemini call)."""
+    report = json.loads((Path(out_dir) / "report.json").read_text())
+    kw = report["env_kwargs"]
+    goal = (report["goal"], tuple(report.get("beyond") or []))
+    configs = make_configs(report["heldout_n"], HELDOUT_SEED, kw)[:48]
+    episodes = practise(report["plan"], goal, configs, kw)
+    report.update(record(report["plan"], goal, configs, episodes, kw, Path(out_dir), kw.get("control_dt", 0.05)))
     return _finish(report, out_dir)
 
 
@@ -588,7 +604,9 @@ def library_entries(path: Path = PLAN_LIBRARY) -> list[dict]:
 
 def library_add(report: dict, path: Path = PLAN_LIBRARY) -> dict:
     entry = dict(command=report["command"], key=_key(report["command"]), goal=report["goal"], plan=report["plan"], table_z=report["table_z"],
-                 objects=[{k: o[k] for k in ("name", "shape", "size") if k in o} | {"imagined": bool(o.get("imagined"))} for o in report["objects"]],
+                 beyond=report.get("beyond") or [], marker=report.get("marker"),
+                 objects=[{k: o[k] for k in ("name", "shape", "size", "pos", "yaw", "mass", "friction") if k in o} | {"imagined": bool(o.get("imagined"))}
+                          for o in report["objects"]],
                  heldout_success=report["success"], heldout_n=report["heldout_n"], added=time.strftime("%Y-%m-%d %H:%M"))
     entries = [e for e in library_entries(path) if e["key"] != entry["key"]] + [entry]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -612,3 +630,81 @@ def library_find(command: str, objects: list[dict], table_z: float, path: Path =
         if ok:
             return e
     return None
+
+
+# ---- a command, start to finish ------------------------------------------------------------------
+def scene_of(robot) -> tuple[list[dict], float, list | None]:
+    """The table as the robot sees it now: (objects, table height, marker)."""
+    from rocky.skills import scripted as S
+
+    objects = []
+    for n in robot.object_names():
+        spec, pos = robot.object_spec(n), robot.locate(n)
+        objects.append(dict(name=n, shape=spec.shape, size=[float(v) for v in spec.size], pos=[float(pos[0]), float(pos[1])], yaw=S._yaw(robot, n)))
+    scene = getattr(robot, "scene", None)
+    marker = list(scene.target) if scene is not None and getattr(scene, "target", None) is not None else None
+    return objects, S._table_z(robot), marker
+
+
+def rehearse(entry: dict, objects: list[dict], table_z: float, marker=None, start_joints=None,
+             max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05) -> dict:
+    """One run of a stored plan in sim on the scene exactly as it is now, from the pose the arm is in.
+    A real arm runs the plan only after this passes with no refused command and no arm-table contact."""
+    from rocky.sim.task_env import TaskSim
+
+    props = {o["name"]: o for o in entry["objects"]}
+    scene = [dict(o, **{k: props[o["name"]][k] for k in ("mass", "friction") if o["name"] in props and k in props[o["name"]]}) for o in objects]
+    scene += [dict(o) for o in entry["objects"] if o.get("imagined")]
+    env = TaskSim([{k: v for k, v in o.items() if k in ("name", "shape", "size", "pos", "yaw", "mass", "friction")} for o in scene],
+                  table_z=table_z, marker=marker, max_joint_speed=max_joint_speed, control_dt=control_dt)
+    config = env.nominal_config()
+    if start_joints is not None:
+        config["start_joints"] = [float(v) for v in start_joints]
+    env.reset(config)
+    result = P.run_plan(env, entry["plan"])
+    env.settle(0.6)
+    out = env.judge(entry["goal"], entry.get("beyond") or ())
+    out.update(message=result.message, ok=bool(result.success and out["success"] and not out["shim_rejections"] and not out["arm_table_contacts"]))
+    return out
+
+
+def do(command: str, robot, client, image_png: bytes | None = None, execute: bool = True, relearn: bool = False,
+       library: Path = PLAN_LIBRARY, before_learning=None, log=print, **author_kwargs) -> dict:
+    """Carry out a typed command: reuse a stored plan for it, or have Gemini write one and practise it in sim first.
+
+    On the sim backend the plan is run in the practice simulator and judged by the goal's checks. On the real
+    arm it is rehearsed in sim from the arm's current pose and runs only if the rehearsal passes."""
+    objects, table_z, marker = scene_of(robot)
+    real = bool(getattr(robot, "camera_sees_objects", False))
+    speed = float(np.max(robot.shim.limits.max_joint_speed))
+    dt = float(getattr(robot, "control_dt", 0.05))
+    entry = None if relearn else library_find(command, objects, table_z, library)
+    out = dict(command=command, learned=entry is None)
+    if entry is None:
+        if before_learning is not None:
+            before_learning()
+        report = author(command, objects, table_z, client, image_png, marker=marker, max_joint_speed=speed, control_dt=dt, log=log,
+                        out_dir=RESULTS / "do" / re.sub(r"[^a-z0-9]+", "_", command.lower()).strip("_")[:60], **author_kwargs)
+        out.update(practice=dict(success=report.get("success"), heldout_n=report.get("heldout_n"), revisions=report.get("revisions"),
+                                 gemini_cost_usd=report.get("gemini_cost_usd"), seconds=report.get("seconds")),
+                   understanding=report.get("understanding"), caveats=report.get("caveats"), goal=report.get("goal"), beyond_body=report.get("beyond"))
+        if not report.get("passed"):
+            return dict(out, success=False, message=f"no reliable way found: the best plan passed {report.get('success', 0):.0%} of held-out practice runs "
+                                                    f"(needs {report.get('min_success', MIN_SUCCESS):.0%}); the arm did not move")
+        entry = library_add(report, library)
+    out.update(goal=entry["goal"], beyond_body=entry.get("beyond") or [], plan=entry["plan"], practice_success=entry["heldout_success"])
+    if not execute:
+        return dict(out, success=True, message="plan ready; not run (dry run)")
+    imagined = [o["name"] for o in entry["objects"] if o.get("imagined")]
+    trial = rehearse(entry, objects, table_z, marker, start_joints=robot.joints() if real else None, max_joint_speed=speed, control_dt=dt)
+    out["rehearsal"] = {k: trial[k] for k in ("ok", "success", "message", "shim_rejections", "arm_table_contacts")} | {
+        "checks": [dict(check=c["check"], object=c["object"], ok=c["ok"], value=c["value"], unit=c["unit"], required=c["required"]) for c in trial["checks"]]}
+    if not real:
+        return dict(out, success=bool(trial["ok"]), message="ran in the practice simulator: " + ("every check passed" if trial["ok"] else "a check failed"))
+    if imagined:
+        return dict(out, success=False, message=f"the command involves imagined objects ({', '.join(imagined)}), so it was only run in sim; the arm did not move")
+    if not trial["ok"]:
+        return dict(out, success=False, message=f"not run: the rehearsal in sim did not pass ({trial['message']}; {trial['shim_rejections']} refused commands, "
+                                                f"{trial['arm_table_contacts']} arm-table contacts)")
+    result = P.run_plan(robot, entry["plan"])
+    return dict(out, success=bool(result.success), message=result.message, log=result.data.get("log", []))

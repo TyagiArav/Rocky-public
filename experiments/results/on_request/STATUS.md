@@ -59,3 +59,13 @@ That routine was written by Claude, which is what Arav objected to; the plan des
 - [ ] Metrics table (success rate on held-out setups, revisions, Gemini cost, time)
 - [ ] Report for Arav (`experiments/results/on_request/REPORT.md`, and published as an artifact page)
 - [ ] Tests pass, CLAUDE.md updated, committed and pushed
+
+- 00:20 (Dec 8) Built and committed: `rocky/skills/plan.py` (step plans + interpreter), `rocky/sim/checks.py` (fixed goal checks),
+  `rocky/sim/task_env.py` (multi-object randomized sim with per-step contact record), `rocky/brain/author.py` (Gemini task -> plan ->
+  practice -> revise -> tune -> held-out; plan library; `do`), `rocky do` in the CLI, `scripts/on_request/run_examples.py`,
+  12 examples in `experiments/configs/on_request_examples.json`, `tests/test_plan.py` (8 tests).
+  Findings so far: side grip of the soda can works only just under the rim (wrist camera bracket blocks the middle); Gemini found that
+  itself from the feedback. The can's success is capped near 70% by friction (scissor jaws squeeze it out below about 0.36).
+  Gemini judged "crush" beyond the body (needs ~120 N, the gripper has 15-45 N) and the system reports that instead of pretending.
+  First full run of all 12 examples started 00:10; log in the session scratchpad (run_all.log), results under examples/.
+  Next: read results, fix what blocks Gemini, rerun weak ones, write REPORT.md + publish the page, full test suite, commit, push.

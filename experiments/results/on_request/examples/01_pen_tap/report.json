@@ -1,0 +1,997 @@
+{
+  "command": "Imagine there's a pen on the desk. Pick up the pen and tap it on the table.",
+  "name": "01_pen_tap",
+  "understanding": "Imagine a pen on the desk, pick it up, tap it on the table, and place it back down.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "tapped",
+      "object": "pen",
+      "times": 1,
+      "on": "table"
+    },
+    {
+      "check": "resting",
+      "object": "pen",
+      "upright": true
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "charger",
+      "label": "white USB charging block",
+      "shape": "box",
+      "size": [
+        0.0257,
+        0.0273,
+        0.014
+      ],
+      "pos": [
+        0.22,
+        0.03
+      ]
+    },
+    {
+      "name": "pen",
+      "label": "pen",
+      "shape": "box",
+      "size": [
+        0.07,
+        0.005,
+        0.005
+      ],
+      "pos": [
+        0.22000000000000006,
+        -0.10999999999999996
+      ],
+      "yaw": 0.7853981633974483,
+      "imagined": true,
+      "mass": [
+        0.01,
+        0.025
+      ],
+      "friction": [
+        0.3,
+        0.6
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ]
+      },
+      {
+        "name": "pen",
+        "shape": "box",
+        "size": [
+          0.07,
+          0.005,
+          0.005
+        ],
+        "pos": [
+          0.22000000000000006,
+          -0.10999999999999996
+        ],
+        "yaw": 0.7853981633974483,
+        "mass": [
+          0.01,
+          0.025
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 1.0,
+    "control_dt": 0.05
+  },
+  "attempts": [
+    {
+      "revision": 0,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "pen"
+          },
+          {
+            "do": "open",
+            "around": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 0,
+            "jaws": "sideways",
+            "object": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 6.8
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 7.0
+            }
+          },
+          {
+            "do": "open",
+            "cm": 3.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 14.0
+            }
+          }
+        ]
+      },
+      "idea": "We will grasp the pen across its narrow side from above, lift and rotate the wrist to make the pen vertical, tap it on the desk, and then carefully place it upright and release it.",
+      "diagnosis": null,
+      "success": 0.0,
+      "grade": 0.16041666666666668,
+      "checks": [
+        {
+          "check": "tapped",
+          "object": "pen",
+          "required": true,
+          "passed": 2,
+          "of": 24,
+          "median": 0.0,
+          "unit": "taps",
+          "limit": 1
+        },
+        {
+          "check": "resting",
+          "object": "pen",
+          "required": true,
+          "passed": 1,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check tapped(pen): passed in 2 of 24 runs; median measured 0.00 taps; needed: 1\n- check resting(pen): passed in 1 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 0 of 24 runs\nRuns that stopped before the last step:\n- 22 runs: step 6 (move): safety shim refused the motion: end-effector would leave the workspace box\n- 2 runs: step 6 (move): cannot reach [0.117, -0.031, 0.029] (inverse kinematics error 0.6 cm)\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on pen (2 runs), moving jaw on pen (1 runs)\n- step 4: fixed jaw on pen (24 runs), moving jaw on pen (23 runs)\n- step 6: arm on pen (1 runs), arm on the table (24 runs), fixed jaw on pen (24 runs), moving jaw on pen (24 runs), wrist camera on pen (1 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 2.5 cm\n- step 3 (move): grip point at [22.4, -12.9, 0.5] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 4 (close): the jaws stopped on something 1.7 cm wide | pen moved 0.9 cm during this step (-0.5 forward, +0.7 left, +0.0 up)\n- step 5 (posture): tilt 0, jaws sideways\n- step 6 (move): ERROR: safety shim refused the motion: end-effector would leave the workspace box | pen moved 14.6 cm during this step (-12.7 forward, +7.2 left, -0.0 up)\n  at the end: tapped(pen) FAILED with 0 taps; resting(pen) FAILED with 1.0 cosine of its tilt from the start; arm-table contacts 756"
+    },
+    {
+      "revision": 1,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "pen"
+          },
+          {
+            "do": "open",
+            "around": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre",
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 0,
+            "jaws": "sideways",
+            "object": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 6.8
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 7.1
+            }
+          },
+          {
+            "do": "open",
+            "cm": 3.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 25.0,
+              "left_cm": -10.0,
+              "up_cm": 14.0
+            }
+          }
+        ]
+      },
+      "idea": "Grip the pen, lift it straight up to 12 cm, change posture to tilt 0 with sideways jaws to hold the pen vertically, move it to the tap area, lower it to tap the table, lift, place it carefully upright on the table, and release.",
+      "diagnosis": "In the latest plan, step 5 attempted to change to a level posture (tilt 0) with the pen held at its original low height (near the table). In step 6, before lifting the pen, the arm rotated it, causing the pen and arm to collide with the table and violate workspace limits. To fix this, we must first lift the pen straight up to a safe height (e.g., 12 cm) while keeping the vertical grip, and only then change the posture and move.",
+      "success": 0.08333333333333333,
+      "grade": 0.4729166666666667,
+      "checks": [
+        {
+          "check": "tapped",
+          "object": "pen",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 2.0,
+          "unit": "taps",
+          "limit": 1
+        },
+        {
+          "check": "resting",
+          "object": "pen",
+          "required": true,
+          "passed": 7,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "2 of 24 practice runs passed every check.\n- check tapped(pen): passed in 23 of 24 runs; median measured 2.00 taps; needed: 1\n- check resting(pen): passed in 7 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 3 of 24 runs\nRuns that stopped before the last step:\n- 16 runs: step 7 (move): safety shim refused the motion: end-effector would leave the workspace box\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on pen (2 runs), moving jaw on pen (1 runs)\n- step 4: fixed jaw on pen (24 runs), moving jaw on pen (23 runs)\n- step 5: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 7: arm on the table (21 runs), fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 8: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\n- step 9: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\n- step 10: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\n- step 11: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 2.5 cm\n- step 3 (move): grip point at [22.4, -12.9, 0.5] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 4 (close): the jaws stopped on something 1.7 cm wide | pen moved 0.9 cm during this step (-0.5 forward, +0.7 left, +0.0 up)\n- step 5 (move): grip point at [22.4, -12.9, 12.5] cm (forward, left, up from the base), jaws tilted 79 degrees | pen moved 10.0 cm during this step (+0.8 forward, -0.9 left, +9.9 up)\n- step 6 (posture): tilt 0, jaws sideways\n- step 7 (move): ERROR: safety shim refused the motion: end-effector would leave the workspace box | pen moved 20.3 cm during this step (-14.8 forward, +10.0 left, -9.7 up)\n  at the end: tapped(pen) passed with 2 taps; resting(pen) FAILED with 1.0 cosine of its tilt from the start; arm-table contacts 76"
+    },
+    {
+      "revision": 2,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "pen"
+          },
+          {
+            "do": "open",
+            "around": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre",
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 0,
+            "jaws": "sideways",
+            "object": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 6.8
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 7.1
+            }
+          },
+          {
+            "do": "open",
+            "cm": 3.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 14.0
+            }
+          }
+        ]
+      },
+      "idea": "We will lift the pen, transition the posture to tilt 0 while moving to a safer forward position of 29 cm (which is perfectly in the 24-34 cm range where the level pose works), tap it, place it upright, and release it.",
+      "diagnosis": "The posture transition to tilt 0 (sideways jaws) occurred too close to the arm's base (at forward 22-25 cm, which is too close for a level/tilt-0 pose), causing the arm to fold up awkwardly, trigger the safety shim limit, and collide with the table. Moving the arm further away from the base (to forward 29 cm, left -10 cm, which is 30.6 cm away) before or during the posture transition keeps it safely within the robot's 24-34 cm working range for the level pose.",
+      "success": 0.08333333333333333,
+      "grade": 0.4708333333333334,
+      "checks": [
+        {
+          "check": "tapped",
+          "object": "pen",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 2.0,
+          "unit": "taps",
+          "limit": 1
+        },
+        {
+          "check": "resting",
+          "object": "pen",
+          "required": true,
+          "passed": 7,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "2 of 24 practice runs passed every check.\n- check tapped(pen): passed in 23 of 24 runs; median measured 2.00 taps; needed: 1\n- check resting(pen): passed in 7 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 3 of 24 runs\nRuns that stopped before the last step:\n- 16 runs: step 7 (move): safety shim refused the motion: end-effector would leave the workspace box\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on pen (2 runs), moving jaw on pen (1 runs)\n- step 4: fixed jaw on pen (24 runs), moving jaw on pen (23 runs)\n- step 5: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 7: arm on the table (21 runs), fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 8: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\n- step 9: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\n- step 10: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\n- step 11: fixed jaw on pen (7 runs), moving jaw on pen (7 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 2.5 cm\n- step 3 (move): grip point at [22.4, -12.9, 0.5] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 4 (close): the jaws stopped on something 1.7 cm wide | pen moved 0.9 cm during this step (-0.5 forward, +0.7 left, +0.0 up)\n- step 5 (move): grip point at [22.4, -12.9, 12.5] cm (forward, left, up from the base), jaws tilted 79 degrees | pen moved 10.0 cm during this step (+0.8 forward, -0.9 left, +9.9 up)\n- step 6 (posture): tilt 0, jaws sideways\n- step 7 (move): ERROR: safety shim refused the motion: end-effector would leave the workspace box | pen moved 20.1 cm during this step (-14.7 forward, +9.8 left, -9.7 up)\n  at the end: tapped(pen) passed with 2 taps; resting(pen) FAILED with 1.0 cosine of its tilt from the start; arm-table contacts 84"
+    },
+    {
+      "revision": 3,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "pen"
+          },
+          {
+            "do": "open",
+            "around": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre",
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 0,
+            "jaws": "sideways",
+            "object": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 6.8
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 7.1
+            }
+          },
+          {
+            "do": "open",
+            "cm": 3.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 29.0,
+              "left_cm": -10.0,
+              "up_cm": 14.0
+            }
+          }
+        ]
+      },
+      "idea": "We will lift the pen with tilt 90, move it to the safe position (29.0 cm forward, -10.0 cm left, 12.0 cm high), change the posture to tilt 0 sideways to make the pen vertical, execute the posture change in place, tap the table, and place the pen upright on the table.",
+      "diagnosis": "In the previous plan, step 6 changed the posture to tilt 0 while the gripper was still at 22.4 cm forward, which is outside the 24-34 cm range required for tilt 0. As a result, the arm had to fold up too much, causing kinematically impossible motions that either triggered safety shim refusals or crashed the arm into the table. To fix this, we must first move the arm to the safe coordinates of 29.0 cm forward while still in the tilt 90 posture, and only then transition to tilt 0.",
+      "success": 0.0,
+      "grade": 0.3416666666666666,
+      "checks": [
+        {
+          "check": "tapped",
+          "object": "pen",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 1.0,
+          "unit": "taps",
+          "limit": 1
+        },
+        {
+          "check": "resting",
+          "object": "pen",
+          "required": true,
+          "passed": 1,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check tapped(pen): passed in 23 of 24 runs; median measured 1.00 taps; needed: 1\n- check resting(pen): passed in 1 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 0 of 24 runs\nRuns that stopped before the last step:\n- 24 runs: step 9 (move): cannot reach the point 31 cm from the base, 7 cm above the table with the jaws tilted 0 degrees\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on pen (2 runs), moving jaw on pen (1 runs)\n- step 4: fixed jaw on pen (24 runs), moving jaw on pen (23 runs)\n- step 5: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 6: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 8: arm on the table (24 runs), fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 9: arm on the table (24 runs), fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 8 in 24 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 2.5 cm\n- step 3 (move): grip point at [22.4, -12.9, 0.5] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 4 (close): the jaws stopped on something 1.7 cm wide | pen moved 0.9 cm during this step (-0.5 forward, +0.7 left, +0.0 up)\n- step 5 (move): grip point at [22.4, -12.9, 12.5] cm (forward, left, up from the base), jaws tilted 79 degrees | pen moved 10.0 cm during this step (+0.8 forward, -0.9 left, +9.9 up)\n- step 6 (move): grip point at [29.0, -10.0, 12.0] cm (forward, left, up from the base), jaws tilted 78 degrees | pen moved 7.3 cm during this step (+6.6 forward, +3.0 left, -0.3 up)\n- step 7 (posture): tilt 0, jaws sideways\n- step 8 (move): grip point at [29.0, -10.0, 12.0] cm (forward, left, up from the base), jaws tilted 68 degrees; BLOCKED: the gripper stopped 24.2 cm short of this, pressing on something | pen moved 22.3 cm during this step (-19.0 forward, +7.3 left, -9.2 up)\n- step 9 (move): ERROR: cannot reach the point 31 cm from the base, 7 cm above the table with the jaws tilted 0 degrees\n  at the end: tapped(pen) passed with 1 taps; resting(pen) FAILED with 1.0 cosine of its tilt from the start; arm-table contacts 459"
+    },
+    {
+      "revision": 4,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "pen"
+          },
+          {
+            "do": "open",
+            "around": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "pen",
+              "part": "centre",
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 15,
+            "jaws": "sideways",
+            "object": "pen"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 27.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 27.0,
+              "left_cm": -10.0,
+              "up_cm": 6.8
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 27.0,
+              "left_cm": -10.0,
+              "up_cm": 12.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 27.0,
+              "left_cm": -10.0,
+              "up_cm": 7.1
+            }
+          },
+          {
+            "do": "open",
+            "cm": 4.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "base",
+              "forward_cm": 18.0,
+              "left_cm": -10.0,
+              "up_cm": 8.0
+            }
+          }
+        ]
+      },
+      "idea": "Grip the pen, lift it, change posture to tilt 15 degrees and sideways jaws while moving to a safe position (27 cm forward). Lower to tap, lift up, lower to place on the table, open the jaws to 4 cm, and then retract straight back to 18 cm forward to safely leave the pen standing upright.",
+      "diagnosis": "In previous runs, changing posture in-place to tilt 0 degrees caused the arm to collide with the table or hit joint limits because tilt 0 requires the arm to be almost fully extended at low heights. To fix this, we will use a more comfortable tilt of 15 degrees, execute the transition during a move to a safe position (27 cm forward), and retract the arm straight backwards after releasing the pen to avoid knocking it over.",
+      "success": 0.9166666666666666,
+      "grade": 0.9708333333333333,
+      "checks": [
+        {
+          "check": "tapped",
+          "object": "pen",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 1.0,
+          "unit": "taps",
+          "limit": 1
+        },
+        {
+          "check": "resting",
+          "object": "pen",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "22 of 24 practice runs passed every check.\n- check tapped(pen): passed in 23 of 24 runs; median measured 1.00 taps; needed: 1\n- check resting(pen): passed in 23 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on pen (2 runs), moving jaw on pen (1 runs)\n- step 4: fixed jaw on pen (24 runs), moving jaw on pen (23 runs)\n- step 5: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 7: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 8: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 9: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 10: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\n- step 11: fixed jaw on pen (23 runs), moving jaw on pen (23 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 2.5 cm\n- step 3 (move): grip point at [19.6, -10.7, 0.6] cm (forward, left, up from the base), jaws tilted 89 degrees | pen moved 1.5 cm during this step (-0.8 forward, +1.1 left, +0.6 up) and is lying on its side\n- step 4 (close): the jaws stopped on something 1.7 cm wide\n- step 5 (move): grip point at [19.6, -10.7, 12.6] cm (forward, left, up from the base), jaws tilted 79 degrees | pen moved 9.5 cm during this step (+0.6 forward, -0.7 left, +9.5 up) and is lying on its side\n- step 6 (posture): tilt 15, jaws sideways\n- step 7 (move): grip point at [27.0, -10.0, 12.0] cm (forward, left, up from the base), jaws tilted 15 degrees | pen moved 9.0 cm during this step (+8.9 forward, -0.1 left, +1.3 up) and is lying on its side\n- step 8 (move): grip point at [27.0, -10.0, 6.8] cm (forward, left, up from the base), jaws tilted 16 degrees | pen moved 4.7 cm during this step (+0.1 forward, -0.0 left, -4.7 up) and is lying on its side\n- step 9 (move): grip point at [27.0, -10.0, 12.0] cm (forward, left, up from the base), jaws tilted 14 degrees | pen moved 4.8 cm during this step (+0.1 forward, -0.0 left, +4.8 up) and is lying on its side\n- step 10 (move): grip point at [27.0, -10.0, 7.1] cm (forward, left, up from the base), jaws tilted 16 degrees | pen moved 4.0 cm during this step (+0.1 forward, -0.0 left, -4.0 up) and is lying on its side\n- step 11 (open): jaws open 4.0 cm | pen moved 8.7 cm during this step (+5.1 forward, -2.6 left, -6.5 up) and is lying on its side\n- step 12 (move): grip point at [18.0, -10.0, 8.0] cm (forward, left, up from the base), jaws tilted 41 degrees\n  at the end: tapped(pen) passed with 1 taps; resting(pen) FAILED with 0.0 cosine of its tilt from the start; arm-table contacts 0"
+    }
+  ],
+  "revisions": 4,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "narrow",
+        "object": "pen"
+      },
+      {
+        "do": "open",
+        "around": "pen"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "pen",
+          "part": "centre"
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "pen",
+          "part": "centre",
+          "up_cm": 12.0
+        }
+      },
+      {
+        "do": "posture",
+        "tilt_deg": 15,
+        "jaws": "sideways",
+        "object": "pen"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 12.0
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 6.8
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 12.0
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 7.1
+        }
+      },
+      {
+        "do": "open",
+        "cm": 4.0
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 18.0,
+          "left_cm": -10.0,
+          "up_cm": 8.0
+        }
+      }
+    ]
+  },
+  "practice_success": 0.9166666666666666,
+  "chosen_revision": 4,
+  "heldout_untuned": {
+    "success": 0.87,
+    "n": 200,
+    "grade": 0.946,
+    "checks": [
+      {
+        "check": "tapped",
+        "object": "pen",
+        "required": true,
+        "passed": 182,
+        "of": 200,
+        "median": 2.0,
+        "unit": "taps",
+        "limit": 1
+      },
+      {
+        "check": "resting",
+        "object": "pen",
+        "required": true,
+        "passed": 191,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "tuned": {
+    "validation_as_written": 0.9,
+    "validation_tuned": 0.9,
+    "kept": false
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "narrow",
+        "object": "pen"
+      },
+      {
+        "do": "open",
+        "around": "pen"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "pen",
+          "part": "centre"
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "pen",
+          "part": "centre",
+          "up_cm": 12.0
+        }
+      },
+      {
+        "do": "posture",
+        "tilt_deg": 15,
+        "jaws": "sideways",
+        "object": "pen"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 12.0
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 6.8
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 12.0
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 27.0,
+          "left_cm": -10.0,
+          "up_cm": 7.1
+        }
+      },
+      {
+        "do": "open",
+        "cm": 4.0
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "base",
+          "forward_cm": 18.0,
+          "left_cm": -10.0,
+          "up_cm": 8.0
+        }
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.87,
+    "n": 200,
+    "grade": 0.946,
+    "checks": [
+      {
+        "check": "tapped",
+        "object": "pen",
+        "required": true,
+        "passed": 182,
+        "of": 200,
+        "median": 2.0,
+        "unit": "taps",
+        "limit": 1
+      },
+      {
+        "check": "resting",
+        "object": "pen",
+        "required": true,
+        "passed": 191,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.87,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "47 of 48 practice runs passed every check.\n- check tapped(pen): passed in 48 of 48 runs; median measured 1.50 taps; needed: 1\n- check resting(pen): passed in 47 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on pen (2 runs), moving jaw on pen (2 runs)\n- step 4: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\n- step 5: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\n- step 7: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\n- step 8: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\n- step 9: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\n- step 10: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\n- step 11: fixed jaw on pen (48 runs), moving jaw on pen (48 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 8 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 2.5 cm\n- step 3 (move): grip point at [22.2, -11.5, 0.5] cm (forward, left, up from the base), jaws tilted 89 degrees | pen moved 1.3 cm during this step (-1.1 forward, +0.4 left, +0.6 up) and is lying on its side\n- step 4 (close): the jaws stopped on something 1.6 cm wide\n- step 5 (move): grip point at [22.2, -11.5, 12.5] cm (forward, left, up from the base), jaws tilted 79 degrees | pen moved 9.5 cm during this step (+0.6 forward, -0.4 left, +9.5 up) and is lying on its side\n- step 6 (posture): tilt 15, jaws sideways\n- step 7 (move): grip point at [27.0, -10.0, 12.0] cm (forward, left, up from the base), jaws tilted 15 degrees | pen moved 5.9 cm during this step (+5.6 forward, +2.0 left, +0.0 up) and is lying on its side\n- step 8 (move): grip point at [27.0, -10.0, 6.8] cm (forward, left, up from the base), jaws tilted 16 degrees | pen moved 4.3 cm during this step (+0.0 forward, +0.0 left, -4.3 up) and is lying on its side\n- step 9 (move): grip point at [27.0, -10.0, 12.0] cm (forward, left, up from the base), jaws tilted 14 degrees | pen moved 4.7 cm during this step (+0.0 forward, -0.0 left, +4.7 up) and is lying on its side\n- step 10 (move): grip point at [27.0, -10.0, 7.1] cm (forward, left, up from the base), jaws tilted 16 degrees | pen moved 4.3 cm during this step (+0.0 forward, -0.0 left, -4.3 up) and is lying on its side\n- step 11 (open): jaws open 4.0 cm | pen moved 5.0 cm during this step (+2.9 forward, -1.4 left, -3.7 up) and is lying on its side\n- step 12 (move): grip point at [18.0, -10.0, 8.0] cm (forward, left, up from the base), jaws tilted 42 degrees | pen moved 0.9 cm during this step (+0.3 forward, -0.2 left, -0.8 up) and is lying on its side\n  at the end: tapped(pen) passed with 2 taps; resting(pen) FAILED with 0.0 cosine of its tilt from the start; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "task",
+      "key": "7dbcb37efd2b21d5",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001317_plan_7dbcb37efd2b21d5",
+      "cost_usd": 0.010975,
+      "replayed": false
+    },
+    {
+      "stage": "plan",
+      "key": "b2139603ca379b04",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001330_plan_b2139603ca379b04",
+      "cost_usd": 0.018556,
+      "replayed": false
+    },
+    {
+      "stage": "revise1",
+      "key": "07b423782013f023",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001404_plan_07b423782013f023",
+      "cost_usd": 0.026781,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "104d8696e6f76639",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001438_plan_104d8696e6f76639",
+      "cost_usd": 0.027407,
+      "replayed": false
+    },
+    {
+      "stage": "revise3",
+      "key": "8604e6e75e12bda1",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001511_plan_8604e6e75e12bda1",
+      "cost_usd": 0.032532,
+      "replayed": false
+    },
+    {
+      "stage": "revise4",
+      "key": "3a10e24fa279b310",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001557_plan_3a10e24fa279b310",
+      "cost_usd": 0.037213,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.1535,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 310.4
+}

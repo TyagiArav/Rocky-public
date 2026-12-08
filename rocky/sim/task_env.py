@@ -235,12 +235,12 @@ class TaskSim(SimBackend):
     def judge(self, goal: list[dict], extra=()) -> dict:
         return checks.judge(self.trace, goal, extra)
 
-    def frame(self, width: int = 480, height: int = 360, azimuth: float = 140.0, elevation: float = -28.0, distance: float = 0.75) -> np.ndarray:
+    def frame(self, width: int = 480, height: int = 360, azimuth: float = 215.0, elevation: float = -30.0, distance: float = 0.8) -> np.ndarray:
         if getattr(self, "_film", None) is None or (self._film.width, self._film.height) != (width, height):
             self._film = mujoco.Renderer(self.model, height, width)
         cam = mujoco.MjvCamera()
         cam.type = mujoco.mjtCamera.mjCAMERA_FREE
-        cam.lookat[:] = [0.22, 0.0, self.table_z + 0.05]
+        cam.lookat[:] = [0.2, 0.0, self.table_z + 0.06]
         cam.distance, cam.azimuth, cam.elevation = distance, azimuth, elevation
         self._film.update_scene(self.data, camera=cam)
         return self._film.render()

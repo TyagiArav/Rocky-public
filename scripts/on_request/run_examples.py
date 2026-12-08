@@ -49,6 +49,7 @@ def main(argv=None) -> int:
     ap.add_argument("--max-revisions", type=int, default=4)
     ap.add_argument("--suffix", default="")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--refilm", action="store_true", help="record the videos again from the saved reports, no Gemini calls")
     a = ap.parse_args(argv)
     if a.summary:
         for r in summary():
@@ -56,6 +57,12 @@ def main(argv=None) -> int:
         return 0
     from rocky.brain import author as A
     from rocky.brain.gemini import GeminiClient
+
+    if a.refilm:
+        for d in sorted(OUT.glob("*/report.json")):
+            if (not a.names or d.parent.name in a.names) and "plan" in json.loads(d.read_text()):
+                print(d.parent.name, A.refilm(d.parent)["video_shows"], flush=True)
+        return 0
 
     cfg = json.loads(CONFIG.read_text())
     client = GeminiClient.from_config(mode=a.gemini_mode)

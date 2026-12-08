@@ -27,7 +27,7 @@ _TABLE = dict(contype=0, conaffinity=3)
 SHAPES = ("box", "cylinder", "sphere")
 INTERACTIONS = ("push", "touch", "reach", "pick", "pick_place")
 GRASP_INTERACTIONS = ("pick", "pick_place")  # scenes for these are built with the grasp contact model below
-SIZE_RANGE_M = (0.004, 0.08)  # any half-extent or radius
+SIZE_RANGE_M = (0.005, 0.06)  # any half-extent or radius
 ROLLING_FRICTION_M = 0.001  # rolling resistance of round objects; a 2 cm ball slows at about 0.5 m/s^2
 TABLE_X, TABLE_Y = (0.08, 0.40), (-0.26, 0.26)  # where objects and targets may be placed
 

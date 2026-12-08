@@ -1,0 +1,199 @@
+"""Step plans, the fixed goal checks, the task simulator and the authoring loop (with a scripted stand-in for Gemini)."""
+
+import json
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from rocky.brain import author as A
+from rocky.sim import checks
+from rocky.sim.task_env import TaskSim
+from rocky.skills import plan as P
+
+TZ = -0.042
+BLOCK = dict(name="block", shape="box", size=[0.0125, 0.0125, 0.0125], pos=[0.20, 0.06], mass=[0.02, 0.04], friction=[0.6, 0.9])
+CAN = dict(name="can", shape="cylinder", size=[0.033, 0.06], pos=[0.26, 0.0], mass=[0.012, 0.02], friction=[0.6, 0.9])
+PICK = {"steps": [
+    {"do": "posture", "tilt_deg": 85, "jaws": "narrow", "object": "block", "inset_cm": 1.5},
+    {"do": "open", "around": "block", "extra_cm": 2},
+    {"do": "move", "to": {"at": "block", "part": "top", "up_cm": 4}, "path": "over"},
+    {"do": "move", "to": {"at": "block", "part": "centre"}},
+    {"do": "close"},
+    {"do": "move", "to": {"at": "block", "part": "centre", "up_cm": 5}},
+    {"do": "move", "to": {"at": "block", "part": "centre", "up_cm": 5, "left_cm": -6}},
+    {"do": "move", "to": {"at": "block", "part": "centre", "up_cm": 0.3, "left_cm": -6}},
+    {"do": "release"},
+    {"do": "move", "to": {"at": "block", "part": "top", "up_cm": 6, "left_cm": -6}}]}
+GOAL = [dict(check="moved", object="block", left_cm=-6), dict(check="lifted", object="block", cm=2), dict(check="resting", object="block")]
+
+
+def test_validate_names_the_problem():
+    assert P.validate(PICK, ["block"]) == []
+    bad = {"steps": [{"do": "fly"}, {"do": "move", "to": {"at": "moon"}}, {"do": "open", "around": "block", "speed": 3},
+                     {"do": "posture", "jaws": "narrow"}]}
+    problems = P.validate(bad, ["block"])
+    assert len(problems) == 4 and "moon" in problems[1] and "speed" in problems[2] and "object" in problems[3]
+    assert P.validate({"steps": []}, ["block"])
+    assert P.validate({"steps": [{"do": "repeat", "times": 10, "steps": [{"do": "wait"}] * 9}]}, [])  # too many steps
+
+
+def test_goal_validation():
+    assert checks.validate(GOAL, ["block"]) == []
+    assert checks.validate([dict(check="moved", object="cup")], ["block"])
+    assert checks.validate([dict(check="win", object="block")], ["block"])
+    assert checks.validate([dict(check="at_marker", object="block")], ["block"], marker=False)
+    assert "moved" in checks.describe() and "squeezed" in checks.describe()
+
+
+def test_a_plan_picks_and_places_and_is_judged():
+    env = TaskSim([BLOCK], table_z=TZ)
+    env.reset(env.nominal_config())
+    result = P.run_plan(env, PICK)
+    env.settle()
+    out = env.judge(GOAL)
+    assert result.success, result.message
+    assert out["success"], out
+    assert out["arm_table_contacts"] == 0 and out["shim_rejections"] == 0
+    assert any("fixed jaw on block" in v for v in env.trace["touches"].values())  # contacts are filed under the step
+    # the same episode fails a goal it did not meet, and extra checks are measured without deciding
+    assert not env.judge([dict(check="moved", object="block", left_cm=6)])["success"]
+    both = env.judge(GOAL, [dict(check="squeezed", object="block", newtons=500)])
+    assert both["success"] and not both["checks"][-1]["ok"] and both["checks"][-1]["required"] is False
+
+
+def test_doing_nothing_fails_and_an_unreachable_point_is_reported():
+    env = TaskSim([BLOCK], table_z=TZ)
+    env.reset(env.nominal_config())
+    env.settle()
+    assert not env.judge(GOAL)["success"]
+    assert env.judge([dict(check="undisturbed", object="block")])["success"]
+    env.reset(env.nominal_config())
+    result = P.run_plan(env, {"steps": [{"do": "posture", "tilt_deg": 0, "jaws": "sideways"},
+                                        {"do": "move", "to": {"at": "base", "forward_cm": 12, "up_cm": 3}}]})
+    assert not result.success and "step 2 (move)" in result.message and "cannot reach" in result.message
+
+
+def test_side_grip_under_the_rim_lifts_a_soda_can():
+    plan = {"steps": [
+        {"do": "posture", "tilt_deg": 20, "jaws": "sideways", "inset_cm": 2.0},
+        {"do": "open", "around": "can", "extra_cm": 1.5},
+        {"do": "move", "to": {"at": "can", "part": "top", "up_cm": 5}},
+        {"do": "move", "to": {"at": "can", "part": "top", "up_cm": -1}},
+        {"do": "close"}, {"do": "squeeze", "seconds": 0.5},
+        {"do": "move", "to": {"at": "can", "part": "top", "up_cm": 2}}]}
+    env = TaskSim([CAN], table_z=TZ)
+    env.reset(env.nominal_config())
+    assert P.run_plan(env, plan).success
+    out = env.judge([dict(check="held", object="can", cm=2), dict(check="squeezed", object="can", newtons=10)])
+    assert out["success"], out
+
+
+def test_perception_is_noisy_but_judging_is_not():
+    env = TaskSim([BLOCK], table_z=TZ)
+    cfg = env.reset(seed=3)
+    true = np.array(cfg["objects"]["block"]["xy"])
+    assert 0 < np.linalg.norm(env.locate("block")[:2] - true) < 0.03
+    assert np.allclose(env.trace["objects"]["block"]["pos"][0][:2], true)
+
+
+class FakeClient:
+    """Replies in order: the task, then plans. Records the prompts it was sent."""
+
+    def __init__(self, replies):
+        self.replies, self.prompts = list(replies), []
+
+    def call(self, job, prompt, images=(), tag="", **kw):
+        self.prompts.append((tag, prompt, len(images)))
+        return SimpleNamespace(text=json.dumps(self.replies.pop(0)), key=f"k{len(self.prompts)}", log_dir="", cost_usd=0.0, replayed=True)
+
+
+def test_author_revises_from_feedback_and_keeps_the_better_plan(tmp_path):
+    task = dict(understanding="move the block", imagine=[], properties={"block": {"mass_g": [20, 40], "friction": [0.6, 0.9]}},
+                goal=GOAL, beyond_body=[dict(check="squeezed", object="block", newtons=500, why="too weak")], caveats="")
+    lazy = {"idea": "hover", "steps": [{"do": "move", "to": {"at": "block", "part": "top", "up_cm": 5}}]}
+    client = FakeClient([task, lazy, dict(PICK, idea="pick it up", diagnosis="it never gripped")])
+    report = A.author("move the block right 6 cm", [dict(BLOCK)], TZ, client, None, out_dir=tmp_path, workers=2, max_revisions=1,
+                      practice_n=6, heldout_n=12, do_tune=False, log=lambda m: None)
+    assert [a["success"] for a in report["attempts"]][0] == 0.0 and report["chosen_revision"] == 1
+    assert report["success"] >= 0.6 and report["passed"]
+    assert report["beyond"] and report["heldout"]["checks"][-1]["required"] is False
+    tags = [t for t, _, _ in client.prompts]
+    assert tags == ["task", "plan", "revise1"]
+    revise = client.prompts[2][1]
+    assert "0 of 6 practice runs passed" in revise and "One failed run, step by step" in revise and client.prompts[2][2] > 0
+    assert (tmp_path / "report.json").exists() and (tmp_path / "run.mp4").exists()
+    entry = A.library_add(report, tmp_path / "plans.json")
+    assert A.library_find("Move the block right 6 cm!", [dict(BLOCK)], TZ, tmp_path / "plans.json") == entry
+    assert A.library_find("move the block right 6 cm", [dict(BLOCK, size=[0.03, 0.03, 0.03])], TZ, tmp_path / "plans.json") is None
+    trial = A.rehearse(entry, [dict(BLOCK)], TZ)
+    assert trial["ok"], trial
+
+
+def test_task_reading_places_imagined_objects_clear_of_real_ones():
+    task = dict(understanding="tap", imagine=[dict(name="Pen", shape="box", size_cm=[14, 1, 1], forward_cm=20, left_cm=6, yaw_deg=20)],
+                properties={"pen": {"mass_g": [8, 20], "friction": [0.4, 0.8]}}, goal=[dict(check="tapped", object="pen", times=2)], caveats="")
+    out = A.read_task(FakeClient([task]), "imagine a pen; tap it", [dict(BLOCK)], None, log=lambda m: None)
+    pen = next(o for o in out["objects"] if o["name"] == "pen")
+    assert pen["imagined"] and pen["mass"] == [0.008, 0.02]
+    assert np.linalg.norm(np.subtract(pen["pos"], BLOCK["pos"])) > 0.07 + 0.0125
+    with pytest.raises(ValueError):
+        A.read_task(FakeClient([dict(goal=[dict(check="nope")])] * 3), "x", [dict(BLOCK)], None, log=lambda m: None)
+
+
+def _task(goal=GOAL):
+    return dict(understanding="move the block", imagine=[], properties={"block": {"mass_g": [20, 40], "friction": [0.6, 0.9]}}, goal=goal, caveats="")
+
+
+def test_do_learns_once_then_reuses_the_plan(tmp_path, monkeypatch):
+    from rocky.io.backends import SimBackend
+    from rocky.sim.scene import ObjectSpec, SceneSpec
+
+    monkeypatch.setattr(A, "RESULTS", tmp_path)
+    robot = SimBackend(SceneSpec(objects=[ObjectSpec(name="block", shape="box", size=(0.0125, 0.0125, 0.0125), pos=(0.20, 0.06))], target=None, table_z=TZ))
+    client = FakeClient([_task(), dict(PICK, idea="pick it up")])
+    kw = dict(library=tmp_path / "plans.json", workers=2, practice_n=6, heldout_n=12, do_tune=False, max_revisions=0, log=lambda m: None)
+    first = A.do("move the block right 6 cm", robot, client, **kw)
+    assert first["learned"] and first["success"], first
+    assert first["rehearsal"]["ok"] and "practice simulator" in first["message"]
+    second = A.do("move the block right 6 cm", robot, FakeClient([]), **kw)  # no Gemini call left to make: the stored plan is used
+    assert not second["learned"] and second["success"]
+
+
+def test_do_refuses_a_plan_that_did_not_pass_practice(tmp_path, monkeypatch):
+    from rocky.io.backends import SimBackend
+    from rocky.sim.scene import ObjectSpec, SceneSpec
+
+    monkeypatch.setattr(A, "RESULTS", tmp_path)
+    robot = SimBackend(SceneSpec(objects=[ObjectSpec(name="block", shape="box", size=(0.0125, 0.0125, 0.0125), pos=(0.20, 0.06))], target=None, table_z=TZ))
+    lazy = {"idea": "hover", "steps": [{"do": "move", "to": {"at": "block", "part": "top", "up_cm": 5}}]}
+    out = A.do("move the block right 6 cm", robot, FakeClient([_task(), lazy]), library=tmp_path / "plans.json", workers=2, practice_n=6,
+               heldout_n=12, do_tune=False, max_revisions=0, log=lambda m: None)
+    assert not out["success"] and "did not move" in out["message"] and not (tmp_path / "plans.json").exists()
+
+
+def test_on_a_real_arm_the_plan_runs_only_after_its_rehearsal(tmp_path):
+    class Arm(TaskSim):  # stands in for the real backend: objects come from a camera, so plans are rehearsed first
+        camera_sees_objects = True
+
+    entry = dict(command="move the block right 6 cm", key="move the block right 6 cm", goal=GOAL, beyond=[], plan=PICK, table_z=TZ, marker=None,
+                 objects=[dict(BLOCK, imagined=False)], heldout_success=0.9, heldout_n=200)
+    (tmp_path / "plans.json").write_text(json.dumps([entry]))
+    arm = Arm([BLOCK], table_z=TZ)
+    arm.reset(arm.nominal_config())
+    out = A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", log=lambda m: None)
+    assert out["success"] and out["rehearsal"]["ok"] and not out["learned"]
+    arm.settle()
+    assert arm.judge(GOAL)["success"]  # the plan really ran on the "arm"
+    # a plan whose rehearsal fails never reaches the arm
+    bad = dict(entry, plan={"steps": [{"do": "move", "to": {"at": "block", "part": "top", "up_cm": 5}}]})
+    (tmp_path / "plans.json").write_text(json.dumps([bad]))
+    arm.reset(arm.nominal_config())
+    before = arm.joints().copy()
+    out = A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", log=lambda m: None)
+    assert not out["success"] and "rehearsal" in out["message"] and np.allclose(arm.joints(), before)
+    # and one with an imagined object is sim only
+    ghost = dict(entry, objects=[dict(BLOCK, imagined=False), dict(name="pen", shape="box", size=[0.07, 0.006, 0.006], pos=[0.26, -0.1], imagined=True)])
+    (tmp_path / "plans.json").write_text(json.dumps([ghost]))
+    out = A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", log=lambda m: None)
+    assert not out["success"] and "imagined" in out["message"] and np.allclose(arm.joints(), before)

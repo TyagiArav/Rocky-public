@@ -1,7 +1,7 @@
 {
   "command": "move the charging block to the right 3 centimeters.",
   "name": "02_charger_right",
-  "understanding": "Move the charging block (charger) 3 centimeters to the right.",
+  "understanding": "Move the charging block 3 cm to the right.",
   "caveats": "",
   "goal": [
     {
@@ -33,8 +33,8 @@
         0.03
       ],
       "mass": [
-        0.04,
-        0.08
+        0.05,
+        0.1
       ],
       "friction": [
         0.4,
@@ -59,8 +59,8 @@
           0.03
         ],
         "mass": [
-          0.04,
-          0.08
+          0.05,
+          0.1
         ],
         "friction": [
           0.4,
@@ -89,7 +89,7 @@
           }
         ]
       },
-      "idea": "The charging block is relatively wide, so instead of trying to grip it, we can safely and reliably slide it 3 cm to the right using the robot's built-in push skill.",
+      "idea": "We will slide the charger to the right by 3 centimeters using the robot's built-in push skill, which is safe, keeps the object upright, and avoids any grip issues.",
       "diagnosis": null,
       "success": 1.0,
       "grade": 1.0,
@@ -100,7 +100,7 @@
           "required": true,
           "passed": 24,
           "of": 24,
-          "median": 0.525,
+          "median": 0.61,
           "unit": "cm from the asked spot",
           "limit": 1.2
         },
@@ -115,7 +115,7 @@
           "limit": 0.94
         }
       ],
-      "feedback": "24 of 24 practice runs passed every check.\n- check moved(charger): passed in 24 of 24 runs; median measured 0.53 cm from the asked spot; needed: 1.2\n- check resting(charger): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on charger (1 runs)"
+      "feedback": "24 of 24 practice runs passed every check.\n- check moved(charger): passed in 24 of 24 runs; median measured 0.61 cm from the asked spot; needed: 1.2\n- check resting(charger): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs"
     }
   ],
   "revisions": 0,
@@ -137,7 +137,7 @@
   "heldout_untuned": {
     "success": 0.99,
     "n": 200,
-    "grade": 0.9991703573053914,
+    "grade": 0.9999603969989781,
     "checks": [
       {
         "check": "moved",
@@ -145,7 +145,7 @@
         "required": true,
         "passed": 198,
         "of": 200,
-        "median": 0.615,
+        "median": 0.63,
         "unit": "cm from the asked spot",
         "limit": 1.2
       },
@@ -161,7 +161,7 @@
       }
     ],
     "clean": 200,
-    "completed": 199
+    "completed": 200
   },
   "plan": {
     "steps": [
@@ -179,7 +179,7 @@
   "heldout": {
     "success": 0.99,
     "n": 200,
-    "grade": 0.9991703573053914,
+    "grade": 0.9999603969989781,
     "checks": [
       {
         "check": "moved",
@@ -187,7 +187,7 @@
         "required": true,
         "passed": 198,
         "of": 200,
-        "median": 0.615,
+        "median": 0.63,
         "unit": "cm from the asked spot",
         "limit": 1.2
       },
@@ -203,33 +203,33 @@
       }
     ],
     "clean": 200,
-    "completed": 199
+    "completed": 200
   },
   "heldout_n": 200,
   "success": 0.99,
   "passed": true,
   "min_success": 0.6,
-  "final_feedback": "48 of 48 practice runs passed every check.\n- check moved(charger): passed in 48 of 48 runs; median measured 0.56 cm from the asked spot; needed: 1.2\n- check resting(charger): passed in 48 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on charger (6 runs)",
+  "final_feedback": "47 of 48 practice runs passed every check.\n- check moved(charger): passed in 47 of 48 runs; median measured 0.58 cm from the asked spot; needed: 1.2\n- check resting(charger): passed in 48 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on charger (2 runs), moving jaw on charger (1 runs)\nOne failed run, step by step:\n- step 1 (push): charger is 1.3 cm from the target | charger moved 1.8 cm during this step (+0.3 forward, -1.7 left, -0.0 up)\n  at the end: moved(charger) FAILED with 1.29 cm from the asked spot; resting(charger) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0",
   "calls": [
     {
       "stage": "task",
       "key": "f94c9c8a6ef9eb37",
-      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001015_plan_f94c9c8a6ef9eb37",
-      "cost_usd": 0.007325,
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001824_plan_f94c9c8a6ef9eb37",
+      "cost_usd": 0.00694,
       "replayed": false
     },
     {
       "stage": "plan",
       "key": "133a664fc70103e8",
-      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001021_plan_133a664fc70103e8",
-      "cost_usd": 0.008531,
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/001831_plan_133a664fc70103e8",
+      "cost_usd": 0.010021,
       "replayed": false
     }
   ],
   "gemini_calls": 2,
-  "gemini_cost_usd": 0.0159,
+  "gemini_cost_usd": 0.017,
   "video": "run.mp4",
   "frames": "frames.png",
   "video_shows": "a held-out run that passed",
-  "seconds": 14.7
+  "seconds": 16.2
 }
