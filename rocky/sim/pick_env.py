@@ -106,8 +106,12 @@ class PickPlaceSim(SimBackend):
         home = self._home
         rise = 2 * half[2] + START_ABOVE_M - (self.kin.fk(home)[2] - self.table_z)
         if rise > 0:  # a tall object: the arm starts above it, not inside it
-            home, err = self.kin.solve(self.kin.fk(home) + [0.0, 0.0, rise], home, pitch=1.3)
-            if err > 5e-3:
+            above = self.kin.fk(home) + [0.0, 0.0, rise]
+            for pitch in (1.3, 0.9, None):
+                home, err = self.kin.solve(above, self._home, pitch=pitch)
+                if err < 5e-3:
+                    break
+            else:
                 raise ValueError(f"no start pose above an object {2 * half[2] * 100:.0f} cm tall")
         q0 = np.append(home + np.asarray(cfg.get("home_noise", np.zeros(5)), dtype=float), HOME[5])
         if "start_joints" in cfg:  # a rehearsal: the arm starts where the real one is

@@ -31,7 +31,8 @@ MAX_WIDTH_M = 0.075  # widest thing the jaws are asked to go around
 TIP_FLOOR_M = 0.008  # the tip stays this far above the table (the shim's floor is 5 mm)
 HOVER_M = 0.04  # the jaws line up this far above the object before coming down
 CLOSE_LEAD_RAD = 0.15  # how far the gripper command runs ahead of the jaw while closing and holding
-STALL_RAD, STALL_STEPS = 0.004, 4  # jaws that move less than this over this many commands have stopped
+STALL_RAD, STALL_STEPS = 0.004, 4  # jaws that move less than this over this many commands have stopped,
+STALL_LEAD_RAD = 0.08  # if the command is by then this far ahead of them
 EMPTY_RAD = 0.05  # jaws that stop within this of fully closed hold nothing
 ROLL_STEPS = 61  # wrist-roll angles tried when lining the jaws up with a box
 
@@ -79,9 +80,15 @@ def _send(robot, q) -> np.ndarray:
     return cmd
 
 
-def set_gripper(robot, angle: float, steps: int = 80) -> float:
+def _steps_for(robot, joint: int, change: float, extra: int = 30) -> int:
+    """Commands needed to move one joint by `change` at the shim's speed cap, with some to spare."""
+    return int(np.ceil(abs(change) / float(robot.shim.max_step()[joint]))) + extra
+
+
+def set_gripper(robot, angle: float) -> float:
     """Drive the gripper joint to `angle` with the arm held still; returns where the jaw ended up."""
     q = _arm_command(robot)
+    steps = _steps_for(robot, 5, angle - q[5])
     q[5] = angle
     for _ in range(steps):
         _send(robot, q)
@@ -90,19 +97,22 @@ def set_gripper(robot, angle: float, steps: int = 80) -> float:
     return float(robot.joints()[5])
 
 
-def close_until_stalled(robot, steps: int = 120) -> float | None:
+def close_until_stalled(robot) -> float | None:
     """Close the jaws until they stop on something. Returns the jaw angle they stopped at, with the gripper
-    left pressing, or None if they closed all the way (nothing between them)."""
+    left pressing, or None if they closed all the way (nothing between them).
+
+    Stopped means the jaw has not moved over the last few commands although the command has run well ahead
+    of it; a jaw that is merely slow to start has no such gap yet."""
     low = float(robot.shim.limits.joint_low[5])
     q = _arm_command(robot)
     seen = [float(robot.joints()[5])]
-    for i in range(steps):
+    for _ in range(_steps_for(robot, 5, seen[0] - low, extra=60)):
         q[5] = max(low, seen[-1] - CLOSE_LEAD_RAD)
-        _send(robot, q)
+        sent = float(_send(robot, q)[5])
         seen.append(float(robot.joints()[5]))
         if seen[-1] <= low + EMPTY_RAD:
             return None
-        if i >= STALL_STEPS + 2 and abs(seen[-1 - STALL_STEPS] - seen[-1]) < STALL_RAD:
+        if len(seen) > STALL_STEPS and abs(seen[-1 - STALL_STEPS] - seen[-1]) < STALL_RAD and seen[-1] - sent > STALL_LEAD_RAD:
             return seen[-1]
     return seen[-1]
 
@@ -123,8 +133,9 @@ def align_roll(robot, direction: float) -> None:
         cost = abs(o[0] * want[1] - o[1] * want[0]) / n + 0.02 * abs(roll - q[S.WRIST_ROLL])  # off-line, then least turning
         if cost < best_cost:
             best, best_cost = roll, cost
+    steps = _steps_for(robot, S.WRIST_ROLL, best - q[S.WRIST_ROLL])
     q[S.WRIST_ROLL] = best
-    for _ in range(80):
+    for _ in range(steps):
         _send(robot, q)
         if abs(robot.joints()[S.WRIST_ROLL] - best) < 0.03:
             break

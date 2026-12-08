@@ -39,6 +39,11 @@ TABLE_X, TABLE_Y = (0.08, 0.40), (-0.26, 0.26)  # where objects and targets may 
 JAW_BODIES = ("gripper", "moving_jaw_so101_v1")
 JAW_SLICES_M = (-0.10, -0.08, -0.06, -0.04, -0.02, 0.01)  # along the jaws, from the palm to the tips (gripper frame x)
 JAW_FRICTION = 0.2  # a contact takes the larger of the two frictions, so this is the floor and the object's value counts above it
+# The real gripper carries the wrist camera on a bracket, which the arm model lacks. In grasp scenes it is a
+# box (centre and half-sizes in the gripper body's frame, the same numbers the tracker fitted from overhead
+# pictures: rocky.perception.tracker.WRIST_CAMERA_BOX), so a grasp that would put it through the object or
+# the table fails in sim first.
+WRIST_CAMERA_BOX = ((0.0, 0.05, -0.02), (0.03, 0.035, 0.04))
 GRASP_SOLREF = (0.004, 1.0)  # contact time constant (s) and damping ratio; the default 0.02 s is 25 times softer
 GRASP_IMPRATIO = 10.0  # with elliptic friction cones: resists the slow creep of a held object
 
@@ -237,6 +242,9 @@ def build_scene(spec: SceneSpec | None = None) -> mujoco.MjModel:
             mjs.body(body).add_geom(name=f"jaw_box_{i}", type=mujoco.mjtGeom.mjGEOM_BOX, pos=pos, quat=quat, size=half,
                                     group=3, mass=0, friction=[JAW_FRICTION, 0.005, 0.0001], condim=4,
                                     solref=GRASP_SOLREF, rgba=[0.2, 0.6, 0.9, 0.4], **_ARM)
+        centre, half = WRIST_CAMERA_BOX
+        mjs.body("gripper").add_geom(name="wrist_camera", type=mujoco.mjtGeom.mjGEOM_BOX, pos=centre, size=half, group=3, mass=0,
+                                     friction=[JAW_FRICTION, 0.005, 0.0001], solref=GRASP_SOLREF, rgba=[0.1, 0.1, 0.1, 0.6], **_ARM)
         mjs.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
         mjs.option.impratio = GRASP_IMPRATIO
 

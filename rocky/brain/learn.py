@@ -165,7 +165,7 @@ def task_for(obj, table_z: float, priors: dict, max_joint_speed: float = START_S
 def learn_skill(interaction: str, obj, table_z: float = 0.0, library: SkillLibrary | None = None, client=None,
                 image_png: bytes | None = None, label: str | None = None, seed: int = 0, min_success: float = MIN_SUCCESS,
                 heldout_n: int = HELDOUT_N, max_joint_speed: float = START_SPEED_CAP, rounds: int = 6, workers: int | None = None,
-                max_revisions: int = 1, out_dir: Path | None = RESULTS, log=print) -> dict:
+                max_revisions: int = 1, out_dir: Path | None = RESULTS, search_kwargs: dict | None = None, log=print) -> dict:
     """Get a skill for `interaction` on one object: reuse a library skill that already works on it, or learn one in sim.
 
     Returns a report; `report["registered"]` is the new library entry, or None when nothing passed.
@@ -223,7 +223,8 @@ def learn_skill(interaction: str, obj, table_z: float = 0.0, library: SkillLibra
     search_ranges, best = None, None
     for attempt in range(max_revisions + 1):
         log(f"  searching the grasp for {label} in sim" + (f", starting from {known[0]['name']}" if start is not None and known and attempt == 0 else ""))
-        found = search(env_kwargs, start=start, ranges=search_ranges, rounds=rounds, seed=seed + attempt, workers=workers, log=log)
+        found = search(env_kwargs, start=start, ranges=search_ranges, rounds=rounds, seed=seed + attempt, workers=workers, log=log,
+                       **(search_kwargs or {}))
         score = evaluate(found["params"], configs, env_kwargs)
         log(f"  held-out success on {label}: {score['success_rate']:.0%} of {score['n']} setups (needs {min_success:.0%})")
         report["attempts"].append(dict(params=found["params"], ranges=found["ranges"], rounds=found["rounds"],
