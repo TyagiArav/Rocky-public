@@ -1,0 +1,201 @@
+{
+  "table_z": -0.042,
+  "objects": {
+    "charger": {
+      "name": "charger",
+      "label": "white USB charging block",
+      "shape": "box",
+      "size": [
+        0.0257,
+        0.0273,
+        0.014
+      ],
+      "pos": [
+        0.22,
+        0.03
+      ]
+    },
+    "can": {
+      "name": "can",
+      "label": "empty aluminium soda can, standing upright",
+      "shape": "cylinder",
+      "size": [
+        0.033,
+        0.06
+      ],
+      "pos": [
+        0.26,
+        0.03
+      ]
+    },
+    "block": {
+      "name": "block",
+      "label": "small red wooden cube",
+      "shape": "box",
+      "size": [
+        0.0125,
+        0.0125,
+        0.0125
+      ],
+      "pos": [
+        0.2,
+        0.08
+      ]
+    },
+    "cup": {
+      "name": "cup",
+      "label": "small blue plastic cup, upside down",
+      "shape": "cylinder",
+      "size": [
+        0.02,
+        0.03
+      ],
+      "pos": [
+        0.24,
+        -0.08
+      ]
+    },
+    "ball": {
+      "name": "ball",
+      "label": "green rubber ball",
+      "shape": "sphere",
+      "size": [
+        0.02
+      ],
+      "pos": [
+        0.22,
+        0.0
+      ]
+    },
+    "box": {
+      "name": "box",
+      "label": "flat cardboard box",
+      "shape": "box",
+      "size": [
+        0.04,
+        0.03,
+        0.015
+      ],
+      "pos": [
+        0.25,
+        -0.06
+      ]
+    }
+  },
+  "examples": [
+    {
+      "name": "01_pen_tap",
+      "command": "Imagine there's a pen on the desk. Pick up the pen and tap it on the table.",
+      "objects": [
+        "charger"
+      ],
+      "from": "Arav"
+    },
+    {
+      "name": "02_charger_right",
+      "command": "move the charging block to the right 3 centimeters.",
+      "objects": [
+        "charger"
+      ],
+      "from": "Arav"
+    },
+    {
+      "name": "03_can_crush",
+      "command": "crush the soda can and move it to the right 5 centimeters.",
+      "objects": [
+        "can"
+      ],
+      "from": "Arav"
+    },
+    {
+      "name": "04_stack_block",
+      "command": "pick up the red block and put it on top of the charging block.",
+      "objects": [
+        "block",
+        "charger"
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "05_knock_can",
+      "command": "knock the soda can over.",
+      "objects": [
+        "can"
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "06_block_to_marker",
+      "command": "pick up the red block and set it down on the marker.",
+      "objects": [
+        "block",
+        "charger"
+      ],
+      "marker": [
+        0.26,
+        -0.08
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "07_box_next_to_can",
+      "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+      "objects": [
+        "box",
+        "can"
+      ],
+      "place": {
+        "can": {
+          "pos": [
+            0.27,
+            0.09
+          ]
+        }
+      },
+      "from": "Claude"
+    },
+    {
+      "name": "08_hold_ball",
+      "command": "pick up the ball and hold it up in the air.",
+      "objects": [
+        "ball"
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "09_touch_cup",
+      "command": "touch the top of the cup but don't move it.",
+      "objects": [
+        "cup",
+        "block"
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "10_tap_block_on_charger",
+      "command": "pick up the red block and tap it twice on the charging block, then put it back down on the table.",
+      "objects": [
+        "block",
+        "charger"
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "11_two_moves",
+      "command": "move the cup 6 centimeters away from you and the red block 4 centimeters to the left.",
+      "objects": [
+        "cup",
+        "block"
+      ],
+      "from": "Claude"
+    },
+    {
+      "name": "12_lift_can_put_back",
+      "command": "lift the soda can up and put it back down where it was.",
+      "objects": [
+        "can"
+      ],
+      "from": "Claude"
+    }
+  ]
+}

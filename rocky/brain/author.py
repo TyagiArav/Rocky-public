@@ -1,0 +1,614 @@
+"""Gemini writes the skill: a command becomes a goal, a plan of steps, and a practised library entry.
+
+    report = author("crush the soda can and move it right 5 cm", objects, table_z, client, image_png)
+
+Told to do something it has no skill for, the robot works it out in sim before it moves:
+
+  1. Task. Gemini reads the command and the scene and writes the goal as a list of fixed checks
+     (rocky.sim.checks), adds any object the command asks it to imagine, and estimates what the camera
+     cannot measure (weight, slipperiness). The goal is fixed from here on; nothing later can loosen it.
+  2. Plan. Gemini writes the method as a plan of steps (rocky.skills.plan). The prompt gives it the step
+     vocabulary and the limits of the arm's body, not a method.
+  3. Practice. The plan runs on randomized copies of the scene, in parallel.
+  4. Revise. Gemini is shown what happened: how many runs passed, each check's numbers, where the arm was
+     blocked or what it touched in each step, one failed run step by step, and frames from it. It rewrites
+     the plan. This repeats up to `max_revisions` times; the best plan so far is kept.
+  5. Tune. The plan's numbers (offsets, tilt, jaw opening) are nudged by a cross-entropy search to make
+     the same method more reliable. The steps themselves are Gemini's.
+  6. Score. The fixed checks on held-out setups no earlier stage saw decide the result, and the plan joins
+     the plan library only if it reaches `min_success`.
+
+A plan is data. The code that carries it out is tested and sends every command through the safety shim,
+so nothing Gemini writes runs as code, in sim or on the arm.
+"""
+
+from __future__ import annotations
+
+import copy
+import io
+import json
+import os
+import re
+import time
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from rocky.io.backends import START_SPEED_CAP
+from rocky.sim import checks
+from rocky.sim.scene import SIZE_RANGE_M, TABLE_X, TABLE_Y
+from rocky.skills import plan as P
+
+REPO = Path(__file__).resolve().parents[2]
+RESULTS = REPO / "experiments" / "results" / "on_request"
+PLAN_LIBRARY = REPO / "data" / "skills" / "plans.json"
+MIN_SUCCESS, HELDOUT_N, PRACTICE_N = 0.6, 200, 24
+PRACTICE_SEED, TUNE_SEED, HELDOUT_SEED = 50_000, 60_000, 70_000
+GOOD_ENOUGH = 0.9  # practice success at which revising stops
+_ENVS: dict = {}
+
+TASK_PROMPT = """\
+You are the planner of a small desktop robot arm (an SO-101: five joints and a two-jaw gripper, with a camera above
+its table). Its user typed this command:
+
+"{command}"
+
+The picture is the camera's view of the table. These objects are on it (sizes are width x depth x height in cm,
+positions are cm forward of the robot's base and cm to its left; the robot faces forward, its right is negative left):
+{scene}
+
+Write down what "done" means for this command, as a list of checks that a physics simulator will apply to practice
+runs. You only choose checks and their arguments; the tolerances are fixed by the checks. Available checks:
+{checks}
+
+The arm's body: it reaches 12 to 38 cm forward of its base and 25 cm to either side; its jaws hold things up to about
+7 cm wide; it squeezes with roughly 15 to 45 newtons and carries up to about 300 grams; it has one arm and no tools.
+
+Rules:
+- Use only what the command asks for. Do not add checks it does not imply, and do not leave out a part of it.
+- Directions are from the robot's point of view: "right" is negative left_cm, "away" or "forward" is positive forward_cm.
+- If the command asks you to imagine an object that is not on the table, add it under "imagine" with a realistic size
+  and a free spot on the table (12 to 30 cm forward, within 15 cm left or right, not on another object).
+  Shapes are "box" (size_cm = [length, width, height]), "cylinder" (size_cm = [diameter, height], standing upright) or
+  "sphere" (size_cm = [diameter]). Something long and thin lying down is a box. yaw_deg turns a box on the table.
+- For every object the task handles, estimate what the camera cannot see: its weight in grams and its sliding friction
+  against smooth plastic (0.2 polished metal or glass, 0.5 cardboard or matte plastic, 1.0 rubber), as [low, high] ranges.
+- For a check that needs a force (squeezed), estimate the force in newtons that the real thing would need.
+- Be honest about the body. If a part of the command needs more than the body has (more force, more reach, a wider
+  grip), still write its check with the true number, but put it under "beyond_body" instead of "goal", with the reason.
+  Those checks are measured and reported to the user, and the robot does the rest of the command. Everything the body
+  can do stays in "goal".
+
+Reply with JSON only:
+{{"understanding": "<one sentence: what the user wants>",
+ "imagine": [{{"name": "<short_name>", "shape": "box", "size_cm": [14, 1, 1], "forward_cm": 20, "left_cm": 5, "yaw_deg": 30}}],
+ "properties": {{"<object name>": {{"mass_g": [low, high], "friction": [low, high]}}}},
+ "goal": [{{"check": "<name>", "object": "<object name>", "...": "..."}}],
+ "beyond_body": [{{"check": "<name>", "object": "<object name>", "...": "...", "why": "<what the body lacks>"}}],
+ "caveats": "<anything about the command the robot probably cannot really do, or empty>"}}
+"""
+
+PLAN_PROMPT = """\
+You are the planner of a small desktop robot arm (an SO-101: five joints and a two-jaw gripper). You will write the
+method for a task as a plan of steps. The plan is practised in a physics simulator on randomized copies of the scene
+before the real arm runs it, so it must work when objects are a centimetre or two from where they are listed.
+
+The command: "{command}"
+
+The scene (sizes are width x depth x height in cm; positions are cm forward of the robot's base and cm to its left):
+{scene}
+
+The plan succeeds when all of these checks pass and no part of the arm ever touches the table:
+{goal}
+{beyond}
+The plan language:
+{language}
+Reply with JSON only: {{"idea": "<two sentences: the method and why it suits this object and this arm>", "steps": [...]}}
+"""
+
+REVISE_PROMPT = """\
+{base}
+You have tried {n_tried} plan(s) so far. Results on {n} practice runs each:
+{history}
+
+Your latest plan:
+{plan}
+
+What happened with it:
+{feedback}
+
+The pictures are frames from one failed practice run of the latest plan, in order.
+Work out why it fails from the evidence, then write a better plan. Build on the best plan so far. Change the method
+if the evidence says the method is the problem; adjust numbers if the method is sound. Reply with JSON only:
+{{"diagnosis": "<what went wrong, from the evidence>", "idea": "<the method now>", "steps": [...]}}
+"""
+
+
+def _json(text: str) -> dict:
+    m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    raw = m.group(1) if m else text[text.find("{"): text.rfind("}") + 1]
+    out = json.loads(raw)
+    if not isinstance(out, dict):
+        raise ValueError("the reply is not a JSON object")
+    return out
+
+
+def _dims_cm(o: dict) -> list[float]:
+    s = [float(v) * 200 for v in o["size"]]
+    return {"box": s, "cylinder": [s[0], s[0], s[1]], "sphere": [s[0]] * 3}[o["shape"]]
+
+
+def describe_scene(objects: list[dict], marker=None) -> str:
+    lines = []
+    for o in objects:
+        w, d, h = _dims_cm(o)
+        extra = f", turned {np.degrees(o.get('yaw', 0.0)):.0f} degrees" if o["shape"] == "box" else ""
+        lines.append(f"- \"{o['name']}\": {o.get('label', o['name'])}; a {o['shape']} {w:.1f} x {d:.1f} x {h:.1f} cm, centred {o['pos'][0] * 100:.1f} cm "
+                     f"forward and {o['pos'][1] * 100:.1f} cm left{extra}" + (" (imagined)" if o.get("imagined") else ""))
+    if marker is not None:
+        lines.append(f"- \"marker\": a flat goal marker on the table, {marker[0] * 100:.1f} cm forward and {marker[1] * 100:.1f} cm left")
+    return "\n".join(lines) if lines else "- (nothing)"
+
+
+def _range(v, lo, hi, scale=1.0):
+    if not isinstance(v, (list, tuple)) or len(v) != 2 or not all(isinstance(c, (int, float)) for c in v):
+        raise ValueError(f"expected [low, high], got {v!r}")
+    a, b = sorted(float(np.clip(c * scale, lo, hi)) for c in v)
+    return [a, b]
+
+
+def _reach(shape, size) -> float:
+    """Radius of the circle on the table an object can cover, whichever way it is turned."""
+    return float(np.hypot(size[0], size[1])) if shape == "box" else float(size[0])
+
+
+def _free_spot(pos, size, shape, scene, margin: float = 0.03) -> list[float]:
+    """The nearest spot to `pos` where a new object is clear of everything already in the scene."""
+    def clear(p):
+        return all(np.linalg.norm(np.subtract(p, o["pos"])) >= _reach(shape, size) + _reach(o["shape"], o["size"]) + margin for o in scene)
+
+    if clear(pos):
+        return [float(pos[0]), float(pos[1])]
+    grid = [(x, y) for x in np.arange(0.16, 0.31, 0.01) for y in np.arange(-0.16, 0.161, 0.01)]
+    free = [g for g in grid if clear(g)]
+    if not free:
+        raise ValueError("there is no free spot on the table for the imagined object")
+    best = min(free, key=lambda g: np.linalg.norm(np.subtract(g, pos)))
+    return [float(best[0]), float(best[1])]
+
+
+def read_task(client, command: str, objects: list[dict], image_png: bytes | None, marker=None, log=print) -> dict:
+    """Step 1: the command as a goal (fixed checks), any imagined objects, and physical estimates."""
+    prompt = TASK_PROMPT.format(command=command, scene=describe_scene(objects, marker), checks=checks.describe())
+    problems, calls = [], []
+    for attempt in range(3):
+        ask = prompt if not problems else prompt + "\nYour last reply could not be used:\n" + "\n".join(f"- {p}" for p in problems) + "\nReply again with corrected JSON."
+        reply = client.call("plan", ask, images=[image_png] if image_png else [], tag="task", temperature=0.2)
+        calls.append(dict(stage="task", key=reply.key, log_dir=reply.log_dir, cost_usd=reply.cost_usd, replayed=reply.replayed))
+        try:
+            raw = _json(reply.text)
+            scene = [dict(o) for o in objects]
+            for im in raw.get("imagine") or []:
+                size = [float(v) / 200.0 for v in im["size_cm"]]
+                shape = im["shape"]
+                size = {"box": size[:3], "cylinder": size[:2], "sphere": size[:1]}[shape]
+                size = [float(np.clip(v, *SIZE_RANGE_M)) for v in size]
+                pos = [float(np.clip(im["forward_cm"] / 100.0, TABLE_X[0] + 0.04, TABLE_X[1] - 0.06)), float(np.clip(im["left_cm"] / 100.0, TABLE_Y[0] + 0.06, TABLE_Y[1] - 0.06))]
+                name = re.sub(r"[^a-z0-9_]", "_", str(im["name"]).lower()) or "thing"
+                if name in [o["name"] for o in scene]:
+                    raise ValueError(f"imagined object {name!r} has the name of an object already on the table")
+                pos = _free_spot(pos, size, shape, scene)
+                scene.append(dict(name=name, label=str(im.get("label", im["name"])), shape=shape, size=size, pos=pos,
+                                  yaw=float(np.radians(im.get("yaw_deg", 0.0))), imagined=True))
+            for name, props in (raw.get("properties") or {}).items():
+                for o in scene:
+                    if o["name"] == name:
+                        o["mass"] = _range(props["mass_g"], 0.002, 0.5, 0.001)
+                        o["friction"] = _range(props["friction"], 0.2, 1.2)
+            names = [o["name"] for o in scene]
+            problems = checks.validate(raw.get("goal"), names, marker is not None)
+            beyond = raw.get("beyond_body") or []
+            reasons = [str(b.pop("why", "")) if isinstance(b, dict) else "" for b in beyond]
+            if beyond:
+                problems += checks.validate(beyond, names, marker is not None)
+            if not problems:
+                return dict(command=command, understanding=str(raw.get("understanding", "")), caveats=str(raw.get("caveats", "")),
+                            goal=raw["goal"], beyond=beyond, beyond_why=reasons, objects=scene, calls=calls)
+        except (ValueError, KeyError, TypeError) as exc:
+            problems = [f"{type(exc).__name__}: {exc}"]
+        log(f"task reply unusable ({problems[0]}); asking again")
+    raise ValueError(f"Gemini's task reply could not be used after 3 tries: {problems}")
+
+
+# ---- practice --------------------------------------------------------------------------------
+def _env(env_kwargs: dict):
+    from rocky.sim.task_env import TaskSim
+
+    key = json.dumps(env_kwargs, sort_keys=True)
+    if key not in _ENVS:
+        _ENVS[key] = TaskSim(**env_kwargs)
+    return _ENVS[key]
+
+
+def make_configs(n: int, seed: int, env_kwargs: dict) -> list[dict]:
+    env, rng = _env(env_kwargs), np.random.default_rng(seed)
+    return [env.sample_config(rng) for _ in range(n)]
+
+
+def run_episode(plan: dict, goal, config: dict, env_kwargs: dict, detail: bool = True) -> dict:
+    goal, extra = goal if isinstance(goal, tuple) else (goal, ())
+    env = _env(env_kwargs)
+    env.reset(config)
+    try:
+        result = P.run_plan(env, plan)
+        message, log_ = result.message, result.data.get("log", [])
+        ran = result.success
+    except Exception as exc:  # a physics blow-up or a bug: the run failed, the search goes on
+        message, log_, ran = f"{type(exc).__name__}: {exc}", [], False
+    try:
+        env.settle(0.6)
+    except Exception:
+        pass
+    out = env.judge(goal, extra)
+    out.update(ran=ran, message=message)
+    if detail:
+        out.update(log=log_, touches={k: sorted(v) for k, v in env.trace["touches"].items()}, steps=env.trace["steps"])
+    return out
+
+
+def _batch(job):
+    plan, goal, configs, env_kwargs, detail = job
+    return [run_episode(plan, goal, c, env_kwargs, detail) for c in configs]
+
+
+def practise(plan: dict, goal: list, configs: list[dict], env_kwargs: dict, pool=None, detail: bool = True) -> list[dict]:
+    if pool is None:
+        return _batch((plan, goal, configs, env_kwargs, detail))
+    n = max(1, getattr(pool, "_max_workers", 4))
+    chunks = [configs[i::n] for i in range(n) if configs[i::n]]
+    parts = list(pool.map(_batch, [(plan, goal, c, env_kwargs, detail) for c in chunks]))
+    out = [None] * len(configs)
+    for i, part in enumerate(parts):
+        out[i::n] = part
+    return out
+
+
+def summarize(episodes: list[dict]) -> dict:
+    n = len(episodes)
+    per_check = []
+    for i, c in enumerate(episodes[0]["checks"]):
+        vals = [e["checks"][i]["value"] for e in episodes]
+        per_check.append(dict(check=c["check"], object=c.get("object"), required=c.get("required", True), passed=sum(e["checks"][i]["ok"] for e in episodes), of=n,
+                              median=float(np.median(vals)), unit=c["unit"], limit=c["limit"]))
+    return dict(success=sum(e["success"] for e in episodes) / n, n=n, grade=float(np.mean([e["grade"] for e in episodes])), checks=per_check,
+                clean=sum(e["arm_table_contacts"] == 0 for e in episodes), completed=sum(e["ran"] for e in episodes))
+
+
+def feedback(episodes: list[dict], plan: dict) -> str:
+    """What happened in practice, as text for the model that wrote the plan."""
+    s, n = summarize(episodes), len(episodes)
+    lines = [f"{round(s['success'] * n)} of {n} practice runs passed every check."]
+    for c in s["checks"]:
+        limit = "" if c["limit"] is None else f"; needed: {c['limit']}"
+        lines.append(f"- check {c['check']}({c['object']}){'' if c['required'] else ' [beyond the body, not required]'}: passed in {c['passed']} of {n} runs; median measured {c['median']:.2f} {c['unit']}{limit}")
+    lines.append(f"- arm never touched the table: {s['clean']} of {n} runs")
+    stops = Counter(re.sub(r"-?\d+\.\d+", "#", e["message"]) for e in episodes if not e["ran"])
+    if stops:
+        lines.append("Runs that stopped before the last step:")
+        example = {re.sub(r"-?\d+\.\d+", "#", e["message"]): e["message"] for e in episodes if not e["ran"]}
+        lines += [f"- {k} runs: {example[m]}" for m, k in stops.most_common(4)]
+    touches, blocked = Counter(), Counter()
+    for e in episodes:
+        for step, what in e.get("touches", {}).items():
+            for w in what:
+                touches[(step, w)] += 1
+        for entry in e.get("log", []):
+            if "BLOCKED" in entry.get("note", ""):
+                blocked[entry["step"]] += 1
+    if touches:
+        by_step: dict = {}
+        for (step, w), k in touches.items():
+            by_step.setdefault(step, []).append(f"{w} ({k} runs)")
+        lines.append("What touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):")
+        order = sorted(by_step, key=lambda t: [int(v) for v in t.split(".")] if t else [0])
+        lines += [f"- step {step or 'start'}: {', '.join(sorted(by_step[step]))}" for step in order]
+    if blocked:
+        lines.append("Moves that were blocked (the gripper pressed on something and stopped short): " +
+                     ", ".join(f"step {k} in {v} runs" for k, v in sorted(blocked.items())))
+    failed = next((e for e in episodes if not e["success"] and e.get("log")), None)
+    if failed is not None:
+        lines.append("One failed run, step by step:")
+        seen_steps = Counter()
+        for e in failed["log"]:
+            seen_steps[e["step"]] += 1
+            moved = _moved(failed.get("steps", {}).get(e["step"], {})) if seen_steps[e["step"]] == 1 else ""
+            lines.append(f"- step {e['step']} ({e['do']}): {e.get('note') or 'ERROR: ' + e.get('error', '')}{moved}")
+        lines.append("  at the end: " + "; ".join(f"{c['check']}({c['object']}) {'passed' if c['ok'] else 'FAILED'} with {c['value']} {c['unit']}" for c in failed["checks"])
+                     + f"; arm-table contacts {failed['arm_table_contacts']}")
+    return "\n".join(lines)
+
+
+def _moved(step: dict) -> str:
+    """What the objects did during one step (the simulator's truth), when it is worth saying."""
+    notes = []
+    for name, (p0, p1, up) in step.items():
+        d = (np.asarray(p1) - np.asarray(p0)) * 100
+        if np.linalg.norm(d) >= 0.7:
+            notes.append(f"{name} moved {np.linalg.norm(d):.1f} cm during this step ({d[0]:+.1f} forward, {d[1]:+.1f} left, {d[2]:+.1f} up)"
+                         + (" and is lying on its side" if up < 0.5 else ""))
+    return (" | " + "; ".join(notes)) if notes else ""
+
+
+def film(plan: dict, config: dict, env_kwargs: dict, every: int = 2, size=(480, 360)) -> list[np.ndarray]:
+    """Frames of one run of a plan."""
+    env = _env(env_kwargs)
+    frames: list = []
+    count = [0]
+
+    def grab():
+        count[0] += 1
+        if count[0] % every == 0:
+            frames.append(env.frame(*size))
+
+    env.reset(config)
+    frames.append(env.frame(*size))
+    env.on_frame = grab
+    try:
+        P.run_plan(env, plan)
+        env.settle(0.6)
+    except Exception:
+        pass
+    finally:
+        env.on_frame = None
+    return frames
+
+
+def _png(frame: np.ndarray) -> bytes:
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.fromarray(frame).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def strip(frames: list, n: int = 6) -> list[bytes]:
+    idx = np.linspace(0, len(frames) - 1, min(n, len(frames))).astype(int)
+    return [_png(frames[i]) for i in idx]
+
+
+def save_video(frames: list, path: Path, fps: int = 20) -> None:
+    import imageio.v3 as iio
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    iio.imwrite(path, np.stack(frames), fps=fps, codec="libx264", macro_block_size=8)
+
+
+# ---- tuning the numbers ----------------------------------------------------------------------
+def _numbers(plan: dict) -> list[tuple[list, str]]:
+    """Paths to the plan's tunable numbers."""
+    found = []
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in P.TUNABLE and isinstance(v, (int, float)) and not isinstance(v, bool):
+                    found.append((path + [k], k))
+                else:
+                    walk(v, path + [k])
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, path + [i])
+
+    walk(plan.get("steps", []), ["steps"])
+    return found
+
+
+def _with(plan: dict, paths, base: np.ndarray, x: np.ndarray) -> dict:
+    out = copy.deepcopy(plan)
+    for (path, key), b, dx in zip(paths, base, x):
+        node = out
+        for p in path[:-1]:
+            node = node[p]
+        lo, hi = P.LIMITS[key]
+        node[path[-1]] = round(float(np.clip(b + dx * P.TUNABLE[key], lo, hi)), 2)
+    return out
+
+
+def tune(plan: dict, goal, env_kwargs: dict, pool, rounds: int = 5, population: int = 24, elites: int = 6, setups: int = 16,
+         seed: int = 0, log=print) -> list[dict]:
+    """Cross-entropy search over the plan's numbers. Returns candidate plans (each round's best, and the final
+    mean); the caller picks among them and the plan as written on setups the search did not see."""
+    paths = _numbers(plan)
+    if not paths:
+        return []
+    base = np.array([_get(plan, p) for p, _ in paths], dtype=float)
+    rng = np.random.default_rng(seed)
+    mean, std = np.zeros(len(paths)), np.full(len(paths), 0.6)
+    candidates = []
+    for r in range(rounds):
+        configs = make_configs(setups, TUNE_SEED + 1000 * seed + r, env_kwargs)
+        xs = [mean] + [np.clip(mean + rng.normal(0, 1, len(paths)) * std, -2.0, 2.0) for _ in range(population - 1)]
+        plans = [_with(plan, paths, base, x) for x in xs]
+        jobs = [(p, goal, configs, env_kwargs, False) for p in plans]
+        results = list(pool.map(_batch, jobs)) if pool is not None else [_batch(j) for j in jobs]
+        scores = np.array([np.mean([1.0 if e["success"] else 0.6 * e["grade"] for e in eps]) for eps in results])
+        order = np.argsort(-scores)
+        top = np.array([xs[i] for i in order[:elites]])
+        mean, std = top.mean(axis=0), np.maximum(top.std(axis=0), 0.1)
+        candidates.append(plans[order[0]])
+        log(f"tune round {r + 1}/{rounds}: best {scores[order[0]]:.2f}, centre {scores[0]:.2f}")
+    candidates.append(_with(plan, paths, base, mean))
+    return candidates
+
+
+def _get(plan, path):
+    node = plan
+    for p in path:
+        node = node[p]
+    return node
+
+
+# ---- the whole pass ----------------------------------------------------------------------------
+def ask_plan(client, prompt: str, names, marker, images=(), tag="plan", log=print) -> tuple[dict | None, dict, list]:
+    """One plan from Gemini, asked again (twice at most) if its form is wrong. Returns (plan, raw reply, calls)."""
+    problems, calls, raw = [], [], {}
+    for _ in range(3):
+        ask = prompt if not problems else prompt + "\nYour last reply could not be used:\n" + "\n".join(f"- {p}" for p in problems[:8]) + "\nReply again with corrected JSON."
+        reply = client.call("plan", ask, images=list(images), tag=tag, temperature=0.4)
+        calls.append(dict(stage=tag, key=reply.key, log_dir=reply.log_dir, cost_usd=reply.cost_usd, replayed=reply.replayed))
+        try:
+            raw = _json(reply.text)
+            problems = P.validate(raw, names, marker)
+        except (ValueError, KeyError, TypeError) as exc:
+            problems = [f"the reply was not valid JSON ({exc})"]
+        if not problems:
+            return dict(steps=raw["steps"]), raw, calls
+        log(f"{tag} reply unusable ({problems[0]}); asking again")
+    return None, raw, calls
+
+
+def author(command: str, objects: list[dict], table_z: float, client, image_png: bytes | None = None, marker=None,
+           out_dir: Path | None = None, name: str | None = None, workers: int | None = None, max_revisions: int = 4,
+           practice_n: int = PRACTICE_N, heldout_n: int = HELDOUT_N, min_success: float = MIN_SUCCESS,
+           max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, do_tune: bool = True, task: dict | None = None,
+           log=print) -> dict:
+    """Read the command, have Gemini write and revise a plan in sim, tune it, score it on held-out setups."""
+    t0 = time.time()
+    workers = workers or max(1, (os.cpu_count() or 4) - 2)
+    task = task or read_task(client, command, objects, image_png, marker, log)
+    required, beyond, scene = task["goal"], task.get("beyond") or [], task["objects"]
+    goal = (required, tuple(beyond))  # what practice is judged on: the required checks decide, the others are measured
+    names = [o["name"] for o in scene]
+    log(f"goal: {json.dumps(required)}" + (f"; beyond the body: {json.dumps(beyond)} ({'; '.join(task.get('beyond_why') or [])})" if beyond else ""))
+    env_kwargs = dict(objects=[{k: v for k, v in o.items() if k in ("name", "shape", "size", "pos", "yaw", "mass", "friction", "rgba")} for o in scene],
+                      table_z=float(table_z), marker=list(marker) if marker is not None else None,
+                      max_joint_speed=float(max_joint_speed), control_dt=float(control_dt))
+    base = PLAN_PROMPT.format(command=command, scene=describe_scene(scene, marker),
+                              goal="\n".join(f"- {json.dumps(g)}" for g in required), language=P.LANGUAGE,
+                              beyond=("These parts of the command were judged beyond the arm's body. They are measured and reported but not required; "
+                                      "get as close as the body allows without risking the checks above:\n"
+                                      + "\n".join(f"- {json.dumps(g)}" for g in beyond) + "\n") if beyond else "")
+    configs = make_configs(practice_n, PRACTICE_SEED, env_kwargs)
+    calls, attempts = list(task.get("calls", [])), []
+    report = dict(command=command, name=name, understanding=task.get("understanding"), caveats=task.get("caveats"), goal=required, beyond=beyond, beyond_why=task.get("beyond_why") or [], objects=scene,
+                  table_z=float(table_z), marker=list(marker) if marker is not None else None, env_kwargs=env_kwargs)
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        plan, raw, c = ask_plan(client, base, names, marker is not None, [image_png] if image_png else [], "plan", log)
+        calls += c
+        best = None
+        for revision in range(max_revisions + 1):
+            if plan is None:
+                attempts.append(dict(revision=revision, plan=None, idea=raw.get("idea"), diagnosis=raw.get("diagnosis"), success=0.0, grade=0.0,
+                                     note="no usable plan in the reply"))
+                break
+            episodes = practise(plan, goal, configs, env_kwargs, pool)
+            s = summarize(episodes)
+            fb = feedback(episodes, plan)
+            attempts.append(dict(revision=revision, plan=plan, idea=raw.get("idea"), diagnosis=raw.get("diagnosis"), success=s["success"],
+                                 grade=s["grade"], checks=s["checks"], feedback=fb))
+            log(f"plan {revision}: {s['success']:.0%} of {practice_n} practice runs ({len(plan['steps'])} steps): {str(raw.get('idea'))[:140]}")
+            if best is None or (s["success"], s["grade"]) > (best["success"], best["grade"]):
+                best = attempts[-1]
+            if s["success"] >= GOOD_ENOUGH or revision == max_revisions:
+                break
+            failed = next((i for i, e in enumerate(episodes) if not e["success"]), 0)
+            images = strip(film(plan, configs[failed], env_kwargs, every=3))
+            history = "\n".join(f"- plan {a['revision'] + 1}: {a['success']:.0%} passed ("
+                                + ", ".join(f"{c['check']} {c['passed']}/{c['of']}" for c in a.get("checks", [])) + f"). Idea: {a.get('idea')}" for a in attempts)
+            if best is not attempts[-1]:
+                history += f"\nThe best so far is plan {best['revision'] + 1}: {json.dumps(best['plan'])}"
+            prompt = REVISE_PROMPT.format(base=base.rsplit("Reply with JSON only", 1)[0], n_tried=len(attempts), n=practice_n, history=history,
+                                          plan=json.dumps(plan), feedback=fb)
+            plan, raw, c = ask_plan(client, prompt, names, marker is not None, images, f"revise{revision + 1}", log)
+            calls += c
+        report.update(attempts=attempts, revisions=len(attempts) - 1)
+        if best is None:
+            report.update(passed=False, reason="Gemini gave no plan that could be run", calls=calls, gemini_cost_usd=round(sum(c["cost_usd"] for c in calls), 4),
+                          seconds=round(time.time() - t0, 1))
+            return _finish(report, out_dir)
+        chosen, practice_best = best["plan"], best["success"]
+        report.update(gemini_plan=chosen, practice_success=practice_best, chosen_revision=best["revision"])
+        heldout = make_configs(heldout_n, HELDOUT_SEED, env_kwargs)
+        untuned = summarize(practise(chosen, goal, heldout, env_kwargs, pool, detail=False))
+        report["heldout_untuned"] = untuned
+        log(f"held-out, Gemini's plan as written: {untuned['success']:.0%} of {heldout_n}")
+        final, final_score = chosen, untuned
+        if do_tune and untuned["success"] < 0.97 and best["grade"] > 0.15:
+            candidates = tune(chosen, goal, env_kwargs, pool, log=log)
+            val = make_configs(60, TUNE_SEED - 1, env_kwargs)
+            a = summarize(practise(chosen, goal, val, env_kwargs, pool, detail=False))
+            scored = [(summarize(practise(c, goal, val, env_kwargs, pool, detail=False)), c) for c in candidates]
+            b, tuned = max(scored, key=lambda t: (t[0]["success"], t[0]["grade"])) if scored else (a, chosen)
+            log(f"validation: as written {a['success']:.0%}, best tuned {b['success']:.0%}")
+            if (b["success"], b["grade"]) > (a["success"], a["grade"]):
+                final = tuned
+                final_score = summarize(practise(tuned, goal, heldout, env_kwargs, pool, detail=False))
+                log(f"held-out, tuned: {final_score['success']:.0%} of {heldout_n}")
+            report["tuned"] = dict(validation_as_written=a["success"], validation_tuned=b["success"], kept=final is tuned)
+        episodes = practise(final, goal, heldout[:48], env_kwargs, pool)
+    report.update(plan=final, heldout=final_score, heldout_n=heldout_n, success=final_score["success"], passed=bool(final_score["success"] >= min_success),
+                  min_success=min_success, final_feedback=feedback(episodes, final), calls=calls,
+                  gemini_calls=len(calls), gemini_cost_usd=round(sum(c["cost_usd"] for c in calls), 4))
+    if out_dir is not None:
+        out_dir = Path(out_dir)
+        show = next((i for i, e in enumerate(episodes) if e["success"]), 0)
+        frames = film(final, heldout[show], env_kwargs, every=1, size=(640, 480))
+        save_video(frames, out_dir / "run.mp4", fps=int(round(1 / control_dt)))
+        from PIL import Image
+
+        tiles = [frames[i] for i in np.linspace(0, len(frames) - 1, 8).astype(int)]
+        sheet = Image.new("RGB", (640 * 4, 480 * 2))
+        for i, f in enumerate(tiles):
+            sheet.paste(Image.fromarray(f), (640 * (i % 4), 480 * (i // 4)))
+        sheet.resize((1280, 480)).save(out_dir / "frames.png")
+        report.update(video="run.mp4", frames="frames.png", video_shows="a held-out run that " + ("passed" if episodes[show]["success"] else "failed"))
+    report["seconds"] = round(time.time() - t0, 1)
+    log(f"{'PASSED' if report['passed'] else 'not good enough'}: {report['success']:.0%} on {heldout_n} held-out setups, "
+        f"{report['gemini_calls']} Gemini calls (${report['gemini_cost_usd']:.3f}), {report['seconds']:.0f} s")
+    return _finish(report, out_dir)
+
+
+def _finish(report: dict, out_dir: Path | None) -> dict:
+    if out_dir is not None:
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        (Path(out_dir) / "report.json").write_text(json.dumps(report, indent=2, default=float))
+    return report
+
+
+# ---- the plan library --------------------------------------------------------------------------
+def _key(command: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", command.lower()).strip()
+
+
+def library_entries(path: Path = PLAN_LIBRARY) -> list[dict]:
+    return json.loads(path.read_text()) if path.exists() else []
+
+
+def library_add(report: dict, path: Path = PLAN_LIBRARY) -> dict:
+    entry = dict(command=report["command"], key=_key(report["command"]), goal=report["goal"], plan=report["plan"], table_z=report["table_z"],
+                 objects=[{k: o[k] for k in ("name", "shape", "size") if k in o} | {"imagined": bool(o.get("imagined"))} for o in report["objects"]],
+                 heldout_success=report["success"], heldout_n=report["heldout_n"], added=time.strftime("%Y-%m-%d %H:%M"))
+    entries = [e for e in library_entries(path) if e["key"] != entry["key"]] + [entry]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(entries, indent=2))
+    return entry
+
+
+def library_find(command: str, objects: list[dict], table_z: float, path: Path = PLAN_LIBRARY, spread: float = 0.25) -> dict | None:
+    """A stored plan for the same command, if the objects it names are here again at about the same size."""
+    for e in library_entries(path):
+        if e["key"] != _key(command) or abs(e["table_z"] - table_z) > 0.01:
+            continue
+        here = {o["name"]: o for o in objects}
+        ok = True
+        for o in e["objects"]:
+            if o.get("imagined"):
+                continue
+            h = here.get(o["name"])
+            if h is None or h["shape"] != o["shape"] or any(abs(a - b) > spread * b for a, b in zip(h["size"], o["size"])):
+                ok = False
+        if ok:
+            return e
+    return None
