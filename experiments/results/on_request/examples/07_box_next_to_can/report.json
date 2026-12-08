@@ -1,0 +1,834 @@
+{
+  "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+  "name": "07_box_next_to_can",
+  "understanding": "Slide the cardboard box to be next to the soda can while keeping the can undisturbed and upright.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "near",
+      "object": "box",
+      "of": "can",
+      "cm": 5.0
+    },
+    {
+      "check": "undisturbed",
+      "object": "can"
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "box",
+      "label": "flat cardboard box",
+      "shape": "box",
+      "size": [
+        0.04,
+        0.03,
+        0.015
+      ],
+      "pos": [
+        0.25,
+        -0.06
+      ],
+      "mass": [
+        0.02,
+        0.08
+      ],
+      "friction": [
+        0.4,
+        0.6
+      ]
+    },
+    {
+      "name": "can",
+      "label": "empty aluminium soda can, standing upright",
+      "shape": "cylinder",
+      "size": [
+        0.033,
+        0.06
+      ],
+      "pos": [
+        0.27,
+        0.09
+      ],
+      "mass": [
+        0.01,
+        0.02
+      ],
+      "friction": [
+        0.3,
+        0.5
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "box",
+        "shape": "box",
+        "size": [
+          0.04,
+          0.03,
+          0.015
+        ],
+        "pos": [
+          0.25,
+          -0.06
+        ],
+        "mass": [
+          0.02,
+          0.08
+        ],
+        "friction": [
+          0.4,
+          0.6
+        ]
+      },
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.27,
+          0.09
+        ],
+        "mass": [
+          0.01,
+          0.02
+        ],
+        "friction": [
+          0.3,
+          0.5
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.05
+  },
+  "seeded": true,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1a",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "box",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -9.01,
+              "forward_cm": -0.66
+            }
+          }
+        ]
+      },
+      "idea": "We will push the box to a target centered 8.2 cm to the robot's right of the can't center (using `left_cm: -8.2` and `forward_cm: 0.0`). This brings the box closer than the 9.0 cm in Plan 2, ensuring it passes the near check, but stays far enough to not disturb the can. (numbers tuned)",
+      "diagnosis": null,
+      "success": 0.7083333333333334,
+      "grade": 0.7785161071626717,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 17,
+          "of": 24,
+          "median": 3.32,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 17,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "17 of 24 practice runs passed every check.\n- check near(box): passed in 17 of 24 runs; median measured 3.32 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 17 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on box (6 runs), wrist camera on can (5 runs)\nOne failed run, step by step:\n- step 1 (push): box is 0.9 cm from the target | box moved 8.6 cm during this step (+2.3 forward, +8.3 left, +0.0 up); can moved 3.8 cm during this step (-3.8 forward, -0.1 left, +0.0 up)\n  at the end: near(box) FAILED with 3.22 cm gap between them; undisturbed(can) FAILED with 3.79 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 0,
+      "label": "1b",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "box",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -8.2,
+              "forward_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "We will push the box to a target centered 8.2 cm to the robot's right of the can't center (using `left_cm: -8.2` and `forward_cm: 0.0`). This brings the box closer than the 9.0 cm in Plan 2, ensuring it passes the near check, but stays far enough to not disturb the can.",
+      "diagnosis": null,
+      "success": 0.75,
+      "grade": 0.8481250826376335,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 18,
+          "of": 24,
+          "median": 2.07,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 18,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "18 of 24 practice runs passed every check.\n- check near(box): passed in 18 of 24 runs; median measured 2.07 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 18 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on box (4 runs), fixed jaw on can (2 runs), wrist camera on can (4 runs)\nOne failed run, step by step:\n- step 1 (push): box is 0.4 cm from the target | box moved 5.8 cm during this step (+4.1 forward, +4.1 left, +0.0 up); can moved 4.3 cm during this step (+4.1 forward, -1.3 left, +0.0 up)\n  at the end: near(box) FAILED with 0.97 cm gap between them; undisturbed(can) FAILED with 4.27 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 0,
+      "label": "1c",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90
+          },
+          {
+            "do": "push",
+            "object": "box",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -8.5,
+              "forward_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Set the gripper posture to tilt 90 degrees, then push the box to 8.5 cm to the right of the can's center.",
+      "diagnosis": null,
+      "success": 0.625,
+      "grade": 0.7798140093575435,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 15,
+          "of": 24,
+          "median": 2.87,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 15,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "15 of 24 practice runs passed every check.\n- check near(box): passed in 15 of 24 runs; median measured 2.87 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 15 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 23 of 24 runs\nRuns that stopped before the last step:\n- 3 runs: step 2 (push): push: box is 2.4 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 2: arm on the table (1 runs), fixed jaw on box (8 runs), wrist camera on can (6 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (push): box is 0.4 cm from the target | box moved 5.1 cm during this step (+3.3 forward, +3.9 left, +0.0 up); can moved 8.0 cm during this step (-7.6 forward, +0.5 left, -2.4 up) and is lying on its side\n  at the end: near(box) FAILED with 5.22 cm gap between them; undisturbed(can) FAILED with 7.96 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "label": "2",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "cm": 0.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "centre",
+              "left_cm": -5.0,
+              "up_cm": 8.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "centre",
+              "left_cm": -5.0,
+              "up_cm": 0.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -8.5,
+              "up_cm": 0.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -8.5,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Execute a manual push with a controlled path. We raise the arm, move it to the right side of the box (far from the can), descend, and slide left to push the box towards the can, then raise the arm again.",
+      "diagnosis": "In the failed runs of the 'push' skill, the robot's arm or camera collided with the tall (12 cm) soda can while preparing to push or during the push because the automated trajectory does not take the height of the obstacle into account. By using a manual push with a custom-defined safe path (raising the gripper and coming from the far side of the box), we can completely avoid the can.",
+      "success": 0.0,
+      "grade": 0.22910847501839238,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 10.615,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 10.84,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check near(box): passed in 0 of 24 runs; median measured 10.62 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 0 of 24 runs; median measured 10.84 cm moved; needed: 1.0\n- arm never touched the table: 23 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: arm on the table (1 runs), fixed jaw on box (2 runs), wrist camera on box (1 runs)\n- step 5: fixed jaw on box (1 runs), moving jaw on box (4 runs)\n- step 6: wrist camera on can (3 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 4 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 0.5 cm\n- step 3 (move): grip point at [27.3, -9.4, 9.5] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 4 (move): grip point at [27.3, -9.4, 1.5] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 5 (move): grip point at [27.4, -1.4, 6.1] cm (forward, left, up from the base), jaws tilted 83 degrees | box moved 5.0 cm during this step (+1.0 forward, +4.9 left, -0.0 up); can moved 5.5 cm during this step (+0.3 forward, +5.4 left, +0.6 up)\n- step 6 (move): grip point at [27.4, -1.4, 14.1] cm (forward, left, up from the base), jaws tilted 84 degrees | can moved 8.7 cm during this step (+1.0 forward, +7.8 left, -3.7 up) and is lying on its side\n  at the end: near(box) FAILED with 14.7 cm gap between them; undisturbed(can) FAILED with 14.53 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3a",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "box",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -8.4,
+              "forward_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Improve the best pushing plan (plan 1b) by increasing the margin from the can slightly to -8.4 cm to reduce the chance of disturbing the can while easily remaining within the 5 cm near limit.",
+      "diagnosis": "In the manual push plan (plan 2), the gripper descended and moved too close to the tall can, and when it raised back up to 8 cm, the wrist camera collided with the top of the can and knocked it over. Pushing with a closed gripper is safer, but the grip-and-place method is the most reliable because it prevents the box from rotating or slipping and keeps the robot arm at a controlled height.",
+      "success": 0.7083333333333334,
+      "grade": 0.8075344075568283,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 17,
+          "of": 24,
+          "median": 2.7,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 17,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "17 of 24 practice runs passed every check.\n- check near(box): passed in 17 of 24 runs; median measured 2.70 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 17 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nRuns that stopped before the last step:\n- 1 runs: step 1 (push): push: box is 2.0 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on box (4 runs), fixed jaw on can (2 runs), moving jaw on box (1 runs), wrist camera on can (5 runs)\nOne failed run, step by step:\n- step 1 (push): box is 1.6 cm from the target | box moved 4.6 cm during this step (+2.1 forward, +4.0 left, +0.0 up); can moved 4.4 cm during this step (-2.4 forward, +2.8 left, -2.4 up) and is lying on its side\n  at the end: near(box) FAILED with 4.54 cm gap between them; undisturbed(can) FAILED with 4.43 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "label": "3b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "around": "box"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "centre",
+              "up_cm": 2.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "centre"
+            },
+            "path": "line"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "centre",
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "bottom",
+              "left_cm": -8.5,
+              "up_cm": 4.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "bottom",
+              "left_cm": -8.5,
+              "up_cm": 1.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "bottom",
+              "left_cm": -8.5,
+              "up_cm": 10.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "A controlled grip-and-place plan: open the jaws, descend on the box, grip it securely, lift it slightly to avoid dragging, move it to the target offset next to the can, place it on the table, release, and lift the arm safely.",
+      "diagnosis": "In the manual push plan (plan 2), the gripper descended and moved too close to the tall can, and when it raised back up to 8 cm, the wrist camera collided with the top of the can and knocked it over. Pushing with a closed gripper is safer, but the grip-and-place method is the most reliable because it prevents the box from rotating or slipping and keeps the robot arm at a controlled height.",
+      "success": 0.0,
+      "grade": 0.8056751369584444,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 0,
+          "of": 24,
+          "median": 8.98,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "0 of 24 practice runs passed every check.\n- check near(box): passed in 0 of 24 runs; median measured 8.98 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 24 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nRuns that stopped before the last step:\n- 24 runs: step 2 (open): box is 10.2 cm across the way the jaws close, too wide for them (7.5 cm at most)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): ERROR: box is 9.3 cm across the way the jaws close, too wide for them (7.5 cm at most)\n  at the end: near(box) FAILED with 5.45 cm gap between them; undisturbed(can) passed with 0.0 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 3,
+      "label": "4",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "box",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -9.2,
+              "forward_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Improve the push method by pushing the box to a safer distance further to the right of the can (left_cm: -9.2), keeping the robot's arm and wrist camera away from the can.",
+      "diagnosis": "In the previous push plans, pushing the box too close to the can (e.g. left_cm of -8.2 to -8.5 relative to the can) caused the wrist camera or gripper jaws to touch and knock over the soda can. Since the 'near' check allows a gap of up to 5 cm, we can push the box to a target further to the right of the can (e.g. left_cm of -9.0 or -9.2), which keeps the arm and gripper safely away from the can while still satisfying the proximity check.",
+      "success": 0.8333333333333334,
+      "grade": 0.9429512075886036,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 20,
+          "of": 24,
+          "median": 3.16,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 20,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "20 of 24 practice runs passed every check.\n- check near(box): passed in 20 of 24 runs; median measured 3.16 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 20 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nRuns that stopped before the last step:\n- 1 runs: step 1 (push): push: box is 2.2 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on box (3 runs), fixed jaw on can (2 runs), wrist camera on can (4 runs)\nOne failed run, step by step:\n- step 1 (push): box is 0.9 cm from the target | box moved 5.7 cm during this step (+4.6 forward, +3.3 left, +0.0 up); can moved 2.0 cm during this step (+1.9 forward, +0.7 left, +0.0 up)\n  at the end: near(box) FAILED with 3.14 cm gap between them; undisturbed(can) FAILED with 1.99 cm moved; arm-table contacts 0",
+      "kept": true
+    },
+    {
+      "revision": 4,
+      "label": "5a",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "box",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -10.8,
+              "forward_cm": 0.0
+            }
+          }
+        ]
+      },
+      "idea": "Improve the push method by pushing the box to a safer distance further to the right of the can (left_cm: -10.8), keeping the arm and camera well clear of the can.",
+      "diagnosis": "The push target in Plan 4 (left_cm: -9.2) was too close to the can, causing the robot's wrist camera or jaw to collide with the can during the push action. Pushing the box to a slightly larger safety margin (e.g., left_cm: -10.8) keeps the gripper and camera further from the can while still satisfying the 5.0 cm proximity requirement. Alternatively, a manual slide plan using coordinates relative to 'bottom' (on the table) gives us precise control over the gripper's trajectory and height to guarantee no collision with the can.",
+      "success": 0.6666666666666666,
+      "grade": 0.8744302789781399,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 16,
+          "of": 24,
+          "median": 4.8100000000000005,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 21,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "16 of 24 practice runs passed every check.\n- check near(box): passed in 16 of 24 runs; median measured 4.81 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 21 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 23 of 24 runs\nRuns that stopped before the last step:\n- 1 runs: step 1 (push): push: box is 2.8 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: arm on the table (1 runs), fixed jaw on box (2 runs), wrist camera on can (2 runs)\nOne failed run, step by step:\n- step 1 (push): box is 0.7 cm from the target\n  at the end: near(box) FAILED with 5.45 cm gap between them; undisturbed(can) passed with 0.0 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 4,
+      "label": "5b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90
+          },
+          {
+            "do": "open",
+            "cm": 0.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "bottom",
+              "left_cm": -5.0,
+              "up_cm": 5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "box",
+              "part": "bottom",
+              "left_cm": -5.0,
+              "up_cm": 1.5
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "bottom",
+              "left_cm": -12.0,
+              "up_cm": 1.5
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "bottom",
+              "left_cm": -12.0,
+              "up_cm": 6.0
+            }
+          }
+        ]
+      },
+      "idea": "Perform a manual push using a controlled trajectory: position the closed gripper on the far side of the box, descend to 1.5 cm above the table, slide to the left to a precise target 12 cm from the can, and retract upwards safely.",
+      "diagnosis": "The push target in Plan 4 (left_cm: -9.2) was too close to the can, causing the robot's wrist camera or jaw to collide with the can during the push action. Pushing the box to a slightly larger safety margin (e.g., left_cm: -10.8) keeps the gripper and camera further from the can while still satisfying the 5.0 cm proximity requirement. Alternatively, a manual slide plan using coordinates relative to 'bottom' (on the table) gives us precise control over the gripper's trajectory and height to guarantee no collision with the can.",
+      "success": 0.4583333333333333,
+      "grade": 0.6968139726089283,
+      "checks": [
+        {
+          "check": "near",
+          "object": "box",
+          "required": true,
+          "passed": 11,
+          "of": 24,
+          "median": 2.9749999999999996,
+          "unit": "cm gap between them",
+          "limit": 5.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "can",
+          "required": true,
+          "passed": 11,
+          "of": 24,
+          "median": 1.085,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "11 of 24 practice runs passed every check.\n- check near(box): passed in 11 of 24 runs; median measured 2.97 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 11 of 24 runs; median measured 1.08 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on box (1 runs)\n- step 4: fixed jaw on box (1 runs)\n- step 5: fixed jaw on box (1 runs), moving jaw on box (2 runs)\n- step 6: moving jaw on box (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 4 in 1 runs, step 5 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 0.5 cm\n- step 3 (move): grip point at [27.3, -9.4, 5.0] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 4 (move): grip point at [27.3, -9.4, 1.5] cm (forward, left, up from the base), jaws tilted 86 degrees\n- step 5 (move): grip point at [27.4, -4.9, 1.5] cm (forward, left, up from the base), jaws tilted 83 degrees | box moved 4.2 cm during this step (+0.6 forward, +4.1 left, +0.0 up); can moved 0.9 cm during this step (+0.0 forward, +0.9 left, +0.0 up)\n- step 6 (move): grip point at [27.4, -4.9, 6.0] cm (forward, left, up from the base), jaws tilted 84 degrees\n  at the end: near(box) FAILED with 2.03 cm gap between them; undisturbed(can) FAILED with 1.11 cm moved; arm-table contacts 0"
+    }
+  ],
+  "revisions": 4,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "push",
+        "object": "box",
+        "to": {
+          "at": "can",
+          "part": "centre",
+          "left_cm": -9.2,
+          "forward_cm": 0.0
+        }
+      }
+    ]
+  },
+  "practice_success": 0.8333333333333334,
+  "chosen_revision": 3,
+  "chosen_label": "4",
+  "heldout_untuned": {
+    "success": 0.76,
+    "n": 200,
+    "grade": 0.8393726316441288,
+    "checks": [
+      {
+        "check": "near",
+        "object": "box",
+        "required": true,
+        "passed": 153,
+        "of": 200,
+        "median": 3.4050000000000002,
+        "unit": "cm gap between them",
+        "limit": 5.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "can",
+        "required": true,
+        "passed": 153,
+        "of": 200,
+        "median": 0.0,
+        "unit": "cm moved",
+        "limit": 1.0
+      }
+    ],
+    "clean": 198,
+    "completed": 196
+  },
+  "tuned": {
+    "validation_as_written": 0.8,
+    "validation_tuned": 0.8166666666666667,
+    "kept": true
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "push",
+        "object": "box",
+        "to": {
+          "at": "can",
+          "part": "centre",
+          "left_cm": -9.55,
+          "forward_cm": -0.33
+        }
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.82,
+    "n": 200,
+    "grade": 0.8884295203162637,
+    "checks": [
+      {
+        "check": "near",
+        "object": "box",
+        "required": true,
+        "passed": 165,
+        "of": 200,
+        "median": 3.63,
+        "unit": "cm gap between them",
+        "limit": 5.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "can",
+        "required": true,
+        "passed": 166,
+        "of": 200,
+        "median": 0.0,
+        "unit": "cm moved",
+        "limit": 1.0
+      }
+    ],
+    "clean": 197,
+    "completed": 196
+  },
+  "heldout_n": 200,
+  "success": 0.82,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "41 of 48 practice runs passed every check.\n- check near(box): passed in 41 of 48 runs; median measured 3.49 cm gap between them; needed: 5.0\n- check undisturbed(can): passed in 41 of 48 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 47 of 48 runs\nRuns that stopped before the last step:\n- 1 runs: step 1 (push): push: box is 2.8 cm from the target\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: arm on the table (1 runs), fixed jaw on box (14 runs), fixed jaw on can (1 runs), wrist camera on can (8 runs)\nOne failed run, step by step:\n- step 1 (push): ERROR: push: box is 2.8 cm from the target | box moved 5.9 cm during this step (+3.3 forward, +4.8 left, -0.0 up); can moved 3.4 cm during this step (+0.4 forward, +3.4 left, +0.0 up)\n  at the end: near(box) FAILED with 5.55 cm gap between them; undisturbed(can) FAILED with 3.41 cm moved; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "revise1",
+      "key": "75b64bfe7f451a3a",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013129_plan_75b64bfe7f451a3a",
+      "cost_usd": 0.031987,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "f42544f51b180872",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013156_plan_f42544f51b180872",
+      "cost_usd": 0.037999,
+      "replayed": false
+    },
+    {
+      "stage": "revise3",
+      "key": "4e7b82cb80d9ca53",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013231_plan_4e7b82cb80d9ca53",
+      "cost_usd": 0.029724,
+      "replayed": false
+    },
+    {
+      "stage": "revise4",
+      "key": "97d271b8a9b2a576",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013259_plan_97d271b8a9b2a576",
+      "cost_usd": 0.04161,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.1413,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 189.8,
+  "earlier_pass": {
+    "attempts": [
+      {
+        "label": "1",
+        "success": 0.4583333333333333,
+        "idea": "We will use the push skill to slide the flat cardboard box next to the soda can. By targeting a point 7.5 cm to the robot's right of the can center, we ensure the box is placed right next to the can without hitting or knocking it over."
+      },
+      {
+        "label": "2",
+        "success": 0.6666666666666666,
+        "idea": "Push the box to a target centered 9.0 cm to the robot's right of the can center, keeping the robot arm a safe distance from the can."
+      },
+      {
+        "label": "3",
+        "success": 0.0,
+        "idea": "We will pick up the flat box by its depth using a top-down grip, lift it, and place it safely 9 cm to the robot's right of the can center, then release it and lift the arm straight up."
+      },
+      {
+        "label": "4",
+        "success": 0.7083333333333334,
+        "idea": "We will push the box to a target centered 8.2 cm to the robot's right of the can't center (using `left_cm: -8.2` and `forward_cm: 0.0`). This brings the box closer than the 9.0 cm in Plan 2, ensuring it passes the near check, but stays far enough to not disturb the can."
+      },
+      {
+        "label": "5",
+        "success": 0.6666666666666666,
+        "idea": "Set the gripper posture to tilt 90 degrees, then push the box to 8.5 cm to the right of the can's center."
+      }
+    ],
+    "success": 0.755,
+    "max_joint_speed": 1.0,
+    "gemini_calls": 6,
+    "gemini_cost_usd": 0.1149,
+    "seconds": 133.3
+  }
+}

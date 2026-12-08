@@ -1,0 +1,238 @@
+{
+  "command": "move the charging block to the right 3 centimeters.",
+  "name": "02_charger_right",
+  "understanding": "Move the charging block 3 cm to the right.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "moved",
+      "object": "charger",
+      "forward_cm": 0.0,
+      "left_cm": -3.0
+    },
+    {
+      "check": "resting",
+      "object": "charger",
+      "upright": true
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "charger",
+      "label": "white USB charging block",
+      "shape": "box",
+      "size": [
+        0.0257,
+        0.0273,
+        0.014
+      ],
+      "pos": [
+        0.22,
+        0.03
+      ],
+      "mass": [
+        0.05,
+        0.1
+      ],
+      "friction": [
+        0.4,
+        0.6
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "mass": [
+          0.05,
+          0.1
+        ],
+        "friction": [
+          0.4,
+          0.6
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.05
+  },
+  "seeded": true,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1",
+      "plan": {
+        "steps": [
+          {
+            "do": "push",
+            "object": "charger",
+            "to": {
+              "at": "charger",
+              "part": "centre",
+              "left_cm": -3.0
+            }
+          }
+        ]
+      },
+      "idea": "We will slide the charger to the right by 3 centimeters using the robot's built-in push skill, which is safe, keeps the object upright, and avoids any grip issues. (numbers tuned)",
+      "diagnosis": null,
+      "success": 0.9583333333333334,
+      "grade": 0.9993275236698652,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "charger",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 0.5449999999999999,
+          "unit": "cm from the asked spot",
+          "limit": 1.2
+        },
+        {
+          "check": "resting",
+          "object": "charger",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "23 of 24 practice runs passed every check.\n- check moved(charger): passed in 23 of 24 runs; median measured 0.54 cm from the asked spot; needed: 1.2\n- check resting(charger): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nOne failed run, step by step:\n- step 1 (push): charger is 1.5 cm from the target | charger moved 1.6 cm during this step (+0.2 forward, -1.6 left, -0.0 up)\n  at the end: moved(charger) FAILED with 1.46 cm from the asked spot; resting(charger) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0",
+      "kept": true
+    }
+  ],
+  "revisions": 0,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "push",
+        "object": "charger",
+        "to": {
+          "at": "charger",
+          "part": "centre",
+          "left_cm": -3.0
+        }
+      }
+    ]
+  },
+  "practice_success": 0.9583333333333334,
+  "chosen_revision": 0,
+  "chosen_label": "1",
+  "heldout_untuned": {
+    "success": 0.98,
+    "n": 200,
+    "grade": 0.9997404192118406,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "charger",
+        "required": true,
+        "passed": 196,
+        "of": 200,
+        "median": 0.495,
+        "unit": "cm from the asked spot",
+        "limit": 1.2
+      },
+      {
+        "check": "resting",
+        "object": "charger",
+        "required": true,
+        "passed": 200,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "push",
+        "object": "charger",
+        "to": {
+          "at": "charger",
+          "part": "centre",
+          "left_cm": -3.0
+        }
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.98,
+    "n": 200,
+    "grade": 0.9997404192118406,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "charger",
+        "required": true,
+        "passed": 196,
+        "of": 200,
+        "median": 0.495,
+        "unit": "cm from the asked spot",
+        "limit": 1.2
+      },
+      {
+        "check": "resting",
+        "object": "charger",
+        "required": true,
+        "passed": 200,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.98,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "48 of 48 practice runs passed every check.\n- check moved(charger): passed in 48 of 48 runs; median measured 0.49 cm from the asked spot; needed: 1.2\n- check resting(charger): passed in 48 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 1: fixed jaw on charger (1 runs)",
+  "calls": [],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 5.5,
+  "earlier_pass": {
+    "attempts": [
+      {
+        "label": "1",
+        "success": 1.0,
+        "idea": "We will slide the charger to the right by 3 centimeters using the robot's built-in push skill, which is safe, keeps the object upright, and avoids any grip issues."
+      }
+    ],
+    "success": 0.99,
+    "max_joint_speed": 1.0,
+    "gemini_calls": 2,
+    "gemini_cost_usd": 0.017,
+    "seconds": 16.2
+  }
+}

@@ -1,0 +1,720 @@
+[
+ {
+  "name": "01_pen_tap",
+  "command": "Imagine there's a pen on the desk. Pick up the pen and tap it on the table.",
+  "source": "Arav",
+  "success": 0.985,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.985,
+  "practice": [
+   0.8333333333333334,
+   0.041666666666666664,
+   1.0,
+   0.9583333333333334
+  ],
+  "chosen_revision": 1,
+  "goal": [
+   {
+    "check": "tapped",
+    "object": "pen",
+    "times": 1,
+    "on": "table"
+   },
+   {
+    "check": "resting",
+    "object": "pen",
+    "upright": true
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "tapped",
+    "object": "pen",
+    "required": true,
+    "passed": 197,
+    "of": 200,
+    "median": 1.0,
+    "unit": "taps",
+    "limit": 1
+   },
+   {
+    "check": "resting",
+    "object": "pen",
+    "required": true,
+    "passed": 200,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   }
+  ],
+  "gemini_calls": 1,
+  "gemini_cost_usd": 0.19519999999999998,
+  "seconds": 386.59999999999997,
+  "first_pass_success": 0.87,
+  "plans_written": 7
+ },
+ {
+  "name": "02_charger_right",
+  "command": "move the charging block to the right 3 centimeters.",
+  "source": "Arav",
+  "success": 0.98,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.98,
+  "practice": [
+   0.9583333333333334
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "moved",
+    "object": "charger",
+    "forward_cm": 0.0,
+    "left_cm": -3.0
+   },
+   {
+    "check": "resting",
+    "object": "charger",
+    "upright": true
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "moved",
+    "object": "charger",
+    "required": true,
+    "passed": 196,
+    "of": 200,
+    "median": 0.495,
+    "unit": "cm from the asked spot",
+    "limit": 1.2
+   },
+   {
+    "check": "resting",
+    "object": "charger",
+    "required": true,
+    "passed": 200,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   }
+  ],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0.017,
+  "seconds": 21.7,
+  "first_pass_success": 0.99,
+  "plans_written": 1
+ },
+ {
+  "name": "03_can_crush",
+  "command": "crush the soda can and move it to the right 5 centimeters.",
+  "source": "Arav",
+  "success": 0.75,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.605,
+  "practice": [
+   0.5,
+   0.4166666666666667,
+   0.16666666666666666,
+   0.0,
+   0.08333333333333333,
+   0.25,
+   0.20833333333333334,
+   0.5833333333333334,
+   0.08333333333333333,
+   0.75,
+   0.625
+  ],
+  "chosen_revision": 4,
+  "goal": [
+   {
+    "check": "moved",
+    "object": "can",
+    "forward_cm": 0,
+    "left_cm": -5
+   }
+  ],
+  "beyond": [
+   {
+    "check": "squeezed",
+    "object": "can",
+    "newtons": 150
+   }
+  ],
+  "checks": [
+   {
+    "check": "moved",
+    "object": "can",
+    "required": true,
+    "passed": 150,
+    "of": 200,
+    "median": 1.01,
+    "unit": "cm from the asked spot",
+    "limit": 2.0
+   },
+   {
+    "check": "squeezed",
+    "object": "can",
+    "required": false,
+    "passed": 0,
+    "of": 200,
+    "median": 39.25,
+    "unit": "N held for 0.25 s",
+    "limit": 150.0
+   }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.274,
+  "seconds": 513.5999999999999,
+  "first_pass_success": 0.54,
+  "plans_written": 13
+ },
+ {
+  "name": "04_stack_block",
+  "command": "pick up the red block and put it on top of the charging block.",
+  "source": "Claude",
+  "success": 0.91,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.905,
+  "practice": [
+   0.8333333333333334,
+   0.875,
+   0.875,
+   0.9583333333333334,
+   0.16666666666666666
+  ],
+  "chosen_revision": 1,
+  "goal": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "cm": 4.0
+   },
+   {
+    "check": "on_top",
+    "object": "block",
+    "of": "charger"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "required": true,
+    "passed": 185,
+    "of": 200,
+    "median": 8.81,
+    "unit": "cm lifted",
+    "limit": 4.0
+   },
+   {
+    "check": "on_top",
+    "object": "block",
+    "required": true,
+    "passed": 182,
+    "of": 200,
+    "median": 1.09,
+    "unit": "cm off-centre on it",
+    "limit": null
+   }
+  ],
+  "gemini_calls": 1,
+  "gemini_cost_usd": 0.1986,
+  "seconds": 223.60000000000002,
+  "first_pass_success": 0.86,
+  "plans_written": 7
+ },
+ {
+  "name": "05_knock_can",
+  "command": "knock the soda can over.",
+  "source": "Claude",
+  "success": 0.985,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.985,
+  "practice": [
+   1.0,
+   0.7916666666666666,
+   0.7916666666666666
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "toppled",
+    "object": "can"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "toppled",
+    "object": "can",
+    "required": true,
+    "passed": 197,
+    "of": 200,
+    "median": 0.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.5
+   }
+  ],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0.1556,
+  "seconds": 136.60000000000002,
+  "first_pass_success": 0.95,
+  "plans_written": 5
+ },
+ {
+  "name": "06_block_to_marker",
+  "command": "pick up the red block and set it down on the marker.",
+  "source": "Claude",
+  "success": 0.875,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.87,
+  "practice": [
+   1.0,
+   0.9583333333333334,
+   0.75
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "cm": 3.0
+   },
+   {
+    "check": "at_marker",
+    "object": "block"
+   },
+   {
+    "check": "undisturbed",
+    "object": "charger"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "required": true,
+    "passed": 180,
+    "of": 200,
+    "median": 8.73,
+    "unit": "cm lifted",
+    "limit": 3.0
+   },
+   {
+    "check": "at_marker",
+    "object": "block",
+    "required": true,
+    "passed": 180,
+    "of": 200,
+    "median": 0.4,
+    "unit": "cm from the marker",
+    "limit": 2.0
+   },
+   {
+    "check": "undisturbed",
+    "object": "charger",
+    "required": true,
+    "passed": 179,
+    "of": 200,
+    "median": 0.01,
+    "unit": "cm moved",
+    "limit": 1.0
+   }
+  ],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0.1462,
+  "seconds": 229.89999999999998,
+  "first_pass_success": 0.865,
+  "plans_written": 4
+ },
+ {
+  "name": "07_box_next_to_can",
+  "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+  "source": "Claude",
+  "success": 0.82,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.76,
+  "practice": [
+   0.7083333333333334,
+   0.75,
+   0.625,
+   0.0,
+   0.7083333333333334,
+   0.0,
+   0.8333333333333334,
+   0.6666666666666666,
+   0.4583333333333333
+  ],
+  "chosen_revision": 3,
+  "goal": [
+   {
+    "check": "near",
+    "object": "box",
+    "of": "can",
+    "cm": 5.0
+   },
+   {
+    "check": "undisturbed",
+    "object": "can"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "near",
+    "object": "box",
+    "required": true,
+    "passed": 165,
+    "of": 200,
+    "median": 3.63,
+    "unit": "cm gap between them",
+    "limit": 5.0
+   },
+   {
+    "check": "undisturbed",
+    "object": "can",
+    "required": true,
+    "passed": 166,
+    "of": 200,
+    "median": 0.0,
+    "unit": "cm moved",
+    "limit": 1.0
+   }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.2562,
+  "seconds": 323.1,
+  "first_pass_success": 0.755,
+  "plans_written": 11
+ },
+ {
+  "name": "08_hold_ball",
+  "command": "pick up the ball and hold it up in the air.",
+  "source": "Claude",
+  "success": 0.97,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.97,
+  "practice": [
+   0.9583333333333334,
+   0.2916666666666667
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "held",
+    "object": "ball",
+    "cm": 10.0
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "held",
+    "object": "ball",
+    "required": true,
+    "passed": 194,
+    "of": 200,
+    "median": 10.43,
+    "unit": "cm above its start at the end",
+    "limit": 10.0
+   }
+  ],
+  "gemini_calls": 2,
+  "gemini_cost_usd": 0.0197,
+  "seconds": 20.9,
+  "first_pass_success": null,
+  "plans_written": 2
+ },
+ {
+  "name": "09_touch_cup",
+  "command": "touch the top of the cup but don't move it.",
+  "source": "Claude",
+  "success": 0.98,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.98,
+  "practice": [
+   1.0
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "touched",
+    "object": "cup"
+   },
+   {
+    "check": "undisturbed",
+    "object": "cup"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "touched",
+    "object": "cup",
+    "required": true,
+    "passed": 197,
+    "of": 200,
+    "median": 0.19,
+    "unit": "cm moved (touched: yes)",
+    "limit": 1.5
+   },
+   {
+    "check": "undisturbed",
+    "object": "cup",
+    "required": true,
+    "passed": 196,
+    "of": 200,
+    "median": 0.19,
+    "unit": "cm moved",
+    "limit": 1.0
+   }
+  ],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0.0244,
+  "seconds": 26.0,
+  "first_pass_success": 0.995,
+  "plans_written": 1
+ },
+ {
+  "name": "10_tap_block_on_charger",
+  "command": "pick up the red block and tap it twice on the charging block, then put it back down on the table.",
+  "source": "Claude",
+  "success": 0.59,
+  "passed": false,
+  "heldout_n": 200,
+  "untuned": 0.62,
+  "practice": [
+   0.5,
+   0.5416666666666666,
+   0.5,
+   0.5416666666666666,
+   0.4166666666666667,
+   0.5,
+   0.5416666666666666,
+   0.4583333333333333,
+   0.5,
+   0.3333333333333333
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "cm": 3.0
+   },
+   {
+    "check": "tapped",
+    "object": "block",
+    "times": 2,
+    "on": "charger"
+   },
+   {
+    "check": "resting",
+    "object": "block",
+    "upright": true
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "required": true,
+    "passed": 170,
+    "of": 200,
+    "median": 5.01,
+    "unit": "cm lifted",
+    "limit": 3.0
+   },
+   {
+    "check": "tapped",
+    "object": "block",
+    "required": true,
+    "passed": 127,
+    "of": 200,
+    "median": 2.0,
+    "unit": "taps",
+    "limit": 2
+   },
+   {
+    "check": "resting",
+    "object": "block",
+    "required": true,
+    "passed": 157,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.31589999999999996,
+  "seconds": 356.20000000000005,
+  "first_pass_success": 0.82,
+  "plans_written": 12
+ },
+ {
+  "name": "11_two_moves",
+  "command": "move the cup 6 centimeters away from you and the red block 4 centimeters to the left.",
+  "source": "Claude",
+  "success": 0.855,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.88,
+  "practice": [
+   0.9166666666666666,
+   0.7916666666666666,
+   0.8333333333333334
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "moved",
+    "object": "cup",
+    "forward_cm": 6,
+    "left_cm": 0
+   },
+   {
+    "check": "resting",
+    "object": "cup",
+    "upright": true
+   },
+   {
+    "check": "moved",
+    "object": "block",
+    "forward_cm": 0,
+    "left_cm": 4
+   },
+   {
+    "check": "resting",
+    "object": "block",
+    "upright": true
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "moved",
+    "object": "cup",
+    "required": true,
+    "passed": 189,
+    "of": 200,
+    "median": 0.375,
+    "unit": "cm from the asked spot",
+    "limit": 2.0
+   },
+   {
+    "check": "resting",
+    "object": "cup",
+    "required": true,
+    "passed": 194,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   },
+   {
+    "check": "moved",
+    "object": "block",
+    "required": true,
+    "passed": 183,
+    "of": 200,
+    "median": 0.565,
+    "unit": "cm from the asked spot",
+    "limit": 1.6
+   },
+   {
+    "check": "resting",
+    "object": "block",
+    "required": true,
+    "passed": 198,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   }
+  ],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0.1617,
+  "seconds": 250.7,
+  "first_pass_success": 0.89,
+  "plans_written": 5
+ },
+ {
+  "name": "12_lift_can_put_back",
+  "command": "lift the soda can up and put it back down where it was.",
+  "source": "Claude",
+  "success": 0.51,
+  "passed": false,
+  "heldout_n": 200,
+  "untuned": 0.085,
+  "practice": [
+   0.125,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "lifted",
+    "object": "can",
+    "cm": 5
+   },
+   {
+    "check": "undisturbed",
+    "object": "can"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "lifted",
+    "object": "can",
+    "required": true,
+    "passed": 132,
+    "of": 200,
+    "median": 5.515000000000001,
+    "unit": "cm lifted",
+    "limit": 5.0
+   },
+   {
+    "check": "undisturbed",
+    "object": "can",
+    "required": true,
+    "passed": 106,
+    "of": 200,
+    "median": 0.905,
+    "unit": "cm moved",
+    "limit": 1.0
+   }
+  ],
+  "gemini_calls": 4,
+  "gemini_cost_usd": 0.3348,
+  "seconds": 741.1,
+  "first_pass_success": 0.145,
+  "plans_written": 13
+ }
+]

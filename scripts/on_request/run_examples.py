@@ -28,6 +28,9 @@ def scene_png(objects, table_z) -> bytes:
     env.reset(env.nominal_config())
     buf = io.BytesIO()
     Image.fromarray(env.look("overhead")).save(buf, format="PNG")
+    if getattr(env, "_renderer", None) is not None:
+        env._renderer.close()  # here, in the main thread: a renderer freed later from a pool thread never returns
+        env._renderer = None
     return buf.getvalue()
 
 
@@ -53,6 +56,10 @@ def main(argv=None) -> int:
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--refilm", action="store_true", help="record the videos again from the saved reports, no Gemini calls")
     a = ap.parse_args(argv)
+    import faulthandler
+    import signal
+
+    faulthandler.register(signal.SIGUSR1, all_threads=True)  # `kill -USR1 <pid>` prints where every thread is
     if a.summary:
         for r in summary():
             print(json.dumps(r))

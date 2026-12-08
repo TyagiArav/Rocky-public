@@ -25,6 +25,7 @@ so nothing Gemini writes runs as code, in sim or on the arm.
 from __future__ import annotations
 
 import copy
+import gc
 import io
 import json
 import os
@@ -274,11 +275,19 @@ def _batch(job):
     return [run_episode(plan, goal, c, env_kwargs, detail) for c in configs]
 
 
+def _sweep() -> None:
+    """Free unreachable objects now, in the main thread. A MuJoCo renderer that the garbage collector frees from one of the
+    pool's helper threads blocks that thread for good (its drawing context belongs to the main thread), and with it every
+    result the pool would hand back; so nothing may be left for the collector to find while the pool is busy."""
+    gc.collect()
+
+
 def practise(plan: dict, goal: list, configs: list[dict], env_kwargs: dict, pool=None, detail: bool = True) -> list[dict]:
     if pool is None:
         return _batch((plan, goal, configs, env_kwargs, detail))
     n = max(1, getattr(pool, "_max_workers", 4))
     chunks = [configs[i::n] for i in range(n) if configs[i::n]]
+    _sweep()
     parts = list(pool.map(_batch, [(plan, goal, c, env_kwargs, detail) for c in chunks]))
     out = [None] * len(configs)
     for i, part in enumerate(parts):
@@ -464,6 +473,7 @@ def tune(plan: dict, goal, env_kwargs: dict, pool, rounds: int = 5, population: 
         xs = [mean] + [np.clip(mean + rng.normal(0, 1, len(paths)) * std, -2.0, 2.0) for _ in range(population - 1)]
         plans = [_with(plan, paths, base, x) for x in xs]
         jobs = [(p, goal, configs, env_kwargs, False) for p in plans]
+        _sweep()
         results = list(pool.map(_batch, jobs)) if pool is not None else [_batch(j) for j in jobs]
         scores = np.array([np.mean([1.0 if e["success"] else 0.6 * e["grade"] for e in eps]) for eps in results])
         order = np.argsort(-scores)

@@ -1,0 +1,342 @@
+{
+  "command": "pick up the ball and hold it up in the air.",
+  "name": "08_hold_ball",
+  "understanding": "Pick up the ball from the table and hold it up in the air.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "held",
+      "object": "ball",
+      "cm": 10.0
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "ball",
+      "label": "green rubber ball",
+      "shape": "sphere",
+      "size": [
+        0.02
+      ],
+      "pos": [
+        0.22,
+        0.0
+      ],
+      "mass": [
+        0.02,
+        0.05
+      ],
+      "friction": [
+        0.8,
+        1.2
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "ball",
+        "shape": "sphere",
+        "size": [
+          0.02
+        ],
+        "pos": [
+          0.22,
+          0.0
+        ],
+        "mass": [
+          0.02,
+          0.05
+        ],
+        "friction": [
+          0.8,
+          1.2
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.05
+  },
+  "seeded": false,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "around": "ball"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "ball",
+              "part": "centre",
+              "up_cm": 4.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "ball",
+              "part": "centre"
+            }
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "ball",
+              "part": "centre",
+              "up_cm": 12.0
+            }
+          }
+        ]
+      },
+      "idea": "Grip the ball from directly above with a 90-degree tilt using radial jaws. This is the most stable method for a sphere as it squeezes the object symmetrically at its equator before lifting it.",
+      "diagnosis": null,
+      "success": 0.9583333333333334,
+      "grade": 0.9998590461403992,
+      "checks": [
+        {
+          "check": "held",
+          "object": "ball",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 10.515,
+          "unit": "cm above its start at the end",
+          "limit": 10.0
+        }
+      ],
+      "feedback": "23 of 24 practice runs passed every check.\n- check held(ball): passed in 23 of 24 runs; median measured 10.52 cm above its start at the end; needed: 10.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on ball (4 runs), moving jaw on ball (1 runs)\n- step 5: fixed jaw on ball (24 runs), moving jaw on ball (24 runs)\n- step 6: fixed jaw on ball (24 runs), moving jaw on ball (24 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 5.7 cm\n- step 3 (move): grip point at [24.2, -2.0, 6.1] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 4 (move): grip point at [24.2, -2.0, 2.1] cm (forward, left, up from the base), jaws tilted 89 degrees | ball moved 2.3 cm during this step (+2.3 forward, -0.3 left, -0.1 up)\n- step 5 (close): the jaws stopped on something 4.1 cm wide | ball moved 0.7 cm during this step (-0.7 forward, +0.1 left, -0.0 up)\n- step 6 (move): grip point at [24.2, -2.0, 14.1] cm (forward, left, up from the base), jaws tilted 79 degrees | ball moved 10.1 cm during this step (+0.4 forward, -0.1 left, +10.1 up)\n  at the end: held(ball) FAILED with 9.97 cm above its start at the end; arm-table contacts 0",
+      "kept": true
+    },
+    {
+      "revision": 0,
+      "label": "1b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 45,
+            "jaws": "sideways"
+          },
+          {
+            "do": "open",
+            "around": "ball"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "ball",
+              "part": "centre",
+              "forward_cm": -3.0,
+              "up_cm": 4.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "ball",
+              "part": "centre"
+            }
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "ball",
+              "part": "centre",
+              "up_cm": 12.0
+            }
+          }
+        ]
+      },
+      "idea": "Grip the ball from a slanted angle (45-degree tilt) using a sideways jaw posture. This approaches the ball slightly from the robot's side to scoop it into the jaws, securing it and lifting it up.",
+      "diagnosis": null,
+      "success": 0.2916666666666667,
+      "grade": 0.5625,
+      "checks": [
+        {
+          "check": "held",
+          "object": "ball",
+          "required": true,
+          "passed": 20,
+          "of": 24,
+          "median": 10.66,
+          "unit": "cm above its start at the end",
+          "limit": 10.0
+        }
+      ],
+      "feedback": "7 of 24 practice runs passed every check.\n- check held(ball): passed in 20 of 24 runs; median measured 10.66 cm above its start at the end; needed: 10.0\n- arm never touched the table: 10 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: arm on the table (14 runs), moving jaw on ball (1 runs)\n- step 5: fixed jaw on ball (23 runs), moving jaw on ball (23 runs)\n- step 6: fixed jaw on ball (21 runs), moving jaw on ball (21 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 45, jaws sideways\n- step 2 (open): jaws open 5.4 cm\n- step 3 (move): grip point at [18.5, -1.8, 5.9] cm (forward, left, up from the base), jaws tilted 53 degrees\n- step 4 (move): grip point at [21.5, -1.8, 1.9] cm (forward, left, up from the base), jaws tilted 47 degrees\n- step 5 (close): the jaws stopped on something 4.7 cm wide\n- step 6 (move): grip point at [21.5, -1.8, 13.9] cm (forward, left, up from the base), jaws tilted 44 degrees | ball moved 10.7 cm during this step (+0.9 forward, -0.7 left, +10.6 up)\n  at the end: held(ball) passed with 10.64 cm above its start at the end; arm-table contacts 4"
+    }
+  ],
+  "revisions": 0,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "radial"
+      },
+      {
+        "do": "open",
+        "around": "ball"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "ball",
+          "part": "centre",
+          "up_cm": 4.0
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "ball",
+          "part": "centre"
+        }
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "ball",
+          "part": "centre",
+          "up_cm": 12.0
+        }
+      }
+    ]
+  },
+  "practice_success": 0.9583333333333334,
+  "chosen_revision": 0,
+  "chosen_label": "1a",
+  "heldout_untuned": {
+    "success": 0.97,
+    "n": 200,
+    "grade": 0.984957797915512,
+    "checks": [
+      {
+        "check": "held",
+        "object": "ball",
+        "required": true,
+        "passed": 194,
+        "of": 200,
+        "median": 10.43,
+        "unit": "cm above its start at the end",
+        "limit": 10.0
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "radial"
+      },
+      {
+        "do": "open",
+        "around": "ball"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "ball",
+          "part": "centre",
+          "up_cm": 4.0
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "ball",
+          "part": "centre"
+        }
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "ball",
+          "part": "centre",
+          "up_cm": 12.0
+        }
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.97,
+    "n": 200,
+    "grade": 0.984957797915512,
+    "checks": [
+      {
+        "check": "held",
+        "object": "ball",
+        "required": true,
+        "passed": 194,
+        "of": 200,
+        "median": 10.43,
+        "unit": "cm above its start at the end",
+        "limit": 10.0
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.97,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "47 of 48 practice runs passed every check.\n- check held(ball): passed in 47 of 48 runs; median measured 10.48 cm above its start at the end; needed: 10.0\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on ball (4 runs), moving jaw on ball (2 runs)\n- step 5: fixed jaw on ball (48 runs), moving jaw on ball (48 runs)\n- step 6: fixed jaw on ball (48 runs), moving jaw on ball (48 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 5.6 cm\n- step 3 (move): grip point at [23.0, 0.3, 6.0] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 4 (move): grip point at [23.0, 0.3, 2.0] cm (forward, left, up from the base), jaws tilted 89 degrees | ball moved 1.8 cm during this step (+1.8 forward, -0.1 left, -0.2 up)\n- step 5 (close): the jaws stopped on something 4.4 cm wide\n- step 6 (move): grip point at [23.0, 0.3, 14.0] cm (forward, left, up from the base), jaws tilted 79 degrees | ball moved 10.1 cm during this step (+0.5 forward, -0.0 left, +10.1 up)\n  at the end: held(ball) FAILED with 9.94 cm above its start at the end; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "task",
+      "key": "ecb04807e570e3b8",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013418_plan_ecb04807e570e3b8",
+      "cost_usd": 0.006665,
+      "replayed": false
+    },
+    {
+      "stage": "plan",
+      "key": "b42795801be32d21",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/013428_plan_b42795801be32d21",
+      "cost_usd": 0.013052,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 2,
+  "gemini_cost_usd": 0.0197,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 20.9
+}

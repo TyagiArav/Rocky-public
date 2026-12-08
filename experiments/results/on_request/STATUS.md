@@ -69,3 +69,20 @@ That routine was written by Claude, which is what Arav objected to; the plan des
   Gemini judged "crush" beyond the body (needs ~120 N, the gripper has 15-45 N) and the system reports that instead of pretending.
   First full run of all 12 examples started 00:10; log in the session scratchpad (run_all.log), results under examples/.
   Next: read results, fix what blocks Gemini, rerun weak ones, write REPORT.md + publish the page, full test suite, commit, push.
+- 00:46 First pass of 12 examples done at sim speed (arm capped at 1.0 rad/s): results in `examples_sim_speed/`, log `pass1_sim_speed.log`.
+  9 of 12 at 60% or more (pen 87, charger 99, stack 86, knock can 95, block to marker 86, box next to can 76, touch cup 100,
+  tap block on charger 82, two moves 89); can crush-and-move 54, lift can and put back 14; ball crashed on a bug (fixed).
+  Found: plans practised at sim speed do not carry over to the real arm's 0.4 rad/s (can: 59% -> 36%), so a second pass is running
+  with `max_joint_speed` 0.4 (set in `experiments/configs/on_request_examples.json`), seeded with the first pass's plans
+  (`run_examples.py --seed-from experiments/results/on_request/examples_sim_speed`), two candidate methods per Gemini round.
+  Its results go to `examples/`; log in the session scratchpad (run_pass2.log). Gemini spend today before pass 2: $1.82 of the $5
+  daily limit (this worktree's ledger). Leave at least $1.50 for the morning's real-arm trials.
+  After pass 2: `uv run python scripts/on_request/make_report.py` (needs `notes.json` written by hand), write REPORT.md, publish the
+  page from `experiments/results/on_request/page/` (artifact, publish_files), full tests, commit, push.
+
+## 01:50 — pass 2 done, report written
+- Pass 2 (arm speed 0.4 rad/s) finished for all twelve: ten pass, 10 (59%) and 12 (51%) fall short.
+- The random stall was a MuJoCo renderer freed by the garbage collector from a pool helper thread; fixed with `_sweep()` in
+  `rocky/brain/author.py` and an explicit close in `scripts/on_request/run_examples.py`.
+- Report: `REPORT.md`; page published at https://claude.ai/artifact/GADKKRjsoVpgBEQgrryi6H (slug 7ac25d1d-15ed-4ea5-a7d2-5c408e09a2a6).
+- Gemini ledger: about $2.54 spent, keep at least $1.50 for the morning.

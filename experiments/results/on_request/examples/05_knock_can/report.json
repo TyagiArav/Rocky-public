@@ -1,0 +1,382 @@
+{
+  "command": "knock the soda can over.",
+  "name": "05_knock_can",
+  "understanding": "The user wants the robot to knock the soda can over so that it ends up lying on its side.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "toppled",
+      "object": "can"
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "can",
+      "label": "empty aluminium soda can, standing upright",
+      "shape": "cylinder",
+      "size": [
+        0.033,
+        0.06
+      ],
+      "pos": [
+        0.26,
+        0.03
+      ],
+      "mass": [
+        0.012,
+        0.016
+      ],
+      "friction": [
+        0.2,
+        0.5
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "can",
+        "shape": "cylinder",
+        "size": [
+          0.033,
+          0.06
+        ],
+        "pos": [
+          0.26,
+          0.03
+        ],
+        "mass": [
+          0.012,
+          0.016
+        ],
+        "friction": [
+          0.2,
+          0.5
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 0.4,
+    "control_dt": 0.05
+  },
+  "seeded": true,
+  "attempts": [
+    {
+      "revision": 0,
+      "label": "1a",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 47.13,
+            "jaws": "radial"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": 6.28,
+              "up_cm": 5.07
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -8.85,
+              "up_cm": 4.73
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degrees to guarantee kinematic reachability across all randomized runs. (numbers tuned)",
+      "diagnosis": null,
+      "success": 1.0,
+      "grade": 1.0,
+      "checks": [
+        {
+          "check": "toppled",
+          "object": "can",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.5
+        }
+      ],
+      "feedback": "24 of 24 practice runs passed every check.\n- check toppled(can): passed in 24 of 24 runs; median measured 0.00 cosine of its tilt from the start; needed: 0.5\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on can (1 runs)",
+      "kept": true
+    },
+    {
+      "revision": 0,
+      "label": "1b",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 55,
+            "jaws": "radial"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": 7,
+              "up_cm": 3.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -7,
+              "up_cm": 3.5
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degrees to guarantee kinematic reachability across all randomized runs.",
+      "diagnosis": null,
+      "success": 0.7916666666666666,
+      "grade": 0.8766195108502625,
+      "checks": [
+        {
+          "check": "toppled",
+          "object": "can",
+          "required": true,
+          "passed": 19,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.5
+        }
+      ],
+      "feedback": "19 of 24 practice runs passed every check.\n- check toppled(can): passed in 19 of 24 runs; median measured 0.00 cosine of its tilt from the start; needed: 0.5\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: moving jaw on can (12 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 55, jaws radial\n- step 2 (close): the jaws closed on nothing\n- step 3 (move): grip point at [28.3, 11.6, 9.6] cm (forward, left, up from the base), jaws tilted 57 degrees\n- step 4 (move): grip point at [28.3, -2.4, 9.6] cm (forward, left, up from the base), jaws tilted 55 degrees | can moved 18.3 cm during this step (+2.6 forward, -17.9 left, -2.9 up) and is lying on its side\n  at the end: toppled(can) FAILED with -0.01 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 0,
+      "label": "1c",
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 75,
+            "jaws": "radial"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": 9,
+              "up_cm": 3.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "can",
+              "part": "centre",
+              "left_cm": -9,
+              "up_cm": 3.5
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "We will use the left-to-right swipe trajectory from our best-performing plan, but we will raise the swipe height to 9.5 cm above the table (up_cm: 3.5) to ensure the contact point is high enough on the can to guarantee it topples instead of sliding.",
+      "diagnosis": null,
+      "success": 0.7916666666666666,
+      "grade": 0.836516591506053,
+      "checks": [
+        {
+          "check": "toppled",
+          "object": "can",
+          "required": true,
+          "passed": 19,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.5
+        }
+      ],
+      "feedback": "19 of 24 practice runs passed every check.\n- check toppled(can): passed in 19 of 24 runs; median measured 0.00 cosine of its tilt from the start; needed: 0.5\n- arm never touched the table: 24 of 24 runs\nRuns that stopped before the last step:\n- 1 runs: step 4 (move): cannot reach the point 27 cm from the base, 9 cm above the table with the jaws tilted 75 degrees\n- 1 runs: step 4 (move): cannot reach the point 24 cm from the base, 10 cm above the table with the jaws tilted 75 degrees\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on can (1 runs), moving jaw on can (1 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 75, jaws radial\n- step 2 (close): the jaws closed on nothing\n- step 3 (move): grip point at [26.4, 14.7, 9.4] cm (forward, left, up from the base), jaws tilted 80 degrees\n- step 4 (move): ERROR: cannot reach the point 27 cm from the base, 9 cm above the table with the jaws tilted 75 degrees\n  at the end: toppled(can) FAILED with 1.0 cosine of its tilt from the start; arm-table contacts 0"
+    }
+  ],
+  "revisions": 0,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 47.13,
+        "jaws": "radial"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "centre",
+          "left_cm": 6.28,
+          "up_cm": 5.07
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "centre",
+          "left_cm": -8.85,
+          "up_cm": 4.73
+        },
+        "path": "line"
+      }
+    ]
+  },
+  "practice_success": 1.0,
+  "chosen_revision": 0,
+  "chosen_label": "1a",
+  "heldout_untuned": {
+    "success": 0.985,
+    "n": 200,
+    "grade": 0.9850000387937723,
+    "checks": [
+      {
+        "check": "toppled",
+        "object": "can",
+        "required": true,
+        "passed": 197,
+        "of": 200,
+        "median": 0.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.5
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 47.13,
+        "jaws": "radial"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "centre",
+          "left_cm": 6.28,
+          "up_cm": 5.07
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "can",
+          "part": "centre",
+          "left_cm": -8.85,
+          "up_cm": 4.73
+        },
+        "path": "line"
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.985,
+    "n": 200,
+    "grade": 0.9850000387937723,
+    "checks": [
+      {
+        "check": "toppled",
+        "object": "can",
+        "required": true,
+        "passed": 197,
+        "of": 200,
+        "median": 0.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.5
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.985,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "47 of 48 practice runs passed every check.\n- check toppled(can): passed in 47 of 48 runs; median measured 0.00 cosine of its tilt from the start; needed: 0.5\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on can (1 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 47, jaws radial\n- step 2 (close): the jaws closed on nothing\n- step 3 (move): grip point at [27.0, 8.9, 11.2] cm (forward, left, up from the base), jaws tilted 48 degrees\n- step 4 (move): grip point at [27.0, -6.2, 10.9] cm (forward, left, up from the base), jaws tilted 47 degrees | can moved 15.5 cm during this step (+0.9 forward, -15.5 left, +0.0 up)\n  at the end: toppled(can) FAILED with 1.0 cosine of its tilt from the start; arm-table contacts 0",
+  "calls": [],
+  "gemini_calls": 0,
+  "gemini_cost_usd": 0,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 5.8,
+  "earlier_pass": {
+    "attempts": [
+      {
+        "label": "1",
+        "success": 0.6666666666666666,
+        "idea": "We will close the gripper to make it a solid tool, position it to the left of the soda can at a height of 8 cm (well above its center of mass), and then swipe horizontally to the right to knock the can over."
+      },
+      {
+        "label": "2",
+        "success": 0.5833333333333334,
+        "idea": "We will close the gripper, move to a position 7 cm closer to the robot than the can (at a height of 8 cm), and then swipe straight forward to 7 cm past the can's center. This will easily topple the can and is well within the robot's central workspace."
+      },
+      {
+        "label": "3",
+        "success": 0.7916666666666666,
+        "idea": "We will use the left-to-right swipe trajectory from our best-performing plan, but we will raise the swipe height to 9.5 cm above the table (up_cm: 3.5) to ensure the contact point is high enough on the can to guarantee it topples instead of sliding."
+      },
+      {
+        "label": "4",
+        "success": 0.7916666666666666,
+        "idea": "We will use the same successful high-swipe method as Plan 3, but reduce the sweep width to start at left_cm: 7 and end at left_cm: -7 to guarantee the arm can reach all points comfortably."
+      },
+      {
+        "label": "5",
+        "success": 0.8333333333333334,
+        "idea": "We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degrees to guarantee kinematic reachability across all randomized runs."
+      }
+    ],
+    "success": 0.95,
+    "max_joint_speed": 1.0,
+    "gemini_calls": 6,
+    "gemini_cost_usd": 0.1556,
+    "seconds": 130.8
+  }
+}

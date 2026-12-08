@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocky Learns On Request</title>
+<meta name="claude:search" content="Overnight results for Rocky, an SO-101 robot arm that works out new tasks from a typed command. Gemini writes each skill as a step plan, a physics simulator practises it, and fixed checks score it. The page has a results table, a video and revision history for each example command, findings, limits and a plan for real-arm trials.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2430;--soft:#566173;--line:#d9dee6;--paper:#f6f7f4;--card:#ffffff;--amber:#b86a00;--amber-soft:#f6e7cf;--good:#1f7a4d;--bad:#b3382c;--warn:#9a6a00;
+--display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;--body:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;--mono:'IBM Plex Mono',Menlo,monospace}
+/* layout: one reading column, 46rem; cards for the examples, each a two-column grid (video | facts) that stacks on phones */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e8ebf0;--soft:#a3adbd;--line:#333b48;--paper:#14181e;--card:#1c222b;--amber:#f0a646;--amber-soft:#3a2c14;--good:#5fc994;--bad:#f08a7e;--warn:#e3b55a;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e8ebf0;--soft:#a3adbd;--line:#333b48;--paper:#14181e;--card:#1c222b;--amber:#f0a646;--amber-soft:#3a2c14;--good:#5fc994;--bad:#f08a7e;--warn:#e3b55a;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:60rem;margin:0 auto;padding:2.5rem 1.1rem 4rem;display:flex;flex-direction:column;gap:2.2rem}
+h1{font:700 2.3rem/1.1 var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 1.4rem/1.2 var(--display);margin:0 0 .7rem;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0 0 .8rem;max-width:68ch}p:last-child{margin-bottom:0}
+.lede{font-size:1.12rem;color:var(--ink)}
+.kicker{font:500 .8rem var(--mono);color:var(--amber);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.5rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem}
+.tile b{display:block;font:700 1.7rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.tile span{color:var(--soft);font-size:.9rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td.num{white-space:nowrap}
+.bar{display:inline-block;width:7rem;height:.55rem;background:var(--line);border-radius:99px;overflow:hidden;vertical-align:middle;margin-right:.5rem}
+.bar i{display:block;height:100%;background:var(--good)}.bar.low i{background:var(--bad)}.bar.mid i{background:var(--warn)}
+.pill{display:inline-block;font:500 .74rem var(--mono);padding:.1rem .5rem;border-radius:99px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.pill.good{color:var(--good);border-color:var(--good)}.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.amber{color:var(--amber);border-color:var(--amber)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.1rem;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:1.1rem}
+.card>*{min-width:0}
+@media (max-width:720px){.card{grid-template-columns:1fr}h1{font-size:1.8rem}}
+video{width:100%;border-radius:8px;background:#000;display:block}
+.facts{display:flex;flex-direction:column;gap:.7rem}
+.cmd{font:600 1.1rem/1.35 var(--display)}
+.small{font-size:.9rem;color:var(--soft)}
+ul{margin:0;padding-left:1.1rem}li{margin:.15rem 0}
+.tries{display:flex;gap:.35rem;align-items:flex-end;height:3.2rem}
+.tries div{flex:1;max-width:2.6rem;background:var(--amber-soft);border-radius:4px 4px 0 0;position:relative;min-height:3px;border-bottom:2px solid var(--amber)}
+.tries div.best{background:var(--amber)}.tries div.early{background:var(--line);border-bottom-color:var(--soft)}
+.tries span{position:absolute;top:-1.15rem;left:0;right:0;text-align:center;font:500 .7rem var(--mono);color:var(--soft)}
+details{border-top:1px solid var(--line);padding-top:.5rem}summary{cursor:pointer;color:var(--amber);font-weight:500}
+summary:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+pre{font:.78rem/1.45 var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.7rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:.5rem 0 0}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.6rem;counter-reset:s}
+.flow div{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:8px;padding:.7rem .8rem;font-size:.9rem}
+.flow b{display:block;font-family:var(--display)}
+.who{font:500 .7rem var(--mono);color:var(--amber);text-transform:uppercase;letter-spacing:.05em}
+a{color:var(--amber)}
+</style></head><body><main>
+<header><div class="kicker">Rocky · overnight run · 8 Dec 2026</div>
+<h1>Tell the arm what to do. It works out how.</h1>
+<p class="lede" style="margin-top:.9rem">You type or say a command. Gemini reads it into a goal that fixed checks can measure, writes the method as a list of steps, practises it in the simulator, and rewrites it from what went wrong. <b>Ten of twelve commands now pass at the real arm's speed</b>, each scored on 200 setups the method never practised on. Nothing ran on the real arm overnight.</p></header>
+<section class="tiles">
+  <div class="tile"><b>10 of 12</b><span>commands ended with a plan reliable enough to run (60% or more of 200 held-out setups)</span></div>
+  <div class="tile"><b>85%</b><span>mean held-out success across all 12 commands</span></div>
+  <div class="tile"><b>$2.10</b><span>Gemini cost for all of them, 77 calls</span></div>
+  <div class="tile"><b>4.5 min</b><span>mean time from command to scored plan</span></div>
+</section>
+<section><h2>How a command becomes a skill</h2>
+<div class="flow">
+ <div><span class="who">Gemini</span><b>1. Read the command</b>Writes the goal as fixed checks, imagines missing objects, estimates weight and friction, says what the body cannot do.</div>
+ <div><span class="who">Gemini</span><b>2. Write the method</b>A plan of steps from a small vocabulary: posture, open, move, close, squeeze, release, push.</div>
+ <div><span class="who">Sim</span><b>3. Practise</b>24 randomized copies of the scene. Every contact and blocked move is recorded by step.</div>
+ <div><span class="who">Gemini</span><b>4. Revise</b>Sees the numbers, what touched what, one failed run step by step, and frames. Rewrites the plan. Up to 4 times.</div>
+ <div><span class="who">Search</span><b>5. Tune</b>Nudges the plan's numbers. The steps stay Gemini's.</div>
+ <div><span class="who">Fixed checks</span><b>6. Score</b>200 held-out setups decide. 60% or more joins the library.</div>
+</div>
+<p class="small" style="margin-top:.8rem">Gemini never writes code. It writes steps from a fixed list (posture, open, move, close, squeeze, release, push, look, wait, repeat) and every step still goes through the safety shim. A method joins the library only at 60% or better on the 200 held-out setups, with zero arm-to-table contacts in a run counted as a requirement.</p></section>
+<section><h2>Results</h2><div class="scroll"><table>
+<thead><tr><th>#</th><th>Command</th><th>Held-out success</th><th>Before number tuning</th><th>First pass (sim speed)</th><th>Plans written</th><th>Gemini cost</th><th>Time</th></tr></thead>
+<tbody><tr><td class="num">01</td><td><a href="#ex-01">Imagine there&#x27;s a pen on the desk. Pick up the pen and tap it on the table.</a></td><td class="num"><span class="bar"><i style="width:98%"></i></span>98%</td><td class="num">98%</td><td class="num">87%</td><td class="num">7</td><td class="num">$0.20</td><td class="num">6.4 min</td></tr><tr><td class="num">02</td><td><a href="#ex-02">move the charging block to the right 3 centimeters.</a></td><td class="num"><span class="bar"><i style="width:98%"></i></span>98%</td><td class="num">98%</td><td class="num">99%</td><td class="num">1</td><td class="num">$0.02</td><td class="num">0.4 min</td></tr><tr><td class="num">03</td><td><a href="#ex-03">crush the soda can and move it to the right 5 centimeters.</a></td><td class="num"><span class="bar"><i style="width:75%"></i></span>75%</td><td class="num">60%</td><td class="num">54%</td><td class="num">13</td><td class="num">$0.27</td><td class="num">8.6 min</td></tr><tr><td class="num">04</td><td><a href="#ex-04">pick up the red block and put it on top of the charging block.</a></td><td class="num"><span class="bar"><i style="width:91%"></i></span>91%</td><td class="num">90%</td><td class="num">86%</td><td class="num">7</td><td class="num">$0.20</td><td class="num">3.7 min</td></tr><tr><td class="num">05</td><td><a href="#ex-05">knock the soda can over.</a></td><td class="num"><span class="bar"><i style="width:98%"></i></span>98%</td><td class="num">98%</td><td class="num">95%</td><td class="num">5</td><td class="num">$0.16</td><td class="num">2.3 min</td></tr><tr><td class="num">06</td><td><a href="#ex-06">pick up the red block and set it down on the marker.</a></td><td class="num"><span class="bar"><i style="width:88%"></i></span>88%</td><td class="num">87%</td><td class="num">86%</td><td class="num">4</td><td class="num">$0.15</td><td class="num">3.8 min</td></tr><tr><td class="num">07</td><td><a href="#ex-07">slide the cardboard box over next to the soda can without knocking the can over.</a></td><td class="num"><span class="bar"><i style="width:82%"></i></span>82%</td><td class="num">76%</td><td class="num">76%</td><td class="num">11</td><td class="num">$0.26</td><td class="num">5.4 min</td></tr><tr><td class="num">08</td><td><a href="#ex-08">pick up the ball and hold it up in the air.</a></td><td class="num"><span class="bar"><i style="width:97%"></i></span>97%</td><td class="num">97%</td><td class="num"></td><td class="num">2</td><td class="num">$0.02</td><td class="num">0.3 min</td></tr><tr><td class="num">09</td><td><a href="#ex-09">touch the top of the cup but don&#x27;t move it.</a></td><td class="num"><span class="bar"><i style="width:98%"></i></span>98%</td><td class="num">98%</td><td class="num">100%</td><td class="num">1</td><td class="num">$0.02</td><td class="num">0.4 min</td></tr><tr><td class="num">10</td><td><a href="#ex-10">pick up the red block and tap it twice on the charging block, then put it back down on the table.</a></td><td class="num"><span class="bar mid"><i style="width:59%"></i></span>59%</td><td class="num">62%</td><td class="num">82%</td><td class="num">12</td><td class="num">$0.32</td><td class="num">5.9 min</td></tr><tr><td class="num">11</td><td><a href="#ex-11">move the cup 6 centimeters away from you and the red block 4 centimeters to the left.</a></td><td class="num"><span class="bar"><i style="width:86%"></i></span>86%</td><td class="num">88%</td><td class="num">89%</td><td class="num">5</td><td class="num">$0.16</td><td class="num">4.2 min</td></tr><tr><td class="num">12</td><td><a href="#ex-12">lift the soda can up and put it back down where it was.</a></td><td class="num"><span class="bar mid"><i style="width:51%"></i></span>51%</td><td class="num">8%</td><td class="num">14%</td><td class="num">13</td><td class="num">$0.33</td><td class="num">12.4 min</td></tr></tbody></table></div>
+<p class="small" style="margin-top:.6rem">Success is the share of 200 held-out randomized setups in which every required check passed and no part of the arm touched the table. All of this is simulation; nothing has run on the real arm yet.</p></section>
+<section><h2>What I found</h2><ul><li><b>Gemini writes the method, and feedback is what makes it work.</b> First drafts averaged well under the final scores. The can went 50% &rarr; 0% &rarr; 25% &rarr; 58% &rarr; 75% across five rounds; the round that worked was Gemini noticing the wrist camera hits the can's top and moving the grip to just under the rim.</li><li><b>It told us what the body cannot do.</b> For "crush the soda can" Gemini put the crush under <i>beyond the body</i>: the gripper squeezes about 45 N at most and a can needs about 150 N. The measured squeeze was 39 N. The arm moves the can 5 cm and reports the crush as not possible.</li><li><b>Speed matters more than expected.</b> Methods practised at the simulator's default speed (1.0 rad/s) lost up to 23 points at the real arm's 0.4 rad/s. Everything below was re-practised at 0.4.</li><li><b>Tuning the numbers helps where the method is already right.</b> After Gemini settles on a method, a search adjusts its numbers (heights, insets, clearances). The can rose from 60% to 75%, the box from 76% to 82%; elsewhere it changed little.</li><li><b>The pen tap was invented, not scripted.</b> Gemini picks the pen up from above, then turns the wrist so the pen stands on end, and taps its end on the table. 98.5% of 200.</li></ul></section>
+<section><h2>The examples</h2><div style="display:flex;flex-direction:column;gap:1rem">
+<article class="card" id="ex-01">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/01_pen_tap.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">01 · asked by Arav</div><div class="cmd">“Imagine there&#x27;s a pen on the desk. Pick up the pen and tap it on the table.”</div></div>
+    <div><span class="bar"><i style="width:98%"></i></span>98% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Picks the pen up from above, turns the wrist so it stands on end, taps the end on the table.</p>
+    <div><div class="small">Gemini's goal, as fixed checks (it imagined: pen):</div>
+      <ul class="small"><li>tapped(pen): passed 197/200, median 1.0 taps (needs 1)</li><li>resting(pen): passed 200/200, median 1.0 cosine of its tilt from the start (needs 0.94)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:4%" title="first pass, plan 1: 0%"><span>0%</span></div><div class="early" style="height:8%" title="first pass, plan 2: 8%"><span>8%</span></div><div class="early" style="height:8%" title="first pass, plan 3: 8%"><span>8%</span></div><div class="early" style="height:4%" title="first pass, plan 4: 0%"><span>0%</span></div><div class="early" style="height:92%" title="first pass, plan 5: 92%"><span>92%</span></div><div class="" style="height:83%" title="plan 1a: 83%"><span>83%</span></div><div class="" style="height:4%" title="plan 1b: 4%"><span>4%</span></div><div class="best" style="height:100%" title="plan 2a: 100%"><span>100%</span></div><div class="" style="height:96%" title="plan 2b: 96%"><span>96%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> Incorporate a &#x27;look&#x27; step at the very beginning to accurately locate the pen despite randomization, then execute the original posture and release heights from the highly successful plan 1a.</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (83%): Grip the pen, lift it, change posture to tilt 15 degrees and sideways jaws while moving to a safe position (27 cm forward). Lower to tap, lift up, lower to place on the table, open the jaws to 4 cm, and then retract straight back to 18 cm forward to safely leave the pen standing upright. (numbers tuned) <b>Plan 1b</b> (4%): Grip the pen, lift it straight up to 12 cm, change posture to tilt 0 with sideways jaws to hold the pen vertically, move it to the tap area, lower it to tap the table, lift, place it carefully upright on the table, and release.</li><li><b>Round 2.</b> <i>Gemini's reading of the last round:</i> The primary failure in the best plan was that the robot did not execute a &#x27;look&#x27; step at the start. Since object positions are randomized by 1-2 cm in practice runs, executing the grip using only the initial scene estimate caused the robot to bump or miss the pen. Adding a &#x27;look&#x27; step first, slightly increasing the jaw opening distance, and adjusting the vertical approach height will ensure a reliable grip on the pen. <b>Plan 2a</b> (100%): Incorporate a &#x27;look&#x27; step at the very beginning to accurately locate the pen despite randomization, then execute the original posture and release heights from the highly successful plan 1a. <b>Plan 2b</b> (96%): An alternative method that also starts with a &#x27;look&#x27; step, but uses a slightly different sideways posture angle (tilt 20 degrees) and wider final release jaw gap to reduce the chance of the gripper&#x27;s tips knocking the pen over as it retracts.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;look&quot;
+  },
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 90,
+   &quot;jaws&quot;: &quot;narrow&quot;,
+   &quot;object&quot;: &quot;pen&quot;
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;pen&quot;,
+   &quot;extra_cm&quot;: 2.5
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;pen&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 0.5
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;pen&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 12.0
+   }
+  },
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 15,
+   &quot;jaws&quot;: &quot;sideways&quot;,
+   &quot;object&quot;: &quot;pen&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;base&quot;,
+    &quot;forward_cm&quot;: 27.0,
+    &quot;left_cm&quot;: -10.0,
+    &quot;up_cm&quot;: 12.0
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;base&quot;,
+    &quot;forward_cm&quot;: 27.0,
+    &quot;left_cm&quot;: -10.0,
+    &quot;up_cm&quot;: 6.8
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;base&quot;,
+    &quot;forward_cm&quot;: 27.0,
+    &quot;left_cm&quot;: -10.0,
+    &quot;up_cm&quot;: 12.0
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;base&quot;,
+    &quot;forward_cm&quot;: 27.0,
+    &quot;left_cm&quot;: -10.0,
+    &quot;up_cm&quot;: 7.1
+   }
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;cm&quot;: 4.0
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;base&quot;,
+    &quot;forward_cm&quot;: 18.0,
+    &quot;left_cm&quot;: -10.0,
+    &quot;up_cm&quot;: 8.0
+   }
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">7 Gemini calls, $0.20, 6.4 min in all. As Gemini wrote it the plan scored 98%; number tuning did not improve it.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-02">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/02_charger_right.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">02 · asked by Arav</div><div class="cmd">“move the charging block to the right 3 centimeters.”</div></div>
+    <div><span class="bar"><i style="width:98%"></i></span>98% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Gemini chose the existing push skill: one step. Median error 0.5 cm.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>moved(charger): passed 196/200, median 0.5 cm from the asked spot (needs 1.2)</li><li>resting(charger): passed 200/200, median 1.0 cosine of its tilt from the start (needs 0.94)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:100%" title="first pass, plan 1: 100%"><span>100%</span></div><div class="best" style="height:96%" title="plan 1: 96%"><span>96%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> We will slide the charger to the right by 3 centimeters using the robot&#x27;s built-in push skill, which is safe, keeps the object upright, and avoids any grip issues. (numbers tuned)</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1</b> (96%): We will slide the charger to the right by 3 centimeters using the robot&#x27;s built-in push skill, which is safe, keeps the object upright, and avoids any grip issues. (numbers tuned)</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;push&quot;,
+   &quot;object&quot;: &quot;charger&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: -3.0
+   }
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">2 Gemini calls, $0.02, 0.4 min in all. As Gemini wrote it the plan scored 98%; number tuning did not improve it.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-03">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/03_can_crush.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">03 · asked by Arav</div><div class="cmd">“crush the soda can and move it to the right 5 centimeters.”</div></div>
+    <div><span class="bar"><i style="width:75%"></i></span>75% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Crush is judged beyond the body (39 N measured, 150 N needed). The can is gripped under its rim from the side and carried 5 cm.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>moved(can): passed 150/200, median 1.0 cm from the asked spot (needs 2.0)</li><li>squeezed(can) <span class="pill amber">beyond the body</span>: passed 0/200, median 39.2 N held for 0.25 s (needs 150.0)</li></ul></div>
+    <div><div class="small">What Gemini said the body cannot do:</div><ul class="small"><li>squeezed(can, newtons 150): The robot&#x27;s gripper can squeeze with at most 45 Newtons, which is not enough to crush an aluminium soda can (requires approximately 150 Newtons).</li></ul></div>
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:21%" title="first pass, plan 1: 21%"><span>21%</span></div><div class="early" style="height:4%" title="first pass, plan 2: 0%"><span>0%</span></div><div class="early" style="height:4%" title="first pass, plan 3: 4%"><span>4%</span></div><div class="early" style="height:12%" title="first pass, plan 4: 12%"><span>12%</span></div><div class="early" style="height:54%" title="first pass, plan 5: 54%"><span>54%</span></div><div class="" style="height:50%" title="plan 1a: 50%"><span>50%</span></div><div class="" style="height:42%" title="plan 1b: 42%"><span>42%</span></div><div class="" style="height:17%" title="plan 1c: 17%"><span>17%</span></div><div class="" style="height:4%" title="plan 2a: 0%"><span>0%</span></div><div class="" style="height:8%" title="plan 2b: 8%"><span>8%</span></div><div class="" style="height:25%" title="plan 3a: 25%"><span>25%</span></div><div class="" style="height:21%" title="plan 3b: 21%"><span>21%</span></div><div class="" style="height:58%" title="plan 4a: 58%"><span>58%</span></div><div class="" style="height:8%" title="plan 4b: 8%"><span>8%</span></div><div class="best" style="height:75%" title="plan 5a: 75%"><span>75%</span></div><div class="" style="height:62%" title="plan 5b: 62%"><span>62%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> An improved version of the best plan (4a) that skips the squeeze step entirely. It grips the can near the top, lifts and moves it 5 cm to the right, places it gently back on the table, and releases it cleanly without deforming it, avoiding any post-release tipping.</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (50%): We will use the sideways gripper to grip the top of the can without crushing it, carry it 5 cm to the right, place it on the table, and only then squeeze/crush it. This ensures the can is successfully moved to the destination before it is deformed. (numbers tuned) <b>Plan 1b</b> (42%): We will use the sideways gripper to grip the top of the can without crushing it, carry it 5 cm to the right, place it on the table, and only then squeeze/crush it. This ensures the can is successfully moved to the destination before it is deformed. <b>Plan 1c</b> (17%): We will use a low-tilt sideways posture to grip the tall soda can from the side near its top, avoiding collisions with the rim. Then, we will squeeze to crush it, lift and carry it 5 cm to the right, and release it.</li><li><b>Round 2.</b> <i>Gemini's reading of the last round:</i> In Plan 1a, the can was squeezed while being held at the destination. Squeezing a tall, hollow soda can from the side deforms it and forces it to slip or pop forward out of the scissor-like jaws, causing it to end up too far from the target spot (failing the &#x27;moved&#x27; check). To fix this, we can either crush the can first and then look and move it, or move it first (using a robust push) and then look and crush it. <b>Plan 2a</b> (0%): Crush the can at its starting position first, then use &#x27;look&#x27; to update its position and deformed shape, grip it securely, and move it to the final destination. <b>Plan 2b</b> (8%): Use the highly reliable &#x27;push&#x27; command to slide the can 5 cm to the right first, then use &#x27;look&#x27; to re-locate it, and squeeze/crush it at its final position.</li><li><b>Round 3.</b> <i>Gemini's reading of the last round:</i> In the push-first approach (Plan 2b), pushing the tall, empty soda can from the side makes it extremely unstable, causing it to tip over, fall, and roll away, which results in failures. In Plan 1a, the low lifting height (0.33 cm) during the carry phase caused the can to drag on the table surface, leading to slips or failures. We should lift the can higher (e.g., 3.0 to 4.0 cm) during transport to ensure it clears the table reliably. <b>Plan 3a</b> (25%): Improve the best plan by lifting the gripped can significantly higher (3 cm) to avoid table drag during transit, then place it down at the destination and crush it there. <b>Plan 3b</b> (21%): Grip the can, lift it high, and squeeze/crush it while held safely in mid-air. Then carry the crushed can to the destination and release it.</li><li><b>Round 4.</b> <i>Gemini's reading of the last round:</i> In Plan 3a, the robot gripped the can too high up with a default inset (1.5 cm). Since the soda can is wide (6.6 cm) and heavy, this shallow grip allowed the can to swing like a pendulum and slip out of the jaws (sliding forward) during the sideways movement. By increasing &#x27;inset_cm&#x27; to 2.5 cm and holding it very close to the top, the robot can grip it much deeper while allowing the wrist camera to safely pass over the top of the can. This prevents it from slipping. <b>Plan 4a</b> (58%): Grip the can deeper (inset 2.5 cm) very close to its top (up_cm -1.2) to allow the wrist camera to clear the top, then lift slightly, move 5 cm to the right, place it down, and squeeze/crush it. <b>Plan 4b</b> (8%): Slide (push) the can 5 cm to the right first using the built-in push skill, which is highly reliable for moving objects without them falling from the grip. Then, look to find the can&#x27;t new position, grip it securely from its new position, and crush it.</li><li><b>Round 5.</b> <i>Gemini's reading of the last round:</i> In plan 4a, squeezing the can deformed it, causing it to cling to the rubber jaws or bounce elastically upon release. When the sideways-oriented jaws opened, they snagged the deformed can, causing it to tip over and roll/fly 10 cm away, which failed the &#x27;moved&#x27; check. Since the 150 N squeeze check is beyond the arm&#x27;s physical capabilities and not required to succeed, removing the squeeze step and focusing entirely on a clean, controlled move and release will ensure high reliability. <b>Plan 5a</b> (75%): An improved version of the best plan (4a) that skips the squeeze step entirely. It grips the can near the top, lifts and moves it 5 cm to the right, places it gently back on the table, and releases it cleanly without deforming it, avoiding any post-release tipping. <b>Plan 5b</b> (62%): A different method using a higher tilt angle (tilt_deg 45) to grip the top section of the can. This brings the gripper down at a steeper angle which may improve stability during transit and release, and uses a slightly higher lift height.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 21.11,
+   &quot;jaws&quot;: &quot;sideways&quot;,
+   &quot;object&quot;: &quot;can&quot;,
+   &quot;inset_cm&quot;: 2.5
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;can&quot;,
+   &quot;extra_cm&quot;: 1.27
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: -0.77
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 1.3,
+    &quot;left_cm&quot;: -5.14
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: -0.37,
+    &quot;left_cm&quot;: -4.98
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.38,
+    &quot;left_cm&quot;: -3.35
+   },
+   &quot;path&quot;: &quot;line&quot;
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">10 Gemini calls, $0.27, 8.6 min in all. As Gemini wrote it the plan scored 60%; number tuning raised it to 75%.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-04">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/04_stack_block.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">04 · asked by Claude</div><div class="cmd">“pick up the red block and put it on top of the charging block.”</div></div>
+    <div><span class="bar"><i style="width:91%"></i></span>91% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Looks first, grips from above, sets the block on the charger about 1 cm off-centre.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>lifted(block): passed 185/200, median 8.8 cm lifted (needs 4.0)</li><li>on_top(block): passed 182/200, median 1.1 cm off-centre on it</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:75%" title="first pass, plan 1: 75%"><span>75%</span></div><div class="early" style="height:75%" title="first pass, plan 2: 75%"><span>75%</span></div><div class="early" style="height:83%" title="first pass, plan 3: 83%"><span>83%</span></div><div class="early" style="height:83%" title="first pass, plan 4: 83%"><span>83%</span></div><div class="early" style="height:75%" title="first pass, plan 5: 75%"><span>75%</span></div><div class="" style="height:83%" title="plan 1a: 83%"><span>83%</span></div><div class="" style="height:88%" title="plan 1b: 88%"><span>88%</span></div><div class="" style="height:88%" title="plan 1c: 88%"><span>88%</span></div><div class="best" style="height:96%" title="plan 2a: 96%"><span>96%</span></div><div class="" style="height:17%" title="plan 2b: 17%"><span>17%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> Improve the best plan by first performing a &#x27;look&#x27; to get precise coordinates, opening the jaws wider (extra_cm: 2.5) to avoid knocking the block on descent, and releasing the block from a slightly higher position above the charger (up_cm: 3.0) to prevent collisions.</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (83%): We use posture with inset_cm 1.0 to avoid being blocked by the table height limit, and add a squeeze step to secure the grip. Then we move the block safely to 2.0 cm above the charger top and release it. (numbers tuned) <b>Plan 1b</b> (88%): We use posture with inset_cm 1.0 to avoid being blocked by the table height limit, and add a squeeze step to secure the grip. Then we move the block safely to 2.0 cm above the charger top and release it. <b>Plan 1c</b> (88%): We will first perform a &#x27;look&#x27; to update object coordinates, set a radial gripper posture with a 1.0 cm inset, open the jaws, move over and then down to grip the block, squeeze to secure it, lift it, move over the charger, lower it to 2.5 cm above the charger&#x27;s top, release, and move straight up.</li><li><b>Round 2.</b> <i>Gemini's reading of the last round:</i> The block was knocked over/moved during the descent step (step 4) because the jaws were not opened wide enough (only extra_cm: 1.5) to clear the block given the sensor inaccuracy, leading to a weak or missed grip which caused the block to fall out during transfer. Also, step 9 was occasionally blocked due to the gripper descending too low before release. <b>Plan 2a</b> (96%): Improve the best plan by first performing a &#x27;look&#x27; to get precise coordinates, opening the jaws wider (extra_cm: 2.5) to avoid knocking the block on descent, and releasing the block from a slightly higher position above the charger (up_cm: 3.0) to prevent collisions. <b>Plan 2b</b> (17%): Use a sideways posture at a 30-degree tilt to grasp the block from the side. This is highly reliable for picking up small objects because the jaws close horizontally, giving a very secure grip and preventing them from getting squeezed out of the tips, then lifting and placing on the charger.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;look&quot;
+  },
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 85.83,
+   &quot;jaws&quot;: &quot;radial&quot;,
+   &quot;object&quot;: &quot;block&quot;,
+   &quot;inset_cm&quot;: 1.06
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;block&quot;,
+   &quot;extra_cm&quot;: 2.5
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.24
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;squeeze&quot;,
+   &quot;seconds&quot;: 1.0
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 3.69
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.99
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 2.63
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 5.6
+   },
+   &quot;path&quot;: &quot;line&quot;
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">7 Gemini calls, $0.20, 3.7 min in all. As Gemini wrote it the plan scored 90%; number tuning raised it to 91%.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-05">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/05_knock_can.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">05 · asked by Claude</div><div class="cmd">“knock the soda can over.”</div></div>
+    <div><span class="bar"><i style="width:98%"></i></span>98% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Closes the jaws and sweeps sideways through the can at mid-height.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>toppled(can): passed 197/200, median 0.0 cosine of its tilt from the start (needs 0.5)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:67%" title="first pass, plan 1: 67%"><span>67%</span></div><div class="early" style="height:58%" title="first pass, plan 2: 58%"><span>58%</span></div><div class="early" style="height:79%" title="first pass, plan 3: 79%"><span>79%</span></div><div class="early" style="height:79%" title="first pass, plan 4: 79%"><span>79%</span></div><div class="early" style="height:83%" title="first pass, plan 5: 83%"><span>83%</span></div><div class="best" style="height:100%" title="plan 1a: 100%"><span>100%</span></div><div class="" style="height:79%" title="plan 1b: 79%"><span>79%</span></div><div class="" style="height:79%" title="plan 1c: 79%"><span>79%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degrees to guarantee kinematic reachability across all randomized runs. (numbers tuned)</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (100%): We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degrees to guarantee kinematic reachability across all randomized runs. (numbers tuned) <b>Plan 1b</b> (79%): We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degrees to guarantee kinematic reachability across all randomized runs. <b>Plan 1c</b> (79%): We will use the left-to-right swipe trajectory from our best-performing plan, but we will raise the swipe height to 9.5 cm above the table (up_cm: 3.5) to ensure the contact point is high enough on the can to guarantee it topples instead of sliding.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 47.13,
+   &quot;jaws&quot;: &quot;radial&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: 6.28,
+    &quot;up_cm&quot;: 5.07
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: -8.85,
+    &quot;up_cm&quot;: 4.73
+   },
+   &quot;path&quot;: &quot;line&quot;
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">6 Gemini calls, $0.16, 2.3 min in all. As Gemini wrote it the plan scored 98%; number tuning did not improve it.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-06">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/06_block_to_marker.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">06 · asked by Claude</div><div class="cmd">“pick up the red block and set it down on the marker.”</div></div>
+    <div><span class="bar"><i style="width:88%"></i></span>88% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Turns the jaws to the block&#x27;s flat faces, lands it 0.4 cm from the marker (median).</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>lifted(block): passed 180/200, median 8.7 cm lifted (needs 3.0)</li><li>at_marker(block): passed 180/200, median 0.4 cm from the marker (needs 2.0)</li><li>undisturbed(charger): passed 179/200, median 0.0 cm moved (needs 1.0)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:67%" title="first pass, plan 1: 67%"><span>67%</span></div><div class="early" style="height:75%" title="first pass, plan 2: 75%"><span>75%</span></div><div class="early" style="height:79%" title="first pass, plan 3: 79%"><span>79%</span></div><div class="early" style="height:92%" title="first pass, plan 4: 92%"><span>92%</span></div><div class="best" style="height:100%" title="plan 1a: 100%"><span>100%</span></div><div class="" style="height:96%" title="plan 1b: 96%"><span>96%</span></div><div class="" style="height:75%" title="plan 1c: 75%"><span>75%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> Change the posture &#x27;jaws&#x27; to &#x27;narrow&#x27; to align the gripper jaws with the block&#x27;s flat faces, ensuring a secure and reliable grip. I will also use an inset of 1.5 cm and an extra clearance of 1.5 cm for a clean approach. (numbers tuned)</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (100%): Change the posture &#x27;jaws&#x27; to &#x27;narrow&#x27; to align the gripper jaws with the block&#x27;s flat faces, ensuring a secure and reliable grip. I will also use an inset of 1.5 cm and an extra clearance of 1.5 cm for a clean approach. (numbers tuned) <b>Plan 1b</b> (96%): Change the posture &#x27;jaws&#x27; to &#x27;narrow&#x27; to align the gripper jaws with the block&#x27;s flat faces, ensuring a secure and reliable grip. I will also use an inset of 1.5 cm and an extra clearance of 1.5 cm for a clean approach. <b>Plan 1c</b> (75%): I will make the gripper posture have a slightly smaller inset_cm (1.2 cm) and use a smaller extra_cm (1.2 cm) to keep the jaws narrower, avoiding pushing the block. This ensures a more reliable and deeper grasp on the block.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 87.37,
+   &quot;jaws&quot;: &quot;narrow&quot;,
+   &quot;object&quot;: &quot;block&quot;,
+   &quot;inset_cm&quot;: 1.79
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;block&quot;,
+   &quot;extra_cm&quot;: 1.97
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: -1.33
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;squeeze&quot;,
+   &quot;seconds&quot;: 1.0
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 5.24
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;marker&quot;,
+    &quot;up_cm&quot;: 4.64
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;marker&quot;,
+    &quot;up_cm&quot;: 1.16
+   }
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;marker&quot;,
+    &quot;up_cm&quot;: 7.95
+   }
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">5 Gemini calls, $0.15, 3.8 min in all. As Gemini wrote it the plan scored 87%; number tuning raised it to 88%.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-07">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/07_box_next_to_can.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">07 · asked by Claude</div><div class="cmd">“slide the cardboard box over next to the soda can without knocking the can over.”</div></div>
+    <div><span class="bar"><i style="width:82%"></i></span>82% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">A push aimed 9.5 cm to the can&#x27;s right; the misses are the box nudging the can.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>near(box): passed 165/200, median 3.6 cm gap between them (needs 5.0)</li><li>undisturbed(can): passed 166/200, median 0.0 cm moved (needs 1.0)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:46%" title="first pass, plan 1: 46%"><span>46%</span></div><div class="early" style="height:67%" title="first pass, plan 2: 67%"><span>67%</span></div><div class="early" style="height:4%" title="first pass, plan 3: 0%"><span>0%</span></div><div class="early" style="height:71%" title="first pass, plan 4: 71%"><span>71%</span></div><div class="early" style="height:67%" title="first pass, plan 5: 67%"><span>67%</span></div><div class="" style="height:71%" title="plan 1a: 71%"><span>71%</span></div><div class="" style="height:75%" title="plan 1b: 75%"><span>75%</span></div><div class="" style="height:62%" title="plan 1c: 62%"><span>62%</span></div><div class="" style="height:4%" title="plan 2: 0%"><span>0%</span></div><div class="" style="height:71%" title="plan 3a: 71%"><span>71%</span></div><div class="" style="height:4%" title="plan 3b: 0%"><span>0%</span></div><div class="best" style="height:83%" title="plan 4: 83%"><span>83%</span></div><div class="" style="height:67%" title="plan 5a: 67%"><span>67%</span></div><div class="" style="height:46%" title="plan 5b: 46%"><span>46%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> Improve the push method by pushing the box to a safer distance further to the right of the can (left_cm: -9.2), keeping the robot&#x27;s arm and wrist camera away from the can.</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (71%): We will push the box to a target centered 8.2 cm to the robot&#x27;s right of the can&#x27;t center (using `left_cm: -8.2` and `forward_cm: 0.0`). This brings the box closer than the 9.0 cm in Plan 2, ensuring it passes the near check, but stays far enough to not disturb the can. (numbers tuned) <b>Plan 1b</b> (75%): We will push the box to a target centered 8.2 cm to the robot&#x27;s right of the can&#x27;t center (using `left_cm: -8.2` and `forward_cm: 0.0`). This brings the box closer than the 9.0 cm in Plan 2, ensuring it passes the near check, but stays far enough to not disturb the can. <b>Plan 1c</b> (62%): Set the gripper posture to tilt 90 degrees, then push the box to 8.5 cm to the right of the can&#x27;s center.</li><li><b>Round 2.</b> <i>Gemini's reading of the last round:</i> In the failed runs of the &#x27;push&#x27; skill, the robot&#x27;s arm or camera collided with the tall (12 cm) soda can while preparing to push or during the push because the automated trajectory does not take the height of the obstacle into account. By using a manual push with a custom-defined safe path (raising the gripper and coming from the far side of the box), we can completely avoid the can. <b>Plan 2</b> (0%): Execute a manual push with a controlled path. We raise the arm, move it to the right side of the box (far from the can), descend, and slide left to push the box towards the can, then raise the arm again.</li><li><b>Round 3.</b> <i>Gemini's reading of the last round:</i> In the manual push plan (plan 2), the gripper descended and moved too close to the tall can, and when it raised back up to 8 cm, the wrist camera collided with the top of the can and knocked it over. Pushing with a closed gripper is safer, but the grip-and-place method is the most reliable because it prevents the box from rotating or slipping and keeps the robot arm at a controlled height. <b>Plan 3a</b> (71%): Improve the best pushing plan (plan 1b) by increasing the margin from the can slightly to -8.4 cm to reduce the chance of disturbing the can while easily remaining within the 5 cm near limit. <b>Plan 3b</b> (0%): A controlled grip-and-place plan: open the jaws, descend on the box, grip it securely, lift it slightly to avoid dragging, move it to the target offset next to the can, place it on the table, release, and lift the arm safely.</li><li><b>Round 4.</b> <i>Gemini's reading of the last round:</i> In the previous push plans, pushing the box too close to the can (e.g. left_cm of -8.2 to -8.5 relative to the can) caused the wrist camera or gripper jaws to touch and knock over the soda can. Since the &#x27;near&#x27; check allows a gap of up to 5 cm, we can push the box to a target further to the right of the can (e.g. left_cm of -9.0 or -9.2), which keeps the arm and gripper safely away from the can while still satisfying the proximity check. <b>Plan 4</b> (83%): Improve the push method by pushing the box to a safer distance further to the right of the can (left_cm: -9.2), keeping the robot&#x27;s arm and wrist camera away from the can.</li><li><b>Round 5.</b> <i>Gemini's reading of the last round:</i> The push target in Plan 4 (left_cm: -9.2) was too close to the can, causing the robot&#x27;s wrist camera or jaw to collide with the can during the push action. Pushing the box to a slightly larger safety margin (e.g., left_cm: -10.8) keeps the gripper and camera further from the can while still satisfying the 5.0 cm proximity requirement. Alternatively, a manual slide plan using coordinates relative to &#x27;bottom&#x27; (on the table) gives us precise control over the gripper&#x27;s trajectory and height to guarantee no collision with the can. <b>Plan 5a</b> (67%): Improve the push method by pushing the box to a safer distance further to the right of the can (left_cm: -10.8), keeping the arm and camera well clear of the can. <b>Plan 5b</b> (46%): Perform a manual push using a controlled trajectory: position the closed gripper on the far side of the box, descend to 1.5 cm above the table, slide to the left to a precise target 12 cm from the can, and retract upwards safely.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;push&quot;,
+   &quot;object&quot;: &quot;box&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: -9.55,
+    &quot;forward_cm&quot;: -0.33
+   }
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">10 Gemini calls, $0.26, 5.4 min in all. As Gemini wrote it the plan scored 76%; number tuning raised it to 82%.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-08">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/08_hold_ball.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">08 · asked by Claude</div><div class="cmd">“pick up the ball and hold it up in the air.”</div></div>
+    <div><span class="bar"><i style="width:97%"></i></span>97% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Straight down on the ball, close, lift 12 cm, and stay there.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>held(ball): passed 194/200, median 10.4 cm above its start at the end (needs 10.0)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan. Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="best" style="height:96%" title="plan 1a: 96%"><span>96%</span></div><div class="" style="height:29%" title="plan 1b: 29%"><span>29%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> Grip the ball from directly above with a 90-degree tilt using radial jaws. This is the most stable method for a sphere as it squeezes the object symmetrically at its equator before lifting it.</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (96%): Grip the ball from directly above with a 90-degree tilt using radial jaws. This is the most stable method for a sphere as it squeezes the object symmetrically at its equator before lifting it. <b>Plan 1b</b> (29%): Grip the ball from a slanted angle (45-degree tilt) using a sideways jaw posture. This approaches the ball slightly from the robot&#x27;s side to scoop it into the jaws, securing it and lifting it up.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 90,
+   &quot;jaws&quot;: &quot;radial&quot;
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;ball&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;ball&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 4.0
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;ball&quot;,
+    &quot;part&quot;: &quot;centre&quot;
+   }
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;ball&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 12.0
+   }
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">2 Gemini calls, $0.02, 0.3 min in all. As Gemini wrote it the plan scored 97%; number tuning did not improve it.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-09">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/09_touch_cup.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">09 · asked by Claude</div><div class="cmd">“touch the top of the cup but don&#x27;t move it.”</div></div>
+    <div><span class="bar"><i style="width:98%"></i></span>98% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Closed jaws used as a probe; the cup moves 0.2 cm.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>touched(cup): passed 197/200, median 0.2 cm moved (touched: yes) (needs 1.5)</li><li>undisturbed(cup): passed 196/200, median 0.2 cm moved (needs 1.0)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:100%" title="first pass, plan 1: 100%"><span>100%</span></div><div class="best" style="height:100%" title="plan 1: 100%"><span>100%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> We will close the gripper jaws completely to use the tip as a probe, then move the arm straight down to the top of the cup to touch it lightly without shifting its position. (numbers tuned)</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1</b> (100%): We will close the gripper jaws completely to use the tip as a probe, then move the arm straight down to the top of the cup to touch it lightly without shifting its position. (numbers tuned)</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 90,
+   &quot;jaws&quot;: &quot;radial&quot;,
+   &quot;object&quot;: &quot;cup&quot;
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;cm&quot;: 0.0
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.0
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 1.5
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.0
+   },
+   &quot;path&quot;: &quot;line&quot;
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">2 Gemini calls, $0.02, 0.4 min in all. As Gemini wrote it the plan scored 98%; number tuning did not improve it.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-10">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/10_tap_block_on_charger.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">10 · asked by Claude</div><div class="cmd">“pick up the red block and tap it twice on the charging block, then put it back down on the table.”</div></div>
+    <div><span class="bar mid"><i style="width:59%"></i></span>59% of 200 held-out setups <span class="pill bad">not reliable enough to run</span></div>
+    <p class="small">Not good enough (59%). Two taps register in 127 of 200 runs; the block shifts in the jaws on contact.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>lifted(block): passed 170/200, median 5.0 cm lifted (needs 3.0)</li><li>tapped(block): passed 127/200, median 2.0 taps (needs 2)</li><li>resting(block): passed 157/200, median 1.0 cosine of its tilt from the start (needs 0.94)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:79%" title="first pass, plan 1: 79%"><span>79%</span></div><div class="early" style="height:83%" title="first pass, plan 2: 83%"><span>83%</span></div><div class="early" style="height:67%" title="first pass, plan 3: 67%"><span>67%</span></div><div class="early" style="height:83%" title="first pass, plan 4: 83%"><span>83%</span></div><div class="early" style="height:8%" title="first pass, plan 5: 8%"><span>8%</span></div><div class="" style="height:50%" title="plan 1a: 50%"><span>50%</span></div><div class="best" style="height:54%" title="plan 1b: 54%"><span>54%</span></div><div class="" style="height:50%" title="plan 1c: 50%"><span>50%</span></div><div class="" style="height:54%" title="plan 2a: 54%"><span>54%</span></div><div class="" style="height:42%" title="plan 2b: 42%"><span>42%</span></div><div class="" style="height:50%" title="plan 3: 50%"><span>50%</span></div><div class="" style="height:54%" title="plan 4a: 54%"><span>54%</span></div><div class="" style="height:46%" title="plan 4b: 46%"><span>46%</span></div><div class="" style="height:50%" title="plan 5a: 50%"><span>50%</span></div><div class="" style="height:33%" title="plan 5b: 33%"><span>33%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> We will use the default inset_cm (1.5) for a secure grip, and lower the tap height to up_cm: 0.5 to guarantee both taps register perfectly, then return the block to its starting position.</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (50%): We will use the default inset_cm (1.5) for a secure grip, and lower the tap height to up_cm: 0.5 to guarantee both taps register perfectly, then return the block to its starting position. (numbers tuned) <b>Plan 1b</b> (54%): We will use the default inset_cm (1.5) for a secure grip, and lower the tap height to up_cm: 0.5 to guarantee both taps register perfectly, then return the block to its starting position. <b>Plan 1c</b> (50%): We will increase the lift height to 5.0 cm above the charger during the tapping sequence (steps 6, 8, and 10) to guarantee a clear separation of contacts and ensure both taps are registered properly.</li><li><b>Round 2.</b> <i>Gemini's reading of the last round:</i> The block is being gripped too deep (using the default inset_cm of 1.5 cm), causing the robot&#x27;s jaw tips to extend below the bottom of the block. When the arm lowers to tap, the jaw tips touch the charger instead of the block, preventing the tap from being registered. We can fix this by setting a smaller inset_cm (0.6 cm) to ensure the block extends well below the jaw tips. <b>Plan 2a</b> (54%): Reduce the inset_cm to 0.6 cm so that the block extends past the jaw tips, ensuring that the block itself makes contact with the charger during tapping. <b>Plan 2b</b> (42%): Use a slightly tilted grip (tilt 75 deg) with a sideways jaws posture to hold the block from the side and perform the taps, avoiding any jaw-to-charger contact.</li><li><b>Round 3.</b> <i>Gemini's reading of the last round:</i> In previous runs, the robot moved the grip point too close to the charger top during tapping (up_cm: 0.5). Because the gripper is holding the block with an inset, the bottom of the block extends significantly below the grip point, and the jaws themselves are positioned very close to the block&#x27;s bottom. When the grip point was lowered to 0.5 cm above the charger, the jaws collided with the charger, causing the block to slip out of the gripper or twist. By increasing the tap height (up_cm to 1.0 or 1.1), we ensure that only the block contacts the charger, making the tapping action clean and reliable. <b>Plan 3</b> (50%): Grip the block securely using a 90-degree tilt and radial jaws, then execute two gentle taps on the charger by lowering the grip point to 1.0 cm above the charger top, ensuring only the block itself makes contact, then return it safely.</li><li><b>Round 4.</b> <i>Gemini's reading of the last round:</i> In previous runs, the gripper was moving to the centre of the block (1.25 cm up) with an inset of 1.5 cm. This meant the jaw tips wanted to go below the 0.8 cm table limit, causing the arm to get blocked, take a bad tilt, and grip the block incorrectly (width measured at 4.1 cm, resulting in a loose/tilted grip and failures during tapping). By reducing the inset to 1.0 cm and gripping near the top of the block, the jaw tips will remain safely above 0.8 cm, the block will protrude further below the jaw tips to prevent the gripper from hitting the charger, and the taps will be registered cleanly. <b>Plan 4a</b> (54%): Grip the block near its top with a 1.0 cm inset using a straight-down radial posture to ensure the block extends past the jaw tips, perform two clean taps on the charger, and put it back down gently. <b>Plan 4b</b> (46%): Use a slightly tilted grip (tilt 75 deg) with a radial posture and 1.0 cm inset to grasp the block securely from a angled perspective, perform the taps, and return the block to its start position.</li><li><b>Round 5.</b> <i>Gemini's reading of the last round:</i> In previous runs, the jaw tips collided with the charger before the block could make contact because the grip inset was too deep (1.5 cm) relative to the block&#x27;s centre (1.25 cm). When we tried to fix this by gripping closer to the top of the block with a 1.0 cm inset, the grip became unstable and often failed to secure the block properly (leading to 4.1 cm wide grip stops). To fix this, we need a secure grip near the block&#x27;s centre but with an inset_cm of 1.1 cm, ensuring that the block&#x27;s bottom extends 0.15 cm below the jaw tips for reliable, collision-free tapping. <b>Plan 5a</b> (50%): Secure the block near its centre with a 90-degree radial posture but a finely-tuned inset_cm of 1.1 cm, which allows the block to extend below the jaw tips, guaranteeing that it—and not the jaws—taps the charger. <b>Plan 5b</b> (33%): Use a 75-degree sideways posture to grip the block from the side, leaving the entire bottom of the block free and clear to easily tap the charger without any jaw contact.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 87.38,
+   &quot;jaws&quot;: &quot;radial&quot;,
+   &quot;inset_cm&quot;: 1.43
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;block&quot;,
+   &quot;extra_cm&quot;: 2.34
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 4.51
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.54
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 0.57
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 4.68
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: -0.16
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;charger&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 3.94
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 5.67
+   }
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;
+   }
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: 5.31
+   },
+   &quot;path&quot;: &quot;line&quot;
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">10 Gemini calls, $0.32, 5.9 min in all. As Gemini wrote it the plan scored 62%; number tuning raised it to 59%.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-11">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/11_two_moves.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">11 · asked by Claude</div><div class="cmd">“move the cup 6 centimeters away from you and the red block 4 centimeters to the left.”</div></div>
+    <div><span class="bar"><i style="width:86%"></i></span>86% of 200 held-out setups <span class="pill good">joined the library</span></div>
+    <p class="small">Two pick-and-place moves in one command; 17 steps.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>moved(cup): passed 189/200, median 0.4 cm from the asked spot (needs 2.0)</li><li>resting(cup): passed 194/200, median 1.0 cosine of its tilt from the start (needs 0.94)</li><li>moved(block): passed 183/200, median 0.6 cm from the asked spot (needs 1.6)</li><li>resting(block): passed 198/200, median 1.0 cosine of its tilt from the start (needs 0.94)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:33%" title="first pass, plan 1: 33%"><span>33%</span></div><div class="early" style="height:67%" title="first pass, plan 2: 67%"><span>67%</span></div><div class="early" style="height:75%" title="first pass, plan 3: 75%"><span>75%</span></div><div class="early" style="height:88%" title="first pass, plan 4: 88%"><span>88%</span></div><div class="early" style="height:79%" title="first pass, plan 5: 79%"><span>79%</span></div><div class="best" style="height:92%" title="plan 1a: 92%"><span>92%</span></div><div class="" style="height:79%" title="plan 1b: 79%"><span>79%</span></div><div class="" style="height:83%" title="plan 1c: 83%"><span>83%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> We will open the gripper wider (by 2.5 cm extra) for both the block and the cup to avoid any collision during approach, adjust the approach heights, and execute the look, grip, move, and release sequences with high clearance. (numbers tuned)</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (92%): We will open the gripper wider (by 2.5 cm extra) for both the block and the cup to avoid any collision during approach, adjust the approach heights, and execute the look, grip, move, and release sequences with high clearance. (numbers tuned) <b>Plan 1b</b> (79%): We will open the gripper wider (by 2.5 cm extra) for both the block and the cup to avoid any collision during approach, adjust the approach heights, and execute the look, grip, move, and release sequences with high clearance. <b>Plan 1c</b> (83%): We will use the same robust trajectory but configure the posture steps to use a larger inset_cm (2.0 for the block, 2.5 for the cup). This grips them deeper in the jaws, making the grip very secure against slipping or squeezing out during the movement and release.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 85.09,
+   &quot;jaws&quot;: &quot;radial&quot;,
+   &quot;object&quot;: &quot;block&quot;,
+   &quot;inset_cm&quot;: 1.16
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;block&quot;,
+   &quot;extra_cm&quot;: 3.83
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;up_cm&quot;: -0.19
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: 3.11,
+    &quot;up_cm&quot;: 2.16
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: 4.06,
+    &quot;up_cm&quot;: 0.15
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;block&quot;,
+    &quot;part&quot;: &quot;centre&quot;,
+    &quot;left_cm&quot;: 3.09,
+    &quot;up_cm&quot;: 8.45
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;look&quot;
+  },
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 90.0,
+   &quot;jaws&quot;: &quot;radial&quot;,
+   &quot;object&quot;: &quot;cup&quot;
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;cup&quot;,
+   &quot;extra_cm&quot;: 2.73
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;up_cm&quot;: 0.23
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: 7.61,
+    &quot;up_cm&quot;: 4.33
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: 5.93,
+    &quot;up_cm&quot;: 0.82
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;cup&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: 3.58,
+    &quot;up_cm&quot;: 6.69
+   },
+   &quot;path&quot;: &quot;line&quot;
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">6 Gemini calls, $0.16, 4.2 min in all. As Gemini wrote it the plan scored 88%; number tuning raised it to 86%.</p>
+    </details>
+  </div>
+</article>
+<article class="card" id="ex-12">
+  <div><video controls muted loop playsinline preload="metadata" src="videos/12_lift_can_put_back.mp4"></video>
+  <p class="small" style="margin-top:.5rem">One held-out practice run of the final plan (a run that passed).</p></div>
+  <div class="facts">
+    <div><div class="who">12 · asked by Claude</div><div class="cmd">“lift the soda can up and put it back down where it was.”</div></div>
+    <div><span class="bar mid"><i style="width:51%"></i></span>51% of 200 held-out setups <span class="pill bad">not reliable enough to run</span></div>
+    <p class="small">Not good enough (51%). The lift works in 132 of 200; the put-back lands a median 0.9 cm off against a 1 cm limit.</p>
+    <div><div class="small">Gemini's goal, as fixed checks:</div>
+      <ul class="small"><li>lifted(can): passed 132/200, median 5.5 cm lifted (needs 5.0)</li><li>undisturbed(can): passed 106/200, median 0.9 cm moved (needs 1.0)</li></ul></div>
+    
+    <div><div class="small">Practice success of each plan (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass). Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem"><div class="early" style="height:4%" title="first pass, plan 1: 0%"><span>0%</span></div><div class="early" style="height:4%" title="first pass, plan 2: 0%"><span>0%</span></div><div class="early" style="height:4%" title="first pass, plan 3: 0%"><span>0%</span></div><div class="early" style="height:4%" title="first pass, plan 4: 0%"><span>0%</span></div><div class="early" style="height:4%" title="first pass, plan 5: 4%"><span>4%</span></div><div class="best" style="height:12%" title="plan 1a: 12%"><span>12%</span></div><div class="" style="height:4%" title="plan 1b: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 1c: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 2a: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 2b: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 3a: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 3b: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 4a: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 4b: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 5a: 0%"><span>0%</span></div><div class="" style="height:4%" title="plan 5b: 0%"><span>0%</span></div></div></div>
+    <p class="small"><b>The method it settled on:</b> We will use the &#x27;sideways&#x27; posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back (&#x27;forward_cm&#x27;: -8.0) to ensure the jaw tips are fully clear of the can before sliding in, then grip, squeeze, lift, place it back, release, and retract. (numbers tuned)</p>
+    <details><summary>How it got there, and the final plan</summary>
+      <ul class="small"><li><b>Round 1.</b> <b>Plan 1a</b> (12%): We will use the &#x27;sideways&#x27; posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back (&#x27;forward_cm&#x27;: -8.0) to ensure the jaw tips are fully clear of the can before sliding in, then grip, squeeze, lift, place it back, release, and retract. (numbers tuned) <b>Plan 1b</b> (0%): We will use the &#x27;sideways&#x27; posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back (&#x27;forward_cm&#x27;: -8.0) to ensure the jaw tips are fully clear of the can before sliding in, then grip, squeeze, lift, place it back, release, and retract. <b>Plan 1c</b> (0%): We will use the &#x27;sideways&#x27; posture with tilt 25 degrees and a deep inset of 3.2 cm to securely grasp the 6.6 cm wide can. We will approach at up_cm -0.5 to keep the camera safe, close, squeeze, lift by 6 cm, return it, and release.</li><li><b>Round 2.</b> <i>Gemini's reading of the last round:</i> The can is 12 cm tall and 6.6 cm wide, which is too tall and wide to be gripped from above. Plan 1a tried to grip near the top of the can (using &#x27;part&#x27;: &#x27;top&#x27;), causing it to tip over easily during closing or lifting. To grip it securely without tipping, we must use a low tilt (0 to 20 degrees) and sideways jaws, and approach the can&#x27;t center (&#x27;part&#x27;: &#x27;centre&#x27;) from the side. <b>Plan 2a</b> (0%): Grip the can from the side at its center (6 cm height) using a low tilt of 15 degrees and &#x27;sideways&#x27; jaws. We approach from behind and above the center, slide forward to grip the center, squeeze, lift, replace, and release. <b>Plan 2b</b> (0%): Use a fully level posture (tilt 0 degrees) with &#x27;sideways&#x27; jaws to hold the can precisely at its center. This avoids any downward forces that might cause it to slip or tip during gripping.</li><li><b>Round 3.</b> <i>Gemini's reading of the last round:</i> In previous runs, the robot collided with the can during the horizontal approach because the tilted jaws&#x27; tips were lower than the grip point, putting them below the top rim of the can. Additionally, a tilt of 0 degrees caused wrist/camera collisions because the entire arm was too low. To fix this, we must use a diagonal approach from above and behind the can, ensuring the jaw tips clear the top rim before descending into the grip position. <b>Plan 3a</b> (0%): An improved approach with a tilt of 30 degrees and &#x27;sideways&#x27; jaws. We approach diagonally from above and behind (up_cm: 3.0, forward_cm: -6.0) to slide safely over the top rim of the can without touching it, then grip, lift, and replace. <b>Plan 3b</b> (0%): A different method utilizing a tilt of 45 degrees for a steeper side-grip, with a deeper inset of 3.0 cm. It starts even higher (up_cm: 4.0) to accommodate the steeper jaw angle during the diagonal descent.</li><li><b>Round 4.</b> <i>Gemini's reading of the last round:</i> The can is tall and wide, so it must be gripped from the side using a &#x27;sideways&#x27; posture near its top to avoid camera collision. In previous plans, the diagonal approach often collided with the can or the lift was unstable because the retraction phase knocked it over. By approaching horizontally from behind at the exact grip height, we avoid collisions during approach. By fully opening the gripper before retracting, we prevent knocking the can over after releasing it. <b>Plan 4a</b> (0%): An improved approach with a tilt of 40 degrees and sideways jaws. We move to a point 8 cm behind the top of the can at the grip height, slide forward horizontally to grip it, lift, return, release, fully open the gripper, and retract horizontally. <b>Plan 4b</b> (0%): A different tilt of 30 degrees to hold the can more vertically, with a slightly different retraction height and diagonal lift path to ensure reliable clearance.</li><li><b>Round 5.</b> <i>Gemini's reading of the last round:</i> In plan 4b, the can slipped or fell over during the lift step because the gripper held it too close to the very top rim with a low tilt, which resulted in an unstable hold and caused the can to slide out. Plan 1a was much better because the higher tilt (44 degrees) and more vertical grip stabilized it, but it suffered from inaccuracies in the put-down and release positions, causing it to fail the &#x27;undisturbed&#x27; check. We need a more precise put-down position that matches the pickup position exactly, and a different method that grips the can by its center of mass for maximum stability. <b>Plan 5a</b> (0%): Improve Plan 1a by using a tilt of 45 degrees, sideways jaws, and a highly symmetrical on-center pick-and-place sequence that returns the can precisely to its starting position before release to pass the &#x27;undisturbed&#x27; check. <b>Plan 5b</b> (0%): Grip the can directly by its center of mass (6 cm height) using a low tilt of 15 degrees and sideways jaws. This holds the can much more securely and avoids the sliding behavior seen when gripping the top edge.</li></ul>
+      <pre>{
+ &quot;steps&quot;: [
+  {
+   &quot;do&quot;: &quot;posture&quot;,
+   &quot;tilt_deg&quot;: 65.82,
+   &quot;jaws&quot;: &quot;sideways&quot;,
+   &quot;object&quot;: &quot;can&quot;,
+   &quot;inset_cm&quot;: 2.38
+  },
+  {
+   &quot;do&quot;: &quot;open&quot;,
+   &quot;around&quot;: &quot;can&quot;,
+   &quot;extra_cm&quot;: 1.08
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: -9.4,
+    &quot;up_cm&quot;: -0.35
+   },
+   &quot;path&quot;: &quot;over&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: 0.4,
+    &quot;up_cm&quot;: -1.43
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;close&quot;
+  },
+  {
+   &quot;do&quot;: &quot;squeeze&quot;,
+   &quot;seconds&quot;: 1.0
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: 0.32,
+    &quot;up_cm&quot;: 4.96
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;wait&quot;,
+   &quot;seconds&quot;: 0.5
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: -0.41,
+    &quot;up_cm&quot;: -1.57
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;release&quot;
+  },
+  {
+   &quot;do&quot;: &quot;move&quot;,
+   &quot;to&quot;: {
+    &quot;at&quot;: &quot;can&quot;,
+    &quot;part&quot;: &quot;top&quot;,
+    &quot;forward_cm&quot;: -9.39,
+    &quot;up_cm&quot;: 0.68
+   },
+   &quot;path&quot;: &quot;line&quot;
+  },
+  {
+   &quot;do&quot;: &quot;wait&quot;,
+   &quot;seconds&quot;: 0.5
+  }
+ ]
+}</pre>
+      <p class="small" style="margin-top:.5rem">10 Gemini calls, $0.33, 12.4 min in all. As Gemini wrote it the plan scored 8%; number tuning raised it to 51%.</p>
+    </details>
+  </div>
+</article></div></section>
+<section><h2>Limits, stated plainly</h2><ul><li><b>All numbers are simulation.</b> The real arm sags about 1 cm, sees objects only from the overhead camera, and its jaw friction is unknown. Expect lower on hardware.</li><li><b>Two commands fall short.</b> Tapping the block twice on the charger reaches 59% (the block slips in the jaws on the second tap). Lifting the can and putting it back within 1 cm reaches 51% (the can lands about 0.9 cm off, right at the limit).</li><li><b>The can is hard for this gripper.</b> Scissor jaws push a 6.6 cm can out when friction is low, so can grasps top out near 75%.</li><li><b>The pen is imagined.</b> An imagined object never moves the real arm; for a real pen it has to be on the mat and seen by the scan.</li><li><b><code>rocky do</code> has never run on the real arm.</b> The path exists (scan, rehearse in sim from the current joints, then run through the shim), but it is untested on hardware.</li></ul></section>
+<section><h2>For the morning</h2><ul><li>Start with the push: <code>uv run rocky --backend real do "move the charging block to the right 3 centimeters" --gemini-mode auto --arm --max-speed 0.4</code>. It uses the scripted push that already works on the arm.</li><li>Then two that need no grasp: touch the top of the cup, and knock the can over.</li><li>Then one grasp: the red block onto the marker, or onto the charger.</li><li>Last, the can: move it 5 cm right. This is the likeliest to fail on hardware.</li><li>Gemini budget: about $2.45 of the $5 daily limit is left in this worktree's ledger. A stored method costs nothing to reuse; a new command costs about $0.05 to $0.17.</li></ul></section>
+</main></body></html>

@@ -29,7 +29,11 @@ def load() -> list[dict]:
         name = path.parent.name
         if name not in asked or "success" not in r:
             continue
-        rows.append(dict(r, name=name, source=asked[name].get("from", ""), dir=path.parent))
+        e = r.get("earlier_pass") or {}
+        rows.append(dict(r, name=name, source=asked[name].get("from", ""), dir=path.parent,
+                         all_calls=len(r["calls"]) + e.get("gemini_calls", 0), all_cost=r["gemini_cost_usd"] + e.get("gemini_cost_usd", 0.0),
+                         all_seconds=r["seconds"] + e.get("seconds", 0.0), all_plans=len(r["attempts"]) + len(e.get("attempts", [])) - (len(r["attempts"]) and bool(e) and sum(a["revision"] == 0 for a in r["attempts"])),
+                         first_pass=e.get("success")))
     return rows
 
 
@@ -39,10 +43,12 @@ def check_text(c: dict) -> str:
 
 
 def table_md(rows) -> str:
-    lines = ["| # | Command | From | Held-out success | Gemini's plan before tuning | Plans tried | Gemini cost | Time |", "|---|---|---|---|---|---|---|---|"]
+    lines = ["| # | Command | From | Held-out success (arm at 0.4 rad/s) | Before number tuning | First pass (sim speed) | Plans Gemini wrote | Gemini cost | Time |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
+        first = "" if r["first_pass"] is None else f"{r['first_pass']:.0%}"
         lines.append(f"| {r['name'][:2]} | {r['command']} | {r['source']} | **{r['success']:.0%}** of {r['heldout_n']}{'' if r['passed'] else ' (below the 60% bar)'} | "
-                     f"{r['heldout_untuned']['success']:.0%} | {len(r['attempts'])} | ${r['gemini_cost_usd']:.2f} | {r['seconds']:.0f} s |")
+                     f"{r['heldout_untuned']['success']:.0%} | {first} | {r['all_plans']} | ${r['all_cost']:.2f} | {r['all_seconds'] / 60:.1f} min |")
     return "\n".join(lines)
 
 
@@ -84,12 +90,12 @@ video{width:100%;border-radius:8px;background:#000;display:block}
 ul{margin:0;padding-left:1.1rem}li{margin:.15rem 0}
 .tries{display:flex;gap:.35rem;align-items:flex-end;height:3.2rem}
 .tries div{flex:1;max-width:2.6rem;background:var(--amber-soft);border-radius:4px 4px 0 0;position:relative;min-height:3px;border-bottom:2px solid var(--amber)}
-.tries div.best{background:var(--amber)}
+.tries div.best{background:var(--amber)}.tries div.early{background:var(--line);border-bottom-color:var(--soft)}
 .tries span{position:absolute;top:-1.15rem;left:0;right:0;text-align:center;font:500 .7rem var(--mono);color:var(--soft)}
 details{border-top:1px solid var(--line);padding-top:.5rem}summary{cursor:pointer;color:var(--amber);font-weight:500}
 summary:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 pre{font:.78rem/1.45 var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.7rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:.5rem 0 0}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;counter-reset:s}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.6rem;counter-reset:s}
 .flow div{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:8px;padding:.7rem .8rem;font-size:.9rem}
 .flow b{display:block;font-family:var(--display)}
 .who{font:500 .7rem var(--mono);color:var(--amber);text-transform:uppercase;letter-spacing:.05em}
@@ -107,7 +113,9 @@ def bar(v: float) -> str:
 
 
 def card(r: dict, note: str) -> str:
-    tries = "".join(f'<div class="{"best" if a.get("kept") else ""}" style="height:{max(4, a["success"] * 100):.0f}%" '
+    early = "".join(f'<div class="early" style="height:{max(4, a["success"] * 100):.0f}%" title="first pass, plan {a.get("label")}: {a["success"]:.0%}">'
+                    f'<span>{a["success"]:.0%}</span></div>' for a in (r.get("earlier_pass") or {}).get("attempts", []))
+    tries = early + "".join(f'<div class="{"best" if a.get("kept") else ""}" style="height:{max(4, a["success"] * 100):.0f}%" '
                     f'title="plan {a.get("label", a["revision"] + 1)}: {a["success"]:.0%}"><span>{a["success"]:.0%}</span></div>' for a in r["attempts"])
     checks = "".join(f'<li>{esc(c["check"])}({esc(c["object"])}){"" if c.get("required", True) else " <span class=\"pill amber\">beyond the body</span>"}: '
                      f'passed {c["passed"]}/{c["of"]}, median {c["median"]:.1f} {esc(c["unit"])}'
@@ -132,12 +140,12 @@ def card(r: dict, note: str) -> str:
     <div><div class="small">Gemini's goal, as fixed checks{(' (it imagined: ' + esc(', '.join(imagined)) + ')') if imagined else ''}:</div>
       <ul class="small">{checks}</ul></div>
     {('<div><div class="small">What Gemini said the body cannot do:</div><ul class="small">' + beyond + '</ul></div>') if beyond else ''}
-    <div><div class="small">Practice success of each plan Gemini wrote (dark = the one kept):</div><div class="tries" style="margin-top:1.3rem">{tries}</div></div>
+    <div><div class="small">Practice success of each plan{' (grey: first pass at simulator speed; amber: at the real arm&#39;s speed, starting from the best of the first pass)' if early else ''}. Dark = the one kept:</div><div class="tries" style="margin-top:1.3rem">{tries}</div></div>
     <p class="small"><b>The method it settled on:</b> {esc(best.get('idea'))}</p>
     <details><summary>How it got there, and the final plan</summary>
       <ul class="small">{story}</ul>
       <pre>{esc(json.dumps(r['plan'], indent=1))}</pre>
-      <p class="small" style="margin-top:.5rem">{len(r['calls'])} Gemini calls, ${r['gemini_cost_usd']:.2f}, {r['seconds']:.0f} s in all. As Gemini wrote it the plan scored {r['heldout_untuned']['success']:.0%}; {'number tuning raised it to ' + format(r['success'], '.0%') if (r.get('tuned') or {}).get('kept') else 'number tuning did not improve it'}.</p>
+      <p class="small" style="margin-top:.5rem">{r['all_calls']} Gemini calls, ${r['all_cost']:.2f}, {r['all_seconds'] / 60:.1f} min in all. As Gemini wrote it the plan scored {r['heldout_untuned']['success']:.0%}; {'number tuning raised it to ' + format(r['success'], '.0%') if (r.get('tuned') or {}).get('kept') else 'number tuning did not improve it'}.</p>
     </details>
   </div>
 </article>"""
@@ -145,10 +153,11 @@ def card(r: dict, note: str) -> str:
 
 def page(rows, notes) -> str:
     passed = sum(r["passed"] for r in rows)
-    cost = sum(r["gemini_cost_usd"] for r in rows)
+    cost = sum(r["all_cost"] for r in rows)
     body_rows = "".join(f'<tr><td class="num">{esc(r["name"][:2])}</td><td><a href="#ex-{esc(r["name"][:2])}">{esc(r["command"])}</a></td><td class="num">{bar(r["success"])}</td>'
-                        f'<td class="num">{r["heldout_untuned"]["success"]:.0%}</td><td class="num">{len(r["attempts"])}</td><td class="num">${r["gemini_cost_usd"]:.2f}</td>'
-                        f'<td class="num">{r["seconds"] / 60:.1f} min</td></tr>' for r in rows)
+                        f'<td class="num">{r["heldout_untuned"]["success"]:.0%}</td><td class="num">{"" if r["first_pass"] is None else format(r["first_pass"], ".0%")}</td>'
+                        f'<td class="num">{r["all_plans"]}</td><td class="num">${r["all_cost"]:.2f}</td>'
+                        f'<td class="num">{r["all_seconds"] / 60:.1f} min</td></tr>' for r in rows)
     findings = "".join(f"<li>{f}</li>" for f in notes.get("findings", []))
     limits = "".join(f"<li>{f}</li>" for f in notes.get("limits", []))
     morning = "".join(f"<li>{f}</li>" for f in notes.get("morning", []))
@@ -165,8 +174,8 @@ def page(rows, notes) -> str:
 <section class="tiles">
   <div class="tile"><b>{passed} of {len(rows)}</b><span>commands ended with a plan reliable enough to run (60% or more of 200 held-out setups)</span></div>
   <div class="tile"><b>{sum(r['success'] for r in rows) / len(rows):.0%}</b><span>mean held-out success across all {len(rows)} commands</span></div>
-  <div class="tile"><b>${cost:.2f}</b><span>Gemini cost for all of them, {sum(len(r['calls']) for r in rows)} calls</span></div>
-  <div class="tile"><b>{sum(r['seconds'] for r in rows) / len(rows) / 60:.1f} min</b><span>mean time from command to scored plan</span></div>
+  <div class="tile"><b>${cost:.2f}</b><span>Gemini cost for all of them, {sum(r['all_calls'] for r in rows)} calls</span></div>
+  <div class="tile"><b>{sum(r['all_seconds'] for r in rows) / len(rows) / 60:.1f} min</b><span>mean time from command to scored plan</span></div>
 </section>
 <section><h2>How a command becomes a skill</h2>
 <div class="flow">
@@ -179,7 +188,7 @@ def page(rows, notes) -> str:
 </div>
 <p class="small" style="margin-top:.8rem">{notes.get('how', '')}</p></section>
 <section><h2>Results</h2><div class="scroll"><table>
-<thead><tr><th>#</th><th>Command</th><th>Held-out success</th><th>Before tuning</th><th>Plans tried</th><th>Gemini cost</th><th>Time</th></tr></thead>
+<thead><tr><th>#</th><th>Command</th><th>Held-out success</th><th>Before number tuning</th><th>First pass (sim speed)</th><th>Plans written</th><th>Gemini cost</th><th>Time</th></tr></thead>
 <tbody>{body_rows}</tbody></table></div>
 <p class="small" style="margin-top:.6rem">Success is the share of 200 held-out randomized setups in which every required check passed and no part of the arm touched the table. All of this is simulation; nothing has run on the real arm yet.</p></section>
 <section><h2>What I found</h2><ul>{findings}</ul></section>
@@ -195,7 +204,7 @@ def main() -> int:
     summary = [dict(name=r["name"], command=r["command"], source=r["source"], success=r["success"], passed=r["passed"], heldout_n=r["heldout_n"],
                     untuned=r["heldout_untuned"]["success"], practice=[a["success"] for a in r["attempts"]], chosen_revision=r.get("chosen_revision"),
                     goal=r["goal"], beyond=r.get("beyond"), checks=r["heldout"]["checks"], gemini_calls=len(r["calls"]),
-                    gemini_cost_usd=r["gemini_cost_usd"], seconds=r["seconds"]) for r in rows]
+                    gemini_cost_usd=r["all_cost"], seconds=r["all_seconds"], first_pass_success=r["first_pass"], plans_written=r["all_plans"]) for r in rows]
     (EXAMPLES / "summary.json").write_text(json.dumps(summary, indent=1))
     (EXAMPLES / "summary.md").write_text(table_md(rows) + "\n")
     (PAGE / "videos").mkdir(parents=True, exist_ok=True)
