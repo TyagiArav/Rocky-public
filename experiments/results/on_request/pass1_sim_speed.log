@@ -1,0 +1,166 @@
+
+=== 01_pen_tap: Imagine there's a pen on the desk. Pick up the pen and tap it on the table.
+  goal: [{"check": "tapped", "object": "pen", "times": 1, "on": "table"}, {"check": "resting", "object": "pen", "upright": true}]
+  plan 0: 0% of 24 practice runs (11 steps): We will grasp the pen across its narrow side from above, lift and rotate the wrist to make the pen vertical, tap it on the desk, and then ca
+  plan 1: 8% of 24 practice runs (12 steps): Grip the pen, lift it straight up to 12 cm, change posture to tilt 0 with sideways jaws to hold the pen vertically, move it to the tap area,
+  plan 2: 8% of 24 practice runs (12 steps): We will lift the pen, transition the posture to tilt 0 while moving to a safer forward position of 29 cm (which is perfectly in the 24-34 cm
+  plan 3: 0% of 24 practice runs (13 steps): We will lift the pen with tilt 90, move it to the safe position (29.0 cm forward, -10.0 cm left, 12.0 cm high), change the posture to tilt 0
+  plan 4: 92% of 24 practice runs (12 steps): Grip the pen, lift it, change posture to tilt 15 degrees and sideways jaws while moving to a safe position (27 cm forward). Lower to tap, li
+  held-out, Gemini's plan as written: 87% of 200
+  tune round 1/5: best 0.92, centre 0.92
+  tune round 2/5: best 0.97, centre 0.97
+  tune round 3/5: best 1.00, centre 1.00
+  tune round 4/5: best 0.97, centre 0.97
+  tune round 5/5: best 1.00, centre 1.00
+  validation: as written 90%, best tuned 90%
+  PASSED: 87% on 200 held-out setups, 6 Gemini calls ($0.153), 310 s
+
+=== 02_charger_right: move the charging block to the right 3 centimeters.
+  goal: [{"check": "moved", "object": "charger", "forward_cm": 0.0, "left_cm": -3.0}, {"check": "resting", "object": "charger", "upright": true}]
+  plan 0: 100% of 24 practice runs (1 steps): We will slide the charger to the right by 3 centimeters using the robot's built-in push skill, which is safe, keeps the object upright, and 
+  held-out, Gemini's plan as written: 99% of 200
+  PASSED: 99% on 200 held-out setups, 2 Gemini calls ($0.017), 16 s
+
+=== 03_can_crush: crush the soda can and move it to the right 5 centimeters.
+  goal: [{"check": "moved", "object": "can", "forward_cm": 0, "left_cm": -5}]; beyond the body: [{"check": "squeezed", "object": "can", "newtons": 150}] (The robot's gripper can squeeze with at most 45 Newtons, which is not enough to crush an aluminium soda can (requires approximately 150 Newtons).)
+  plan 0: 21% of 24 practice runs (8 steps): We will use a low-tilt sideways posture to grip the tall soda can from the side near its top, avoiding collisions with the rim. Then, we wil
+  plan 1: 0% of 24 practice runs (9 steps): We will open the jaws to 7.5 cm, position the sideways gripper (tilt 30) in front of the can at its center height, slide forward horizontall
+  plan 2: 4% of 24 practice runs (1 steps): We will use the built-in push skill to slide the soda can 5 cm to the right.
+  plan 3: 12% of 24 practice runs (8 steps): We will improve upon Plan 1 by using a wider jaw opening ('around': 'can' with 'extra_cm': 1.5), allowing a safe descent around the top of t
+  plan 4: 54% of 24 practice runs (9 steps): We will use the sideways gripper to grip the top of the can without crushing it, carry it 5 cm to the right, place it on the table, and only
+  held-out, Gemini's plan as written: 40% of 200
+  tune round 1/5: best 0.51, centre 0.34
+  tune round 2/5: best 0.69, centre 0.64
+  tune round 3/5: best 0.81, centre 0.58
+  tune round 4/5: best 0.72, centre 0.63
+  tune round 5/5: best 0.72, centre 0.64
+  validation: as written 38%, best tuned 57%
+  held-out, tuned: 54% of 200
+  not good enough: 54% on 200 held-out setups, 6 Gemini calls ($0.139), 222 s
+
+=== 04_stack_block: pick up the red block and put it on top of the charging block.
+  goal: [{"check": "lifted", "object": "block", "cm": 4.0}, {"check": "on_top", "object": "block", "of": "charger"}]
+  plan 0: 75% of 24 practice runs (10 steps): I will open the gripper, move to a position directly above the red block, lower to grasp it at its centre, and then lift it and place it saf
+  plan 1: 75% of 24 practice runs (10 steps): I will increase the inset to 2.0 cm so the block is held deeper and more securely in the gripper. I will also increase the release height to
+  plan 2: 83% of 24 practice runs (11 steps): We use posture with inset_cm 1.0 to avoid being blocked by the table height limit, and add a squeeze step to secure the grip. Then we move t
+  plan 3: 83% of 24 practice runs (12 steps): We will first perform a 'look' to update object coordinates, set a radial gripper posture with a 1.0 cm inset, open the jaws, move over and 
+  plan 4: 75% of 24 practice runs (12 steps): We will grip the block higher up (grip point at 'top' with -0.5 cm offset, giving a grip height of 2.0 cm and tip height of 1.0 cm), ensurin
+  held-out, Gemini's plan as written: 88% of 200
+  tune round 1/5: best 0.96, centre 0.90
+  tune round 2/5: best 1.00, centre 0.94
+  tune round 3/5: best 1.00, centre 0.96
+  tune round 4/5: best 0.92, centre 0.85
+  tune round 5/5: best 0.94, centre 0.90
+  validation: as written 85%, best tuned 88%
+  held-out, tuned: 86% of 200
+  PASSED: 86% on 200 held-out setups, 6 Gemini calls ($0.161), 140 s
+
+=== 05_knock_can: knock the soda can over.
+  goal: [{"check": "toppled", "object": "can"}]
+  plan 0: 67% of 24 practice runs (4 steps): We will close the gripper to make it a solid tool, position it to the left of the soda can at a height of 8 cm (well above its center of mas
+  plan 1: 58% of 24 practice runs (4 steps): We will close the gripper, move to a position 7 cm closer to the robot than the can (at a height of 8 cm), and then swipe straight forward t
+  plan 2: 79% of 24 practice runs (4 steps): We will use the left-to-right swipe trajectory from our best-performing plan, but we will raise the swipe height to 9.5 cm above the table (
+  plan 3: 79% of 24 practice runs (4 steps): We will use the same successful high-swipe method as Plan 3, but reduce the sweep width to start at left_cm: 7 and end at left_cm: -7 to gua
+  plan 4: 83% of 24 practice runs (4 steps): We will close the gripper and perform a horizontal swipe from left to right at a height of 9.5 cm (up_cm: 3.5) with a wrist tilt of 55 degre
+  held-out, Gemini's plan as written: 69% of 200
+  tune round 1/5: best 0.95, centre 0.66
+  tune round 2/5: best 1.00, centre 0.85
+  tune round 3/5: best 1.00, centre 0.94
+  tune round 4/5: best 1.00, centre 0.88
+  tune round 5/5: best 1.00, centre 0.94
+  validation: as written 78%, best tuned 100%
+  held-out, tuned: 95% of 200
+  PASSED: 95% on 200 held-out setups, 6 Gemini calls ($0.156), 131 s
+
+=== 06_block_to_marker: pick up the red block and set it down on the marker.
+  goal: [{"check": "lifted", "object": "block", "cm": 3.0}, {"check": "at_marker", "object": "block"}, {"check": "undisturbed", "object": "charger"}]
+  plan 0: 67% of 24 practice runs (10 steps): I will use a top-down grip to lift the red block and safely move it over to the marker, avoiding the charger on the way.
+  plan 1: 75% of 24 practice runs (10 steps): I will open the gripper slightly wider to ensure a clean approach, move the grip point slightly higher (0.5 cm above center) to avoid scrapi
+  plan 2: 79% of 24 practice runs (10 steps): I will make the gripper posture have a slightly smaller inset_cm (1.2 cm) and use a smaller extra_cm (1.2 cm) to keep the jaws narrower, avo
+  plan 3: 92% of 24 practice runs (10 steps): Change the posture 'jaws' to 'narrow' to align the gripper jaws with the block's flat faces, ensuring a secure and reliable grip. I will als
+  held-out, Gemini's plan as written: 84% of 200
+  tune round 1/5: best 1.00, centre 0.95
+  tune round 2/5: best 0.90, centre 0.90
+  tune round 3/5: best 0.90, centre 0.90
+  tune round 4/5: best 0.95, centre 0.95
+  tune round 5/5: best 0.88, centre 0.83
+  validation: as written 87%, best tuned 88%
+  held-out, tuned: 86% of 200
+  PASSED: 86% on 200 held-out setups, 5 Gemini calls ($0.146), 147 s
+
+=== 07_box_next_to_can: slide the cardboard box over next to the soda can without knocking the can over.
+  goal: [{"check": "near", "object": "box", "of": "can", "cm": 5.0}, {"check": "undisturbed", "object": "can"}]
+  plan 0: 46% of 24 practice runs (1 steps): We will use the push skill to slide the flat cardboard box next to the soda can. By targeting a point 7.5 cm to the robot's right of the can
+  plan 1: 67% of 24 practice runs (1 steps): Push the box to a target centered 9.0 cm to the robot's right of the can center, keeping the robot arm a safe distance from the can.
+  plan 2: 0% of 24 practice runs (9 steps): We will pick up the flat box by its depth using a top-down grip, lift it, and place it safely 9 cm to the robot's right of the can center, t
+  plan 3: 71% of 24 practice runs (1 steps): We will push the box to a target centered 8.2 cm to the robot's right of the can't center (using `left_cm: -8.2` and `forward_cm: 0.0`). Thi
+  plan 4: 67% of 24 practice runs (2 steps): Set the gripper posture to tilt 90 degrees, then push the box to 8.5 cm to the right of the can's center.
+  held-out, Gemini's plan as written: 70% of 200
+  tune round 1/5: best 0.91, centre 0.76
+  tune round 2/5: best 0.96, centre 0.74
+  tune round 3/5: best 0.82, centre 0.52
+  tune round 4/5: best 0.88, centre 0.86
+  tune round 5/5: best 0.94, centre 0.82
+  validation: as written 65%, best tuned 78%
+  held-out, tuned: 76% of 200
+  PASSED: 76% on 200 held-out setups, 6 Gemini calls ($0.115), 133 s
+
+=== 08_hold_ball: pick up the ball and hold it up in the air.
+  FAILED: IndexError: list index out of range
+
+=== 09_touch_cup: touch the top of the cup but don't move it.
+  goal: [{"check": "touched", "object": "cup"}, {"check": "undisturbed", "object": "cup"}]
+  plan 0: 100% of 24 practice runs (5 steps): We will close the gripper jaws completely to use the tip as a probe, then move the arm straight down to the top of the cup to touch it light
+  held-out, Gemini's plan as written: 100% of 200
+  PASSED: 100% on 200 held-out setups, 2 Gemini calls ($0.024), 21 s
+
+=== 10_tap_block_on_charger: pick up the red block and tap it twice on the charging block, then put it back down on the table.
+  goal: [{"check": "lifted", "object": "block", "cm": 3.0}, {"check": "tapped", "object": "block", "times": 2, "on": "charger"}, {"check": "resting", "object": "block", "upright": true}]
+  plan 0: 79% of 24 practice runs (14 steps): We will pick up the red block from above, move it over the charger, perform two descending taps onto the top of the charger, and then return
+  plan 1: 83% of 24 practice runs (14 steps): We will increase the lift height to 5.0 cm above the charger during the tapping sequence (steps 6, 8, and 10) to guarantee a clear separatio
+  plan 2: 67% of 24 practice runs (14 steps): Set the posture to use 'inset_cm': 0.5. Since the block's bottom is 1.25 cm below its center, the block will protrude 0.75 cm below the jaw 
+  plan 3: 83% of 24 practice runs (14 steps): We will use the default inset_cm (1.5) for a secure grip, and lower the tap height to up_cm: 0.5 to guarantee both taps register perfectly, 
+  plan 4: 8% of 24 practice runs (16 steps): Pick up the red block at 90 degrees, lift it, change the posture tilt to 45 degrees, tap twice on the charger, restore the 90-degree posture
+  held-out, Gemini's plan as written: 76% of 200
+  tune round 1/5: best 0.97, centre 0.92
+  tune round 2/5: best 0.95, centre 0.76
+  tune round 3/5: best 0.97, centre 0.84
+  tune round 4/5: best 0.94, centre 0.86
+  tune round 5/5: best 0.95, centre 0.91
+  validation: as written 80%, best tuned 87%
+  held-out, tuned: 82% of 200
+  PASSED: 82% on 200 held-out setups, 6 Gemini calls ($0.149), 167 s
+
+=== 11_two_moves: move the cup 6 centimeters away from you and the red block 4 centimeters to the left.
+  goal: [{"check": "moved", "object": "cup", "forward_cm": 6, "left_cm": 0}, {"check": "resting", "object": "cup", "upright": true}, {"check": "moved", "object": "block", "forward_cm": 0, "left_cm": 4}, {"check": "resting", "object": "block", "upright": true}]
+  plan 0: 33% of 24 practice runs (15 steps): The plan grips the red wooden cube from above, lifts it, and places it 4 centimeters to the left. Then, it grips the blue cup by its center 
+  plan 1: 67% of 24 practice runs (16 steps): First, move the block 4 cm to the left by gripping it at its centre. After releasing it, do a 'look' to find the current position of the cup
+  plan 2: 75% of 24 practice runs (17 steps): Insert a step to lift the gripper to 8 cm above the block's new position immediately after releasing the block. This will clear the block, a
+  plan 3: 88% of 24 practice runs (17 steps): We will open the gripper wider (by 2.5 cm extra) for both the block and the cup to avoid any collision during approach, adjust the approach 
+  plan 4: 79% of 24 practice runs (17 steps): We will use the same robust trajectory but configure the posture steps to use a larger inset_cm (2.0 for the block, 2.5 for the cup). This g
+  held-out, Gemini's plan as written: 84% of 200
+  tune round 1/5: best 1.00, centre 0.92
+  tune round 2/5: best 0.97, centre 0.93
+  tune round 3/5: best 1.00, centre 0.92
+  tune round 4/5: best 0.94, centre 0.92
+  tune round 5/5: best 1.00, centre 0.97
+  validation: as written 78%, best tuned 93%
+  held-out, tuned: 89% of 200
+  PASSED: 89% on 200 held-out setups, 6 Gemini calls ($0.162), 162 s
+
+=== 12_lift_can_put_back: lift the soda can up and put it back down where it was.
+  goal: [{"check": "lifted", "object": "can", "cm": 5}, {"check": "undisturbed", "object": "can"}]
+  plan 0: 0% of 24 practice runs (11 steps): Since the soda can is 12 cm tall, it must be gripped from the side rather than from above. I will use a low-tilt sideways posture to approac
+  plan 1: 0% of 24 practice runs (11 steps): We will posture at tilt 25 with sideways jaws and inset_cm 2.5. We will approach the can from the side at a height 1.5 cm below the top of t
+  plan 2: 0% of 24 practice runs (11 steps): We will use the sideways posture with a tilt of 25 degrees and a deep inset of 2.5 cm to hold the wide can. We will approach it from the sid
+  plan 3: 0% of 24 practice runs (12 steps): We will use the 'sideways' posture with tilt 25 degrees and a deep inset of 3.2 cm to securely grasp the 6.6 cm wide can. We will approach a
+  plan 4: 4% of 24 practice runs (12 steps): We will use the 'sideways' posture with a tilt of 25 degrees and a deep inset of 3.0 cm. We will approach the can from further back ('forwar
+  held-out, Gemini's plan as written: 6% of 200
+  tune round 1/5: best 0.08, centre 0.06
+  tune round 2/5: best 0.16, centre 0.12
+  tune round 3/5: best 0.26, centre 0.17
+  tune round 4/5: best 0.28, centre 0.28
+  tune round 5/5: best 0.25, centre 0.12
+  validation: as written 2%, best tuned 22%
+  held-out, tuned: 14% of 200
+  not good enough: 14% on 200 held-out setups, 6 Gemini calls ($0.173), 485 s

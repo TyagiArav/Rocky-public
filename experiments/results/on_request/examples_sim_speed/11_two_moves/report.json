@@ -1,0 +1,1335 @@
+{
+  "command": "move the cup 6 centimeters away from you and the red block 4 centimeters to the left.",
+  "name": "11_two_moves",
+  "understanding": "The user wants to move the blue cup 6 centimeters forward (away) and the red wooden block 4 centimeters to the left.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "moved",
+      "object": "cup",
+      "forward_cm": 6,
+      "left_cm": 0
+    },
+    {
+      "check": "resting",
+      "object": "cup",
+      "upright": true
+    },
+    {
+      "check": "moved",
+      "object": "block",
+      "forward_cm": 0,
+      "left_cm": 4
+    },
+    {
+      "check": "resting",
+      "object": "block",
+      "upright": true
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "cup",
+      "label": "small blue plastic cup, upside down",
+      "shape": "cylinder",
+      "size": [
+        0.02,
+        0.03
+      ],
+      "pos": [
+        0.24,
+        -0.08
+      ],
+      "mass": [
+        0.015,
+        0.045
+      ],
+      "friction": [
+        0.3,
+        0.6
+      ]
+    },
+    {
+      "name": "block",
+      "label": "small red wooden cube",
+      "shape": "box",
+      "size": [
+        0.0125,
+        0.0125,
+        0.0125
+      ],
+      "pos": [
+        0.2,
+        0.08
+      ],
+      "mass": [
+        0.01,
+        0.025
+      ],
+      "friction": [
+        0.3,
+        0.6
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": null,
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "cup",
+        "shape": "cylinder",
+        "size": [
+          0.02,
+          0.03
+        ],
+        "pos": [
+          0.24,
+          -0.08
+        ],
+        "mass": [
+          0.015,
+          0.045
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ]
+      },
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "mass": [
+          0.01,
+          0.025
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": null,
+    "max_joint_speed": 1.0,
+    "control_dt": 0.05
+  },
+  "attempts": [
+    {
+      "revision": 0,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "block"
+          },
+          {
+            "do": "open",
+            "around": "block"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "cup"
+          },
+          {
+            "do": "open",
+            "around": "cup"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "centre",
+              "forward_cm": 6.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "centre",
+              "forward_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "centre",
+              "forward_cm": 6.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "The plan grips the red wooden cube from above, lifts it, and places it 4 centimeters to the left. Then, it grips the blue cup by its center from above and moves it 6 centimeters forward to ensure both actions are carried out safely and precisely.",
+      "diagnosis": null,
+      "success": 0.3333333333333333,
+      "grade": 0.9796488576095177,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "cup",
+          "required": true,
+          "passed": 9,
+          "of": 24,
+          "median": 2.135,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "cup",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        },
+        {
+          "check": "moved",
+          "object": "block",
+          "required": true,
+          "passed": 19,
+          "of": 24,
+          "median": 1.0350000000000001,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        },
+        {
+          "check": "resting",
+          "object": "block",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "8 of 24 practice runs passed every check.\n- check moved(cup): passed in 9 of 24 runs; median measured 2.13 cm from the asked spot; needed: 2.0\n- check resting(cup): passed in 23 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- check moved(block): passed in 19 of 24 runs; median measured 1.04 cm from the asked spot; needed: 1.6\n- check resting(block): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on block (4 runs), moving jaw on block (5 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (24 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 9: fixed jaw on block (3 runs)\n- step 10: fixed jaw on block (1 runs), fixed jaw on cup (15 runs), moving jaw on cup (20 runs), wrist camera on cup (18 runs)\n- step 11: fixed jaw on cup (24 runs), moving jaw on cup (23 runs), wrist camera on cup (17 runs)\n- step 12: fixed jaw on cup (24 runs), moving jaw on cup (23 runs), wrist camera on cup (10 runs)\n- step 13: fixed jaw on cup (24 runs), moving jaw on cup (22 runs), wrist camera on cup (7 runs)\n- step 14: fixed jaw on cup (24 runs), moving jaw on cup (22 runs), wrist camera on cup (18 runs)\n- step 15: fixed jaw on cup (4 runs), moving jaw on cup (12 runs), wrist camera on cup (3 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 10 in 2 runs, step 12 in 1 runs, step 13 in 7 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 4.9 cm\n- step 3 (move): grip point at [20.4, 6.1, 1.3] cm (forward, left, up from the base), jaws tilted 87 degrees | block moved 0.9 cm during this step (-0.8 forward, -0.3 left, -0.0 up)\n- step 4 (close): the jaws stopped on something 4.2 cm wide\n- step 5 (move): grip point at [20.4, 10.1, 4.3] cm (forward, left, up from the base), jaws tilted 85 degrees | block moved 4.1 cm during this step (+0.7 forward, +3.8 left, +1.4 up)\n- step 6 (move): grip point at [20.4, 10.1, 1.3] cm (forward, left, up from the base), jaws tilted 86 degrees | block moved 0.9 cm during this step (+0.2 forward, +0.1 left, -0.8 up)\n- step 7 (release): jaws open\n- step 8 (posture): tilt 90, jaws radial\n- step 9 (open): jaws open 5.4 cm\n- step 10 (move): grip point at [26.3, -6.4, 3.1] cm (forward, left, up from the base), jaws tilted 74 degrees; BLOCKED: the gripper stopped 6.2 cm short of this, pressing on something | cup moved 2.9 cm during this step (+2.8 forward, -0.7 left, -0.1 up); block moved 1.3 cm during this step (+1.1 forward, +0.8 left, -0.1 up)\n- step 11 (close): the jaws closed on nothing\n- step 12 (move): grip point at [32.3, -6.4, 6.1] cm (forward, left, up from the base), jaws tilted 73 degrees; BLOCKED: the gripper stopped 2.6 cm short of this, pressing on something | cup moved 4.7 cm during this step (+4.7 forward, +0.2 left, +0.0 up)\n- step 13 (move): grip point at [32.3, -6.4, 3.1] cm (forward, left, up from the base), jaws tilted 73 degrees; BLOCKED: the gripper stopped 6.0 cm short of this, pressing on something | cup moved 1.4 cm during this step (+1.3 forward, -0.3 left, +0.0 up)\n- step 14 (release): jaws open\n- step 15 (move): grip point at [32.3, -6.4, 11.1] cm (forward, left, up from the base), jaws tilted 83 degrees\n  at the end: moved(cup) FAILED with 3.4 cm from the asked spot; resting(cup) passed with 1.0 cosine of its tilt from the start; moved(block) passed with 1.07 cm from the asked spot; resting(block) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "block"
+          },
+          {
+            "do": "open",
+            "around": "block"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "cup"
+          },
+          {
+            "do": "open",
+            "around": "cup"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "First, move the block 4 cm to the left by gripping it at its centre. After releasing it, do a 'look' to find the current position of the cup. Then posture to grip the cup, open jaws, move to the top of the cup using 'over', close, lift and move it 6 cm forward, place it down, and release.",
+      "diagnosis": "The previous plan tried to grip the 6 cm tall cup using its 'centre' (3 cm high) as the target point. This caused the gripper's hinge and body to collide with the top of the cup (6 cm high) during the move down, causing the move to be blocked and the cup to be knocked over or shifted. Gripping it by its 'top' instead avoids this collision.",
+      "success": 0.6666666666666666,
+      "grade": 0.9759469113629771,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "cup",
+          "required": true,
+          "passed": 21,
+          "of": 24,
+          "median": 1.0750000000000002,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "cup",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        },
+        {
+          "check": "moved",
+          "object": "block",
+          "required": true,
+          "passed": 19,
+          "of": 24,
+          "median": 1.0350000000000001,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        },
+        {
+          "check": "resting",
+          "object": "block",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "16 of 24 practice runs passed every check.\n- check moved(cup): passed in 21 of 24 runs; median measured 1.08 cm from the asked spot; needed: 2.0\n- check resting(cup): passed in 23 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- check moved(block): passed in 19 of 24 runs; median measured 1.04 cm from the asked spot; needed: 1.6\n- check resting(block): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on block (4 runs), moving jaw on block (5 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (24 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 10: fixed jaw on block (3 runs)\n- step 11: fixed jaw on block (1 runs), fixed jaw on cup (2 runs), moving jaw on cup (4 runs)\n- step 12: fixed jaw on cup (24 runs), moving jaw on cup (22 runs)\n- step 13: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 14: fixed jaw on cup (23 runs), moving jaw on cup (23 runs)\n- step 15: fixed jaw on cup (22 runs), moving jaw on cup (23 runs)\n- step 16: fixed jaw on cup (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 11 in 3 runs, step 14 in 3 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 4.9 cm\n- step 3 (move): grip point at [20.4, 6.1, 1.3] cm (forward, left, up from the base), jaws tilted 87 degrees | block moved 0.9 cm during this step (-0.8 forward, -0.3 left, -0.0 up)\n- step 4 (close): the jaws stopped on something 4.2 cm wide\n- step 5 (move): grip point at [20.4, 10.1, 4.3] cm (forward, left, up from the base), jaws tilted 85 degrees | block moved 4.1 cm during this step (+0.7 forward, +3.8 left, +1.4 up)\n- step 6 (move): grip point at [20.4, 10.1, 1.3] cm (forward, left, up from the base), jaws tilted 86 degrees | block moved 0.9 cm during this step (+0.2 forward, +0.1 left, -0.8 up)\n- step 7 (release): jaws open\n- step 8 (look): looked: cup at [26.3, -6.4] cm, block at [20.0, 9.9] cm\n- step 9 (posture): tilt 90, jaws radial\n- step 10 (open): jaws open 5.4 cm\n- step 11 (move): grip point at [26.3, -6.4, 6.1] cm (forward, left, up from the base), jaws tilted 80 degrees; BLOCKED: the gripper stopped 2.5 cm short of this, pressing on something | cup moved 1.0 cm during this step (+1.0 forward, -0.2 left, -0.1 up); block moved 1.3 cm during this step (+1.1 forward, +0.8 left, -0.1 up)\n- step 12 (close): the jaws closed on nothing\n- step 13 (move): grip point at [32.3, -6.4, 9.1] cm (forward, left, up from the base), jaws tilted 78 degrees | cup moved 5.7 cm during this step (+5.6 forward, -0.7 left, +0.4 up)\n- step 14 (move): grip point at [32.3, -6.4, 6.1] cm (forward, left, up from the base), jaws tilted 77 degrees; BLOCKED: the gripper stopped 2.1 cm short of this, pressing on something\n- step 15 (release): jaws open | cup moved 1.7 cm during this step (+1.5 forward, -0.7 left, +0.5 up)\n- step 16 (move): grip point at [32.3, -6.4, 14.1] cm (forward, left, up from the base), jaws tilted 78 degrees | cup moved 1.7 cm during this step (-1.6 forward, +0.4 left, -0.5 up)\n  at the end: moved(cup) FAILED with 2.08 cm from the asked spot; resting(cup) passed with 1.0 cosine of its tilt from the start; moved(block) passed with 1.07 cm from the asked spot; resting(block) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "block"
+          },
+          {
+            "do": "open",
+            "around": "block"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "cup"
+          },
+          {
+            "do": "open",
+            "around": "cup"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "Insert a step to lift the gripper to 8 cm above the block's new position immediately after releasing the block. This will clear the block, allow a safe posture transition and a reliable 'look', and ensure the path to the cup is free of any accidental bumps.",
+      "diagnosis": "In the failed run, after releasing the block, the gripper remained very low (at a height of 1.3 cm). As a result, the subsequent posture changes, jaw opens, and the movement towards the cup caused the gripper to collisionally bump into the block and the cup, causing them to shift uncontrollably and causing the gripper to close on nothing. Lifting the gripper high up right after releasing the block will prevent these collisions, and also give the camera a clear view for the look step.",
+      "success": 0.75,
+      "grade": 0.9907074385652038,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "cup",
+          "required": true,
+          "passed": 21,
+          "of": 24,
+          "median": 1.065,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "cup",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        },
+        {
+          "check": "moved",
+          "object": "block",
+          "required": true,
+          "passed": 21,
+          "of": 24,
+          "median": 0.875,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        },
+        {
+          "check": "resting",
+          "object": "block",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "18 of 24 practice runs passed every check.\n- check moved(cup): passed in 21 of 24 runs; median measured 1.06 cm from the asked spot; needed: 2.0\n- check resting(cup): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- check moved(block): passed in 21 of 24 runs; median measured 0.88 cm from the asked spot; needed: 1.6\n- check resting(block): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on block (4 runs), moving jaw on block (5 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (24 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 8: fixed jaw on block (2 runs)\n- step 12: fixed jaw on cup (2 runs), moving jaw on cup (3 runs)\n- step 13: fixed jaw on cup (24 runs), moving jaw on cup (22 runs)\n- step 14: fixed jaw on cup (24 runs), moving jaw on cup (23 runs)\n- step 15: fixed jaw on cup (23 runs), moving jaw on cup (22 runs)\n- step 16: fixed jaw on cup (23 runs), moving jaw on cup (22 runs)\n- step 17: fixed jaw on cup (2 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 12 in 3 runs, step 15 in 3 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 4.9 cm\n- step 3 (move): grip point at [20.4, 6.1, 1.3] cm (forward, left, up from the base), jaws tilted 87 degrees | block moved 0.9 cm during this step (-0.8 forward, -0.3 left, -0.0 up)\n- step 4 (close): the jaws stopped on something 4.2 cm wide\n- step 5 (move): grip point at [20.4, 10.1, 4.3] cm (forward, left, up from the base), jaws tilted 85 degrees | block moved 4.1 cm during this step (+0.7 forward, +3.8 left, +1.4 up)\n- step 6 (move): grip point at [20.4, 10.1, 1.3] cm (forward, left, up from the base), jaws tilted 86 degrees | block moved 0.9 cm during this step (+0.2 forward, +0.1 left, -0.8 up)\n- step 7 (release): jaws open\n- step 8 (move): grip point at [20.4, 10.1, 9.3] cm (forward, left, up from the base), jaws tilted 82 degrees | block moved 0.9 cm during this step (+0.8 forward, +0.5 left, -0.0 up)\n- step 9 (look): looked: cup at [26.3, -6.4] cm, block at [20.9, 10.5] cm\n- step 10 (posture): tilt 90, jaws radial\n- step 11 (open): jaws open 5.4 cm\n- step 12 (move): grip point at [26.3, -6.4, 6.1] cm (forward, left, up from the base), jaws tilted 80 degrees; BLOCKED: the gripper stopped 2.5 cm short of this, pressing on something | cup moved 1.2 cm during this step (+1.1 forward, -0.3 left, -0.1 up)\n- step 13 (close): the jaws closed on nothing\n- step 14 (move): grip point at [32.3, -6.4, 9.1] cm (forward, left, up from the base), jaws tilted 78 degrees | cup moved 5.6 cm during this step (+5.5 forward, -0.9 left, +0.3 up)\n- step 15 (move): grip point at [32.3, -6.4, 6.1] cm (forward, left, up from the base), jaws tilted 77 degrees; BLOCKED: the gripper stopped 2.0 cm short of this, pressing on something\n- step 16 (release): jaws open | cup moved 1.7 cm during this step (+1.6 forward, -0.4 left, +0.5 up)\n- step 17 (move): grip point at [32.3, -6.4, 14.1] cm (forward, left, up from the base), jaws tilted 78 degrees | cup moved 1.7 cm during this step (-1.6 forward, +0.3 left, -0.5 up)\n  at the end: moved(cup) FAILED with 2.26 cm from the asked spot; resting(cup) passed with 1.0 cosine of its tilt from the start; moved(block) passed with 0.65 cm from the asked spot; resting(block) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 3,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "block"
+          },
+          {
+            "do": "open",
+            "around": "block",
+            "extra_cm": 2.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "cup"
+          },
+          {
+            "do": "open",
+            "around": "cup",
+            "extra_cm": 2.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "up_cm": 0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "We will open the gripper wider (by 2.5 cm extra) for both the block and the cup to avoid any collision during approach, adjust the approach heights, and execute the look, grip, move, and release sequences with high clearance.",
+      "diagnosis": "The robot collided with the cup during the approach in step 12 and failed to grip it because the jaws were not opened wide enough to accommodate the slant in posture (tilt 80 instead of 90 degrees due to arm limits). By increasing the jaw opening width ('extra_cm': 2.5) and adjusting the approach height, we will prevent collision and ensure a secure grip on both the block and the cup.",
+      "success": 0.875,
+      "grade": 0.9923398726418067,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "cup",
+          "required": true,
+          "passed": 22,
+          "of": 24,
+          "median": 1.255,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "cup",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        },
+        {
+          "check": "moved",
+          "object": "block",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 0.865,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        },
+        {
+          "check": "resting",
+          "object": "block",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "21 of 24 practice runs passed every check.\n- check moved(cup): passed in 22 of 24 runs; median measured 1.25 cm from the asked spot; needed: 2.0\n- check resting(cup): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- check moved(block): passed in 23 of 24 runs; median measured 0.86 cm from the asked spot; needed: 1.6\n- check resting(block): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: moving jaw on block (2 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (24 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 13: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 14: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 15: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 16: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 5.4 cm\n- step 3 (move): grip point at [19.4, 7.1, 1.7] cm (forward, left, up from the base), jaws tilted 86 degrees\n- step 4 (close): the jaws stopped on something 3.2 cm wide\n- step 5 (move): grip point at [19.4, 11.1, 4.2] cm (forward, left, up from the base), jaws tilted 83 degrees | block moved 4.5 cm during this step (+1.2 forward, +4.1 left, +1.2 up)\n- step 6 (move): grip point at [19.4, 11.1, 1.7] cm (forward, left, up from the base), jaws tilted 84 degrees\n- step 7 (release): jaws open\n- step 8 (move): grip point at [19.4, 11.1, 9.2] cm (forward, left, up from the base), jaws tilted 81 degrees\n- step 9 (look): looked: cup at [23.2, -8.9] cm, block at [20.6, 11.7] cm\n- step 10 (posture): tilt 90, jaws radial\n- step 11 (open): jaws open 6.5 cm\n- step 12 (move): grip point at [23.2, -8.9, 6.4] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 13 (close): the jaws stopped on something 4.6 cm wide | cup moved 0.8 cm during this step (-0.6 forward, +0.3 left, +0.3 up)\n- step 14 (move): grip point at [29.2, -8.9, 8.9] cm (forward, left, up from the base), jaws tilted 78 degrees | cup moved 7.7 cm during this step (+7.1 forward, -0.7 left, +2.8 up)\n- step 15 (move): grip point at [29.2, -8.9, 6.4] cm (forward, left, up from the base), jaws tilted 82 degrees | cup moved 2.1 cm during this step (-0.1 forward, +0.0 left, -2.1 up)\n- step 16 (release): jaws open | cup moved 1.4 cm during this step (+1.2 forward, -0.5 left, -0.5 up)\n- step 17 (move): grip point at [29.2, -8.9, 13.9] cm (forward, left, up from the base), jaws tilted 79 degrees\n  at the end: moved(cup) FAILED with 2.05 cm from the asked spot; resting(cup) passed with 1.0 cosine of its tilt from the start; moved(block) passed with 1.32 cm from the asked spot; resting(block) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0"
+    },
+    {
+      "revision": 4,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "block",
+            "inset_cm": 2.0
+          },
+          {
+            "do": "open",
+            "around": "block",
+            "extra_cm": 2.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "left_cm": 4.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "look"
+          },
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "cup",
+            "inset_cm": 2.5
+          },
+          {
+            "do": "open",
+            "around": "cup",
+            "extra_cm": 2.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "up_cm": 0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 3.0
+            },
+            "path": "line"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 0.5
+            },
+            "path": "line"
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "cup",
+              "part": "top",
+              "forward_cm": 6.0,
+              "up_cm": 8.0
+            },
+            "path": "line"
+          }
+        ]
+      },
+      "idea": "We will use the same robust trajectory but configure the posture steps to use a larger inset_cm (2.0 for the block, 2.5 for the cup). This grips them deeper in the jaws, making the grip very secure against slipping or squeezing out during the movement and release.",
+      "diagnosis": "In the failed run, the cup was squeezed or slipped out slightly forward during the carrying step and the release step because the default inset of 1.5 cm was not deep enough for the 4 cm wide cup, causing it to end up further forward than intended. Gripping both the block and the cup deeper (setting inset_cm to 2.0 for the block and 2.5 for the cup) will prevent them from slipping or squeezing out of the jaws.",
+      "success": 0.7916666666666666,
+      "grade": 0.9839708067419127,
+      "checks": [
+        {
+          "check": "moved",
+          "object": "cup",
+          "required": true,
+          "passed": 23,
+          "of": 24,
+          "median": 1.3900000000000001,
+          "unit": "cm from the asked spot",
+          "limit": 2.0
+        },
+        {
+          "check": "resting",
+          "object": "cup",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        },
+        {
+          "check": "moved",
+          "object": "block",
+          "required": true,
+          "passed": 20,
+          "of": 24,
+          "median": 0.915,
+          "unit": "cm from the asked spot",
+          "limit": 1.6
+        },
+        {
+          "check": "resting",
+          "object": "block",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 1.0,
+          "unit": "cosine of its tilt from the start",
+          "limit": 0.94
+        }
+      ],
+      "feedback": "19 of 24 practice runs passed every check.\n- check moved(cup): passed in 23 of 24 runs; median measured 1.39 cm from the asked spot; needed: 2.0\n- check resting(cup): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- check moved(block): passed in 20 of 24 runs; median measured 0.92 cm from the asked spot; needed: 1.6\n- check resting(block): passed in 24 of 24 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 6: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 7: fixed jaw on block (21 runs), moving jaw on block (21 runs)\n- step 13: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 14: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 15: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\n- step 16: fixed jaw on cup (24 runs), moving jaw on cup (24 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 5.9 cm\n- step 3 (move): grip point at [17.6, 8.3, 1.9] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 4 (close): the jaws closed on nothing | block moved 2.9 cm during this step (-1.3 forward, -2.6 left, -0.0 up)\n- step 5 (move): grip point at [17.6, 12.3, 4.4] cm (forward, left, up from the base), jaws tilted 83 degrees\n- step 6 (move): grip point at [17.6, 12.3, 1.9] cm (forward, left, up from the base), jaws tilted 84 degrees\n- step 7 (release): jaws open\n- step 8 (move): grip point at [17.6, 12.3, 9.4] cm (forward, left, up from the base), jaws tilted 81 degrees\n- step 9 (look): looked: cup at [21.5, -8.7] cm, block at [16.8, 5.8] cm\n- step 10 (posture): tilt 90, jaws radial\n- step 11 (open): jaws open 6.6 cm\n- step 12 (move): grip point at [21.5, -8.7, 6.5] cm (forward, left, up from the base), jaws tilted 90 degrees\n- step 13 (close): the jaws stopped on something 4.3 cm wide | cup moved 1.5 cm during this step (-1.3 forward, +0.7 left, +0.1 up)\n- step 14 (move): grip point at [27.5, -8.7, 9.0] cm (forward, left, up from the base), jaws tilted 79 degrees | cup moved 7.4 cm during this step (+6.9 forward, -0.6 left, +2.6 up)\n- step 15 (move): grip point at [27.5, -8.7, 6.5] cm (forward, left, up from the base), jaws tilted 83 degrees | cup moved 1.8 cm during this step (-0.0 forward, +0.0 left, -1.8 up)\n- step 16 (release): jaws open | cup moved 0.7 cm during this step (+0.6 forward, -0.2 left, -0.4 up)\n- step 17 (move): grip point at [27.5, -8.7, 14.0] cm (forward, left, up from the base), jaws tilted 78 degrees\n  at the end: moved(cup) passed with 0.47 cm from the asked spot; resting(cup) passed with 1.0 cosine of its tilt from the start; moved(block) FAILED with 6.56 cm from the asked spot; resting(block) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0"
+    }
+  ],
+  "revisions": 4,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "radial",
+        "object": "block"
+      },
+      {
+        "do": "open",
+        "around": "block",
+        "extra_cm": 2.5
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "up_cm": 0.5
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "left_cm": 4.0,
+          "up_cm": 3.0
+        },
+        "path": "line"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "left_cm": 4.0,
+          "up_cm": 0.5
+        },
+        "path": "line"
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "left_cm": 4.0,
+          "up_cm": 8.0
+        },
+        "path": "line"
+      },
+      {
+        "do": "look"
+      },
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "radial",
+        "object": "cup"
+      },
+      {
+        "do": "open",
+        "around": "cup",
+        "extra_cm": 2.5
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "up_cm": 0.5
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "forward_cm": 6.0,
+          "up_cm": 3.0
+        },
+        "path": "line"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "forward_cm": 6.0,
+          "up_cm": 0.5
+        },
+        "path": "line"
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "forward_cm": 6.0,
+          "up_cm": 8.0
+        },
+        "path": "line"
+      }
+    ]
+  },
+  "practice_success": 0.875,
+  "chosen_revision": 3,
+  "heldout_untuned": {
+    "success": 0.835,
+    "n": 200,
+    "grade": 0.9861182148813521,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "cup",
+        "required": true,
+        "passed": 181,
+        "of": 200,
+        "median": 1.01,
+        "unit": "cm from the asked spot",
+        "limit": 2.0
+      },
+      {
+        "check": "resting",
+        "object": "cup",
+        "required": true,
+        "passed": 195,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      },
+      {
+        "check": "moved",
+        "object": "block",
+        "required": true,
+        "passed": 185,
+        "of": 200,
+        "median": 0.795,
+        "unit": "cm from the asked spot",
+        "limit": 1.6
+      },
+      {
+        "check": "resting",
+        "object": "block",
+        "required": true,
+        "passed": 200,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "tuned": {
+    "validation_as_written": 0.7833333333333333,
+    "validation_tuned": 0.9333333333333333,
+    "kept": true
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90.0,
+        "jaws": "radial",
+        "object": "block"
+      },
+      {
+        "do": "open",
+        "around": "block",
+        "extra_cm": 3.21
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "up_cm": 0.4
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "left_cm": 4.83,
+          "up_cm": 1.89
+        },
+        "path": "line"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "left_cm": 4.39,
+          "up_cm": 0.68
+        },
+        "path": "line"
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "left_cm": 3.48,
+          "up_cm": 8.37
+        },
+        "path": "line"
+      },
+      {
+        "do": "look"
+      },
+      {
+        "do": "posture",
+        "tilt_deg": 90.0,
+        "jaws": "radial",
+        "object": "cup"
+      },
+      {
+        "do": "open",
+        "around": "cup",
+        "extra_cm": 2.61
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "up_cm": 1.1
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "forward_cm": 7.4,
+          "up_cm": 4.14
+        },
+        "path": "line"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "forward_cm": 5.57,
+          "up_cm": 0.19
+        },
+        "path": "line"
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "cup",
+          "part": "top",
+          "forward_cm": 6.58,
+          "up_cm": 8.42
+        },
+        "path": "line"
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.89,
+    "n": 200,
+    "grade": 0.98201886435396,
+    "checks": [
+      {
+        "check": "moved",
+        "object": "cup",
+        "required": true,
+        "passed": 188,
+        "of": 200,
+        "median": 0.41,
+        "unit": "cm from the asked spot",
+        "limit": 2.0
+      },
+      {
+        "check": "resting",
+        "object": "cup",
+        "required": true,
+        "passed": 191,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      },
+      {
+        "check": "moved",
+        "object": "block",
+        "required": true,
+        "passed": 190,
+        "of": 200,
+        "median": 0.69,
+        "unit": "cm from the asked spot",
+        "limit": 1.6
+      },
+      {
+        "check": "resting",
+        "object": "block",
+        "required": true,
+        "passed": 199,
+        "of": 200,
+        "median": 1.0,
+        "unit": "cosine of its tilt from the start",
+        "limit": 0.94
+      }
+    ],
+    "clean": 200,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.89,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "43 of 48 practice runs passed every check.\n- check moved(cup): passed in 45 of 48 runs; median measured 0.38 cm from the asked spot; needed: 2.0\n- check resting(cup): passed in 45 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- check moved(block): passed in 46 of 48 runs; median measured 0.56 cm from the asked spot; needed: 1.6\n- check resting(block): passed in 48 of 48 runs; median measured 1.00 cosine of its tilt from the start; needed: 0.94\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 4: fixed jaw on block (47 runs), moving jaw on block (48 runs)\n- step 5: fixed jaw on block (47 runs), moving jaw on block (47 runs)\n- step 6: fixed jaw on block (47 runs), moving jaw on block (47 runs)\n- step 7: fixed jaw on block (44 runs), moving jaw on block (42 runs)\n- step 8: fixed jaw on block (6 runs)\n- step 13: fixed jaw on cup (48 runs), moving jaw on cup (48 runs)\n- step 14: fixed jaw on cup (48 runs), moving jaw on cup (48 runs)\n- step 15: fixed jaw on cup (47 runs), moving jaw on cup (47 runs)\n- step 16: fixed jaw on cup (46 runs), moving jaw on cup (46 runs)\n- step 17: fixed jaw on cup (2 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 6.8 cm\n- step 3 (move): grip point at [19.8, 9.9, 1.7] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 4 (close): the jaws stopped on something 4.1 cm wide | block moved 1.5 cm during this step (-1.3 forward, -0.6 left, -0.0 up)\n- step 5 (move): grip point at [19.8, 14.8, 3.2] cm (forward, left, up from the base), jaws tilted 81 degrees | block moved 5.9 cm during this step (+0.2 forward, +5.8 left, +0.4 up)\n- step 6 (move): grip point at [19.8, 14.3, 2.0] cm (forward, left, up from the base), jaws tilted 82 degrees\n- step 7 (release): jaws open\n- step 8 (move): grip point at [19.8, 13.4, 9.7] cm (forward, left, up from the base), jaws tilted 80 degrees\n- step 9 (look): looked: cup at [23.8, -7.0] cm, block at [18.6, 15.3] cm\n- step 10 (posture): tilt 90, jaws radial\n- step 11 (open): jaws open 6.5 cm\n- step 12 (move): grip point at [23.8, -7.0, 7.7] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 13 (close): the jaws stopped on something 4.2 cm wide\n- step 14 (move): grip point at [31.2, -7.0, 10.8] cm (forward, left, up from the base), jaws tilted 79 degrees | cup moved 9.1 cm during this step (+8.6 forward, -0.5 left, +3.0 up)\n- step 15 (move): grip point at [29.3, -7.0, 6.8] cm (forward, left, up from the base), jaws tilted 87 degrees | cup moved 3.0 cm during this step (-1.7 forward, +0.0 left, -2.5 up)\n- step 16 (release): jaws open\n- step 17 (move): grip point at [30.3, -7.0, 15.0] cm (forward, left, up from the base), jaws tilted 79 degrees\n  at the end: moved(cup) passed with 0.2 cm from the asked spot; resting(cup) passed with 1.0 cosine of its tilt from the start; moved(block) FAILED with 1.78 cm from the asked spot; resting(block) passed with 1.0 cosine of its tilt from the start; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "task",
+      "key": "c2239de9d2d18475",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/003446_plan_c2239de9d2d18475",
+      "cost_usd": 0.011795,
+      "replayed": false
+    },
+    {
+      "stage": "plan",
+      "key": "0459584a6ed25bf1",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/003456_plan_0459584a6ed25bf1",
+      "cost_usd": 0.015412,
+      "replayed": false
+    },
+    {
+      "stage": "revise1",
+      "key": "badec27419ee7d2a",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/003519_plan_badec27419ee7d2a",
+      "cost_usd": 0.032818,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "db4a593e0ed8921c",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/003540_plan_db4a593e0ed8921c",
+      "cost_usd": 0.032457,
+      "replayed": false
+    },
+    {
+      "stage": "revise3",
+      "key": "f9ef4e24f8e2d115",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/003605_plan_f9ef4e24f8e2d115",
+      "cost_usd": 0.038484,
+      "replayed": false
+    },
+    {
+      "stage": "revise4",
+      "key": "307c99c43674d8d6",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/003623_plan_307c99c43674d8d6",
+      "cost_usd": 0.030694,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.1617,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 162.1
+}

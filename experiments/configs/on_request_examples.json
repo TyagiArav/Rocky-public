@@ -1,5 +1,7 @@
 {
   "table_z": -0.042,
+  "max_joint_speed": 0.4,
+  "note": "table_z and max_joint_speed are the real rig's: the table is 4.2 cm below the arm's base and real runs use --max-speed 0.4",
   "objects": {
     "charger": {
       "name": "charger",

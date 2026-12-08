@@ -1,0 +1,261 @@
+[
+ {
+  "name": "01_pen_tap",
+  "command": "Imagine there's a pen on the desk. Pick up the pen and tap it on the table.",
+  "source": "Arav",
+  "success": 0.87,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.87,
+  "practice": [
+   0.0,
+   0.08333333333333333,
+   0.08333333333333333,
+   0.0,
+   0.9166666666666666
+  ],
+  "chosen_revision": 4,
+  "goal": [
+   {
+    "check": "tapped",
+    "object": "pen",
+    "times": 1,
+    "on": "table"
+   },
+   {
+    "check": "resting",
+    "object": "pen",
+    "upright": true
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "tapped",
+    "object": "pen",
+    "required": true,
+    "passed": 182,
+    "of": 200,
+    "median": 2.0,
+    "unit": "taps",
+    "limit": 1
+   },
+   {
+    "check": "resting",
+    "object": "pen",
+    "required": true,
+    "passed": 191,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.1535,
+  "seconds": 310.4
+ },
+ {
+  "name": "02_charger_right",
+  "command": "move the charging block to the right 3 centimeters.",
+  "source": "Arav",
+  "success": 0.99,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.99,
+  "practice": [
+   1.0
+  ],
+  "chosen_revision": 0,
+  "goal": [
+   {
+    "check": "moved",
+    "object": "charger",
+    "forward_cm": 0.0,
+    "left_cm": -3.0
+   },
+   {
+    "check": "resting",
+    "object": "charger",
+    "upright": true
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "moved",
+    "object": "charger",
+    "required": true,
+    "passed": 198,
+    "of": 200,
+    "median": 0.63,
+    "unit": "cm from the asked spot",
+    "limit": 1.2
+   },
+   {
+    "check": "resting",
+    "object": "charger",
+    "required": true,
+    "passed": 200,
+    "of": 200,
+    "median": 1.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.94
+   }
+  ],
+  "gemini_calls": 2,
+  "gemini_cost_usd": 0.017,
+  "seconds": 16.2
+ },
+ {
+  "name": "03_can_crush",
+  "command": "crush the soda can and move it to the right 5 centimeters.",
+  "source": "Arav",
+  "success": 0.54,
+  "passed": false,
+  "heldout_n": 200,
+  "untuned": 0.405,
+  "practice": [
+   0.20833333333333334,
+   0.0,
+   0.041666666666666664,
+   0.125,
+   0.5416666666666666
+  ],
+  "chosen_revision": 4,
+  "goal": [
+   {
+    "check": "moved",
+    "object": "can",
+    "forward_cm": 0,
+    "left_cm": -5
+   }
+  ],
+  "beyond": [
+   {
+    "check": "squeezed",
+    "object": "can",
+    "newtons": 150
+   }
+  ],
+  "checks": [
+   {
+    "check": "moved",
+    "object": "can",
+    "required": true,
+    "passed": 108,
+    "of": 200,
+    "median": 1.855,
+    "unit": "cm from the asked spot",
+    "limit": 2.0
+   },
+   {
+    "check": "squeezed",
+    "object": "can",
+    "required": false,
+    "passed": 0,
+    "of": 200,
+    "median": 34.55,
+    "unit": "N held for 0.25 s",
+    "limit": 150.0
+   }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.1386,
+  "seconds": 221.7
+ },
+ {
+  "name": "04_stack_block",
+  "command": "pick up the red block and put it on top of the charging block.",
+  "source": "Claude",
+  "success": 0.86,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.875,
+  "practice": [
+   0.75,
+   0.75,
+   0.8333333333333334,
+   0.8333333333333334,
+   0.75
+  ],
+  "chosen_revision": 2,
+  "goal": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "cm": 4.0
+   },
+   {
+    "check": "on_top",
+    "object": "block",
+    "of": "charger"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "lifted",
+    "object": "block",
+    "required": true,
+    "passed": 180,
+    "of": 200,
+    "median": 8.86,
+    "unit": "cm lifted",
+    "limit": 4.0
+   },
+   {
+    "check": "on_top",
+    "object": "block",
+    "required": true,
+    "passed": 173,
+    "of": 200,
+    "median": 1.185,
+    "unit": "cm off-centre on it",
+    "limit": null
+   }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.161,
+  "seconds": 140.4
+ },
+ {
+  "name": "05_knock_can",
+  "command": "knock the soda can over.",
+  "source": "Claude",
+  "success": 0.95,
+  "passed": true,
+  "heldout_n": 200,
+  "untuned": 0.69,
+  "practice": [
+   0.6666666666666666,
+   0.5833333333333334,
+   0.7916666666666666,
+   0.7916666666666666,
+   0.8333333333333334
+  ],
+  "chosen_revision": 4,
+  "goal": [
+   {
+    "check": "toppled",
+    "object": "can"
+   }
+  ],
+  "beyond": [],
+  "checks": [
+   {
+    "check": "toppled",
+    "object": "can",
+    "required": true,
+    "passed": 190,
+    "of": 200,
+    "median": 0.0,
+    "unit": "cosine of its tilt from the start",
+    "limit": 0.5
+   }
+  ],
+  "gemini_calls": 6,
+  "gemini_cost_usd": 0.1556,
+  "seconds": 130.8
+ }
+]

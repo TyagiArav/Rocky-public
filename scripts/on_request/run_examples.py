@@ -48,6 +48,8 @@ def main(argv=None) -> int:
     ap.add_argument("--gemini-mode", default="auto", choices=["replay", "live", "auto"])
     ap.add_argument("--max-revisions", type=int, default=4)
     ap.add_argument("--suffix", default="")
+    ap.add_argument("--seed-from", type=Path, help="a folder of earlier reports (one sub-folder per example): reuse each one's reading of the command "
+                                                   "and start from its best plans, asking Gemini again only if they fall short here")
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--refilm", action="store_true", help="record the videos again from the saved reports, no Gemini calls")
     a = ap.parse_args(argv)
@@ -73,10 +75,27 @@ def main(argv=None) -> int:
         for o in objects:
             o.update(ex.get("place", {}).get(o["name"], {}))
         print(f"\n=== {ex['name']}: {ex['command']}", flush=True)
+        task, seeds, earlier = None, None, None
+        prior = (a.seed_from / ex["name"] / "report.json") if a.seed_from else None
+        if prior is not None and prior.exists():
+            old = json.loads(prior.read_text())
+            if old.get("plan"):
+                task = dict(command=old["command"], understanding=old.get("understanding"), caveats=old.get("caveats"), goal=old["goal"],
+                            beyond=old.get("beyond") or [], beyond_why=old.get("beyond_why") or [], objects=old["objects"], calls=[])
+                ranked = sorted([x for x in old["attempts"] if x.get("plan")], key=lambda x: (-x["success"], -x["grade"]))
+                seeds = [dict(steps=old["plan"]["steps"], idea=(ranked[0].get("idea") or "") + " (numbers tuned)")]
+                seeds += [dict(steps=x["plan"]["steps"], idea=x.get("idea") or "") for x in ranked[:2] if x["plan"]["steps"] != old["plan"]["steps"]]
+                earlier = dict(attempts=[dict(label=x.get("label", str(x["revision"] + 1)), success=x["success"], idea=x.get("idea")) for x in old["attempts"]],
+                               success=old.get("success"), max_joint_speed=old["env_kwargs"]["max_joint_speed"], gemini_calls=len(old["calls"]),
+                               gemini_cost_usd=old["gemini_cost_usd"], seconds=old["seconds"])
         try:
-            A.author(ex["command"], objects, cfg["table_z"], client, scene_png(objects, cfg["table_z"]), marker=ex.get("marker"),
-                     out_dir=OUT / (ex["name"] + a.suffix), name=ex["name"], max_revisions=a.max_revisions,
-                     log=lambda m: print("  " + m, flush=True))
+            report = A.author(ex["command"], objects, cfg["table_z"], client, scene_png(objects, cfg["table_z"]), marker=ex.get("marker"),
+                              out_dir=OUT / (ex["name"] + a.suffix), name=ex["name"], max_revisions=a.max_revisions,
+                              max_joint_speed=float(cfg.get("max_joint_speed", 1.0)), task=task, seed_plans=seeds,
+                              log=lambda m: print("  " + m, flush=True))
+            if earlier is not None:  # the first pass is part of this example's story and its cost
+                report["earlier_pass"] = earlier
+                (OUT / (ex["name"] + a.suffix) / "report.json").write_text(json.dumps(report, indent=2, default=float))
         except Exception as exc:  # one example failing must not stop the night's run
             print(f"  FAILED: {type(exc).__name__}: {exc}", flush=True)
     return 0

@@ -106,7 +106,12 @@ The plan succeeds when all of these checks pass and no part of the arm ever touc
 {beyond}
 The plan language:
 {language}
-Reply with JSON only: {{"idea": "<two sentences: the method and why it suits this object and this arm>", "steps": [...]}}
+Give two plans that use clearly different methods (a different grip, direction of approach, or use of a skill the robot
+already has). Both are practised and the better one is kept. A search fine-tunes the numbers of the kept plan afterwards
+(within about 1.5 cm and 12 degrees), so what matters most is that the method is right.
+Reply with JSON only:
+{{"plans": [{{"idea": "<two sentences: the method and why it suits this object and this arm>", "steps": [...]}},
+           {{"idea": "<the other method>", "steps": [...]}}]}}
 """
 
 REVISE_PROMPT = """\
@@ -114,16 +119,19 @@ REVISE_PROMPT = """\
 You have tried {n_tried} plan(s) so far. Results on {n} practice runs each:
 {history}
 
-Your latest plan:
+The better plan of the latest round ({label}):
 {plan}
 
 What happened with it:
 {feedback}
 
-The pictures are frames from one failed practice run of the latest plan, in order.
-Work out why it fails from the evidence, then write a better plan. Build on the best plan so far. Change the method
-if the evidence says the method is the problem; adjust numbers if the method is sound. Reply with JSON only:
-{{"diagnosis": "<what went wrong, from the evidence>", "idea": "<the method now>", "steps": [...]}}
+The pictures are frames from one failed practice run of that plan, in order.
+Work out why it fails from the evidence, then write two new plans. The first improves the best plan so far, fixing what
+the evidence shows. The second tries a clearly different method, in case the first method cannot be made reliable.
+A search fine-tunes the numbers of the final plan afterwards (within about 1.5 cm and 12 degrees), so spend this revision
+on the method, the order of steps and the grip, not on centimetres. Reply with JSON only:
+{{"diagnosis": "<what went wrong, from the evidence>",
+ "plans": [{{"idea": "<the improved method>", "steps": [...]}}, {{"idea": "<the different method>", "steps": [...]}}]}}
 """
 
 
@@ -138,7 +146,9 @@ def _json(text: str) -> dict:
 
 def _dims_cm(o: dict) -> list[float]:
     s = [float(v) * 200 for v in o["size"]]
-    return {"box": s, "cylinder": [s[0], s[0], s[1]], "sphere": [s[0]] * 3}[o["shape"]]
+    if o["shape"] == "box":
+        return s
+    return [s[0], s[0], s[1]] if o["shape"] == "cylinder" else [s[0]] * 3
 
 
 def describe_scene(objects: list[dict], marker=None) -> str:
@@ -417,6 +427,27 @@ def _with(plan: dict, paths, base: np.ndarray, x: np.ndarray) -> dict:
     return out
 
 
+def explicit(plan: dict) -> dict:
+    """The plan with its unstated numbers written out (grip depth, jaw clearance), so the search can move them too.
+    It runs exactly as before."""
+    out = copy.deepcopy(plan)
+    first = [True]
+
+    def walk(steps):
+        for s in steps:
+            if s.get("do") == "posture" and first[0]:
+                s.setdefault("inset_cm", 1.5)
+                s.setdefault("tilt_deg", P.TILT_DEG)
+                first[0] = False
+            if s.get("do") == "open" and "around" in s:
+                s.setdefault("extra_cm", 1.5)
+            if s.get("do") == "repeat":
+                walk(s.get("steps", []))
+
+    walk(out.get("steps", []))
+    return out
+
+
 def tune(plan: dict, goal, env_kwargs: dict, pool, rounds: int = 5, population: int = 24, elites: int = 6, setups: int = 16,
          seed: int = 0, log=print) -> list[dict]:
     """Cross-entropy search over the plan's numbers. Returns candidate plans (each round's best, and the final
@@ -452,30 +483,41 @@ def _get(plan, path):
 
 
 # ---- the whole pass ----------------------------------------------------------------------------
-def ask_plan(client, prompt: str, names, marker, images=(), tag="plan", log=print) -> tuple[dict | None, dict, list]:
-    """One plan from Gemini, asked again (twice at most) if its form is wrong. Returns (plan, raw reply, calls)."""
+def ask_plan(client, prompt: str, names, marker, images=(), tag="plan", log=print) -> tuple[list[dict], dict, list]:
+    """Plans from one Gemini reply, asked again (twice at most) if none can be run.
+    Returns ([{"steps", "idea"}, ...], raw reply, calls). The reply may hold one plan or {"plans": [...]}."""
     problems, calls, raw = [], [], {}
     for _ in range(3):
         ask = prompt if not problems else prompt + "\nYour last reply could not be used:\n" + "\n".join(f"- {p}" for p in problems[:8]) + "\nReply again with corrected JSON."
         reply = client.call("plan", ask, images=list(images), tag=tag, temperature=0.4)
         calls.append(dict(stage=tag, key=reply.key, log_dir=reply.log_dir, cost_usd=reply.cost_usd, replayed=reply.replayed))
+        good, problems = [], []
         try:
             raw = _json(reply.text)
-            problems = P.validate(raw, names, marker)
+            given = raw["plans"] if isinstance(raw.get("plans"), list) else [raw]
+            for i, g in enumerate(given[:3]):
+                found = P.validate(g, names, marker)
+                if found:
+                    problems += [f"plan {i + 1}: {f}" for f in found]
+                else:
+                    good.append(dict(steps=g["steps"], idea=str(g.get("idea", ""))))
         except (ValueError, KeyError, TypeError) as exc:
             problems = [f"the reply was not valid JSON ({exc})"]
-        if not problems:
-            return dict(steps=raw["steps"]), raw, calls
-        log(f"{tag} reply unusable ({problems[0]}); asking again")
-    return None, raw, calls
+        if good:
+            return good, raw, calls
+        log(f"{tag} reply unusable ({problems[0] if problems else 'no plans'}); asking again")
+    return [], raw, calls
 
 
 def author(command: str, objects: list[dict], table_z: float, client, image_png: bytes | None = None, marker=None,
            out_dir: Path | None = None, name: str | None = None, workers: int | None = None, max_revisions: int = 4,
            practice_n: int = PRACTICE_N, heldout_n: int = HELDOUT_N, min_success: float = MIN_SUCCESS,
            max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, do_tune: bool = True, task: dict | None = None,
-           log=print) -> dict:
-    """Read the command, have Gemini write and revise a plan in sim, tune it, score it on held-out setups."""
+           seed_plans: list[dict] | None = None, log=print) -> dict:
+    """Read the command, have Gemini write and revise a plan in sim, tune it, score it on held-out setups.
+
+    `task` (a saved reading of the command) and `seed_plans` (plans Gemini wrote for it earlier, e.g. at another
+    arm speed) continue earlier work: the seeds are practised first, and Gemini is only asked again if they fall short."""
     t0 = time.time()
     workers = workers or max(1, (os.cpu_count() or 4) - 2)
     task = task or read_task(client, command, objects, image_png, marker, log)
@@ -494,50 +536,62 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
     configs = make_configs(practice_n, PRACTICE_SEED, env_kwargs)
     calls, attempts = list(task.get("calls", [])), []
     report = dict(command=command, name=name, understanding=task.get("understanding"), caveats=task.get("caveats"), goal=required, beyond=beyond, beyond_why=task.get("beyond_why") or [], objects=scene,
-                  table_z=float(table_z), marker=list(marker) if marker is not None else None, env_kwargs=env_kwargs)
+                  table_z=float(table_z), marker=list(marker) if marker is not None else None, env_kwargs=env_kwargs,
+                  seeded=bool(seed_plans))
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        plan, raw, c = ask_plan(client, base, names, marker is not None, [image_png] if image_png else [], "plan", log)
-        calls += c
+        if seed_plans:
+            plans, raw = [dict(steps=p["steps"], idea=p.get("idea", "")) for p in seed_plans[:3] if not P.validate(p, names, marker is not None)], {}
+        else:
+            plans, raw, c = ask_plan(client, base, names, marker is not None, [image_png] if image_png else [], "plan", log)
+            calls += c
         best = None
         for revision in range(max_revisions + 1):
-            if plan is None:
-                attempts.append(dict(revision=revision, plan=None, idea=raw.get("idea"), diagnosis=raw.get("diagnosis"), success=0.0, grade=0.0,
-                                     note="no usable plan in the reply"))
+            if not plans:
+                attempts.append(dict(revision=revision, label=f"{revision + 1}", plan=None, idea=None, diagnosis=raw.get("diagnosis"), success=0.0,
+                                     grade=0.0, note="no usable plan in the reply"))
                 break
-            episodes = practise(plan, goal, configs, env_kwargs, pool)
-            s = summarize(episodes)
-            fb = feedback(episodes, plan)
-            attempts.append(dict(revision=revision, plan=plan, idea=raw.get("idea"), diagnosis=raw.get("diagnosis"), success=s["success"],
-                                 grade=s["grade"], checks=s["checks"], feedback=fb))
-            log(f"plan {revision}: {s['success']:.0%} of {practice_n} practice runs ({len(plan['steps'])} steps): {str(raw.get('idea'))[:140]}")
-            if best is None or (s["success"], s["grade"]) > (best["success"], best["grade"]):
-                best = attempts[-1]
-            if s["success"] >= GOOD_ENOUGH or revision == max_revisions:
+            round_best = None
+            for v, cand in enumerate(plans):
+                episodes = practise(cand, goal, configs, env_kwargs, pool)
+                s = summarize(episodes)
+                plan = dict(steps=cand["steps"])
+                attempt = dict(revision=revision, label=f"{revision + 1}{'abc'[v] if len(plans) > 1 else ''}", plan=plan, idea=cand.get("idea"),
+                               diagnosis=raw.get("diagnosis"), success=s["success"], grade=s["grade"], checks=s["checks"], feedback=feedback(episodes, plan))
+                attempts.append(attempt)
+                log(f"plan {attempt['label']}: {s['success']:.0%} of {practice_n} practice runs ({len(plan['steps'])} steps): {str(cand.get('idea'))[:140]}")
+                if round_best is None or (s["success"], s["grade"]) > (round_best[0]["success"], round_best[0]["grade"]):
+                    round_best = (attempt, episodes)
+                if best is None or (s["success"], s["grade"]) > (best["success"], best["grade"]):
+                    best = attempt
+            if best["success"] >= GOOD_ENOUGH or revision == max_revisions:
                 break
+            latest, episodes = round_best
             failed = next((i for i, e in enumerate(episodes) if not e["success"]), 0)
-            images = strip(film(plan, configs[failed], env_kwargs, every=3))
-            history = "\n".join(f"- plan {a['revision'] + 1}: {a['success']:.0%} passed ("
+            images = strip(film(latest["plan"], configs[failed], env_kwargs, every=max(3, int(round(0.15 / control_dt)))))
+            history = "\n".join(f"- plan {a['label']}: {a['success']:.0%} passed ("
                                 + ", ".join(f"{c['check']} {c['passed']}/{c['of']}" for c in a.get("checks", [])) + f"). Idea: {a.get('idea')}" for a in attempts)
-            if best is not attempts[-1]:
-                history += f"\nThe best so far is plan {best['revision'] + 1}: {json.dumps(best['plan'])}"
-            prompt = REVISE_PROMPT.format(base=base.rsplit("Reply with JSON only", 1)[0], n_tried=len(attempts), n=practice_n, history=history,
-                                          plan=json.dumps(plan), feedback=fb)
-            plan, raw, c = ask_plan(client, prompt, names, marker is not None, images, f"revise{revision + 1}", log)
+            if best is not latest:
+                history += f"\nThe best so far is plan {best['label']}: {json.dumps(best['plan'])}"
+            prompt = REVISE_PROMPT.format(base=base.rsplit("Give two plans that use clearly different methods", 1)[0], n_tried=len(attempts), n=practice_n,
+                                          history=history, label=f"plan {latest['label']}", plan=json.dumps(latest["plan"]), feedback=latest["feedback"])
+            plans, raw, c = ask_plan(client, prompt, names, marker is not None, images, f"revise{revision + 1}", log)
             calls += c
-        report.update(attempts=attempts, revisions=len(attempts) - 1)
+        if best is not None:
+            best["kept"] = True
+        report.update(attempts=attempts, revisions=max(a["revision"] for a in attempts) if attempts else 0)
         if best is None:
             report.update(passed=False, reason="Gemini gave no plan that could be run", calls=calls, gemini_cost_usd=round(sum(c["cost_usd"] for c in calls), 4),
                           seconds=round(time.time() - t0, 1))
             return _finish(report, out_dir)
         chosen, practice_best = best["plan"], best["success"]
-        report.update(gemini_plan=chosen, practice_success=practice_best, chosen_revision=best["revision"])
+        report.update(gemini_plan=chosen, practice_success=practice_best, chosen_revision=best["revision"], chosen_label=best["label"])
         heldout = make_configs(heldout_n, HELDOUT_SEED, env_kwargs)
         untuned = summarize(practise(chosen, goal, heldout, env_kwargs, pool, detail=False))
         report["heldout_untuned"] = untuned
         log(f"held-out, Gemini's plan as written: {untuned['success']:.0%} of {heldout_n}")
         final, final_score = chosen, untuned
         if do_tune and untuned["success"] < 0.97 and best["grade"] > 0.15:
-            candidates = tune(chosen, goal, env_kwargs, pool, log=log)
+            candidates = tune(explicit(chosen), goal, env_kwargs, pool, log=log)
             val = make_configs(60, TUNE_SEED - 1, env_kwargs)
             a = summarize(practise(chosen, goal, val, env_kwargs, pool, detail=False))
             scored = [(summarize(practise(c, goal, val, env_kwargs, pool, detail=False)), c) for c in candidates]
@@ -669,7 +723,7 @@ def rehearse(entry: dict, objects: list[dict], table_z: float, marker=None, star
 
 
 def do(command: str, robot, client, image_png: bytes | None = None, execute: bool = True, relearn: bool = False,
-       library: Path = PLAN_LIBRARY, before_learning=None, log=print, **author_kwargs) -> dict:
+       library: Path = PLAN_LIBRARY, before_learning=None, recheck_n: int = PRACTICE_N, log=print, **author_kwargs) -> dict:
     """Carry out a typed command: reuse a stored plan for it, or have Gemini write one and practise it in sim first.
 
     On the sim backend the plan is run in the practice simulator and judged by the goal's checks. On the real
@@ -679,6 +733,18 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
     speed = float(np.max(robot.shim.limits.max_joint_speed))
     dt = float(getattr(robot, "control_dt", 0.05))
     entry = None if relearn else library_find(command, objects, table_z, library)
+    if entry is not None and recheck_n:
+        # the plan was practised with the objects somewhere else: a quick practice on this scene says whether it still holds
+        props = {o["name"]: o for o in entry["objects"]}
+        scene = [dict(o, **{k: props[o["name"]][k] for k in ("mass", "friction") if k in props.get(o["name"], {})}) for o in objects]
+        scene += [dict(o) for o in entry["objects"] if o.get("imagined")]
+        kw = dict(objects=[{k: v for k, v in o.items() if k in ("name", "shape", "size", "pos", "yaw", "mass", "friction")} for o in scene],
+                  table_z=float(table_z), marker=marker, max_joint_speed=speed, control_dt=dt)
+        with ProcessPoolExecutor(max_workers=author_kwargs.get("workers") or max(1, (os.cpu_count() or 4) - 2)) as pool:
+            now = summarize(practise(entry["plan"], (entry["goal"], tuple(entry.get("beyond") or [])), make_configs(recheck_n, PRACTICE_SEED, kw), kw, pool, detail=False))
+        log(f"stored plan for this command: {now['success']:.0%} of {recheck_n} practice runs on the table as it is now")
+        if now["success"] < MIN_SUCCESS:
+            entry = None
     out = dict(command=command, learned=entry is None)
     if entry is None:
         if before_learning is not None:

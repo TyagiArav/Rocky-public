@@ -115,8 +115,10 @@ def main(argv=None) -> int:
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--steps", type=int, default=1_000_000)
     s.add_argument("--seed", type=int, default=0)
-    s = sub.add_parser("do", help="typed command, any task: Gemini writes a step plan, sim practises it, then it runs (real arm: after a sim rehearsal)")
-    s.add_argument("text")
+    s = sub.add_parser("do", help="typed or spoken command, any task: Gemini writes a step plan, sim practises it, then it runs (real arm: after a sim rehearsal)")
+    s.add_argument("text", nargs="?", help="the command; leave it out to speak it (--wav or the microphone)")
+    s.add_argument("--wav", type=Path, help="a spoken command: transcribe this WAV clip")
+    s.add_argument("--seconds", type=float, default=5, help="how long to record from the microphone when no text or --wav is given")
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--dry-run", action="store_true", help="work the plan out and practise it, but do not run it")
     s.add_argument("--arm", action="store_true", help="real arm only: turn torque on so the plan can run")
@@ -246,9 +248,17 @@ def main(argv=None) -> int:
 
             client = GeminiClient.from_config(mode=a.gemini_mode)
             real = a.backend == "real"
+            text = a.text
+            if not text:
+                from rocky.brain import voice
+
+                text = voice.transcribe(client, a.wav.read_bytes() if a.wav else voice.record(a.seconds))
+                _note(f"heard: {text!r}")
+                if not text:
+                    raise ValueError("nothing was heard")
             if real:
                 robot.scan(client)
-            out = author.do(a.text, robot, client, png_bytes(rocky.look("overhead")), execute=not a.dry_run, relearn=a.relearn, log=_note,
+            out = author.do(text, robot, client, png_bytes(rocky.look("overhead")), execute=not a.dry_run, relearn=a.relearn, log=_note,
                             before_learning=(lambda: rocky.run_skill("rest", {})) if real and not a.dry_run else None)
         elif a.cmd == "listen":
             from rocky.brain.gemini import GeminiClient

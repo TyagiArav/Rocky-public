@@ -107,13 +107,17 @@ def bar(v: float) -> str:
 
 
 def card(r: dict, note: str) -> str:
-    tries = "".join(f'<div class="{"best" if a["revision"] == r.get("chosen_revision") else ""}" style="height:{max(4, a["success"] * 100):.0f}%" '
-                    f'title="plan {a["revision"] + 1}: {a["success"]:.0%}"><span>{a["success"]:.0%}</span></div>' for a in r["attempts"])
+    tries = "".join(f'<div class="{"best" if a.get("kept") else ""}" style="height:{max(4, a["success"] * 100):.0f}%" '
+                    f'title="plan {a.get("label", a["revision"] + 1)}: {a["success"]:.0%}"><span>{a["success"]:.0%}</span></div>' for a in r["attempts"])
     checks = "".join(f'<li>{esc(c["check"])}({esc(c["object"])}){"" if c.get("required", True) else " <span class=\"pill amber\">beyond the body</span>"}: '
                      f'passed {c["passed"]}/{c["of"]}, median {c["median"]:.1f} {esc(c["unit"])}'
                      f'{"" if c["limit"] is None else " (needs " + str(c["limit"]) + ")"}</li>' for c in r["heldout"]["checks"])
-    best = next((a for a in r["attempts"] if a["revision"] == r.get("chosen_revision")), r["attempts"][-1])
-    story = "".join(f'<li><b>Plan {a["revision"] + 1}</b> ({a["success"]:.0%}): {esc(a.get("diagnosis") or a.get("idea") or "")}</li>' for a in r["attempts"])
+    best = next((a for a in r["attempts"] if a.get("kept")), r["attempts"][-1])
+    rounds: dict = {}
+    for a in r["attempts"]:
+        rounds.setdefault(a["revision"], []).append(a)
+    story = "".join(f'<li><b>Round {k + 1}.</b> ' + (f'<i>Gemini\'s reading of the last round:</i> {esc(v[0].get("diagnosis"))} ' if v[0].get("diagnosis") else "")
+                    + " ".join(f'<b>Plan {esc(a.get("label"))}</b> ({a["success"]:.0%}): {esc(a.get("idea") or "")}' for a in v) + "</li>" for k, v in rounds.items())
     beyond = "".join(f"<li>{esc(check_text(b))}: {esc(w)}</li>" for b, w in zip(r.get("beyond") or [], r.get("beyond_why") or []))
     imagined = [o["name"] for o in r["objects"] if o.get("imagined")]
     status = '<span class="pill good">joined the library</span>' if r["passed"] else '<span class="pill bad">not reliable enough to run</span>'

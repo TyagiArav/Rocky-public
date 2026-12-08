@@ -85,6 +85,8 @@ class TaskSim(SimBackend):
                 half = _half(o["shape"], o["size"]) * (1.0 + rng.uniform(-r["size"], r["size"], 3))
                 if o["shape"] != "box":
                     half[1] = half[0]
+                if o["shape"] == "sphere":
+                    half[2] = half[0]
                 xy = np.asarray(o["pos"], dtype=float) + rng.uniform(-1, 1, 2) * r["jitter_m"]
                 xy = np.clip(xy, [TABLE_X[0], TABLE_Y[0]], [TABLE_X[1], TABLE_Y[1]])
                 yaw = float(o.get("yaw", 0.0)) + (rng.uniform(-np.pi, np.pi) if o["shape"] != "box" else rng.uniform(-1, 1) * r["yaw"])

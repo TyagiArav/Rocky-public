@@ -112,10 +112,12 @@ def test_author_revises_from_feedback_and_keeps_the_better_plan(tmp_path):
     task = dict(understanding="move the block", imagine=[], properties={"block": {"mass_g": [20, 40], "friction": [0.6, 0.9]}},
                 goal=GOAL, beyond_body=[dict(check="squeezed", object="block", newtons=500, why="too weak")], caveats="")
     lazy = {"idea": "hover", "steps": [{"do": "move", "to": {"at": "block", "part": "top", "up_cm": 5}}]}
-    client = FakeClient([task, lazy, dict(PICK, idea="pick it up", diagnosis="it never gripped")])
+    wave = {"idea": "wave", "steps": [{"do": "wait", "seconds": 0.2}]}
+    client = FakeClient([task, dict(plans=[lazy, wave]), dict(diagnosis="it never gripped", plans=[dict(PICK, idea="pick it up"), {"steps": [{"do": "fly"}]}])])
     report = A.author("move the block right 6 cm", [dict(BLOCK)], TZ, client, None, out_dir=tmp_path, workers=2, max_revisions=1,
                       practice_n=6, heldout_n=12, do_tune=False, log=lambda m: None)
-    assert [a["success"] for a in report["attempts"]][0] == 0.0 and report["chosen_revision"] == 1
+    assert [a["label"] for a in report["attempts"]] == ["1a", "1b", "2"]  # two candidates, then one valid of the two revised
+    assert [a["success"] for a in report["attempts"]][:2] == [0.0, 0.0] and report["chosen_revision"] == 1 and report["attempts"][2]["kept"]
     assert report["success"] >= 0.6 and report["passed"]
     assert report["beyond"] and report["heldout"]["checks"][-1]["required"] is False
     tags = [t for t, _, _ in client.prompts]
@@ -190,8 +192,11 @@ def test_on_a_real_arm_the_plan_runs_only_after_its_rehearsal(tmp_path):
     (tmp_path / "plans.json").write_text(json.dumps([bad]))
     arm.reset(arm.nominal_config())
     before = arm.joints().copy()
-    out = A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", log=lambda m: None)
+    out = A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", recheck_n=0, log=lambda m: None)
     assert not out["success"] and "rehearsal" in out["message"] and np.allclose(arm.joints(), before)
+    # with the recheck on, a stored plan that no longer works here is dropped and Gemini is asked afresh
+    with pytest.raises(IndexError):  # the stand-in client has no reply to give
+        A.do("move the block right 6 cm", arm, FakeClient([]), library=tmp_path / "plans.json", workers=2, recheck_n=6, log=lambda m: None)
     # and one with an imagined object is sim only
     ghost = dict(entry, objects=[dict(BLOCK, imagined=False), dict(name="pen", shape="box", size=[0.07, 0.006, 0.006], pos=[0.26, -0.1], imagined=True)])
     (tmp_path / "plans.json").write_text(json.dumps([ghost]))

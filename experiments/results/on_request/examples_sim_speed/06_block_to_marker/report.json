@@ -1,0 +1,811 @@
+{
+  "command": "pick up the red block and set it down on the marker.",
+  "name": "06_block_to_marker",
+  "understanding": "The robot should pick up the red block and place it on the marker.",
+  "caveats": "",
+  "goal": [
+    {
+      "check": "lifted",
+      "object": "block",
+      "cm": 3.0
+    },
+    {
+      "check": "at_marker",
+      "object": "block"
+    },
+    {
+      "check": "undisturbed",
+      "object": "charger"
+    }
+  ],
+  "beyond": [],
+  "beyond_why": [],
+  "objects": [
+    {
+      "name": "block",
+      "label": "small red wooden cube",
+      "shape": "box",
+      "size": [
+        0.0125,
+        0.0125,
+        0.0125
+      ],
+      "pos": [
+        0.2,
+        0.08
+      ],
+      "mass": [
+        0.01,
+        0.03
+      ],
+      "friction": [
+        0.3,
+        0.6
+      ]
+    },
+    {
+      "name": "charger",
+      "label": "white USB charging block",
+      "shape": "box",
+      "size": [
+        0.0257,
+        0.0273,
+        0.014
+      ],
+      "pos": [
+        0.22,
+        0.03
+      ],
+      "mass": [
+        0.04,
+        0.08
+      ],
+      "friction": [
+        0.4,
+        0.7
+      ]
+    }
+  ],
+  "table_z": -0.042,
+  "marker": [
+    0.26,
+    -0.08
+  ],
+  "env_kwargs": {
+    "objects": [
+      {
+        "name": "block",
+        "shape": "box",
+        "size": [
+          0.0125,
+          0.0125,
+          0.0125
+        ],
+        "pos": [
+          0.2,
+          0.08
+        ],
+        "mass": [
+          0.01,
+          0.03
+        ],
+        "friction": [
+          0.3,
+          0.6
+        ]
+      },
+      {
+        "name": "charger",
+        "shape": "box",
+        "size": [
+          0.0257,
+          0.0273,
+          0.014
+        ],
+        "pos": [
+          0.22,
+          0.03
+        ],
+        "mass": [
+          0.04,
+          0.08
+        ],
+        "friction": [
+          0.4,
+          0.7
+        ]
+      }
+    ],
+    "table_z": -0.042,
+    "marker": [
+      0.26,
+      -0.08
+    ],
+    "max_joint_speed": 1.0,
+    "control_dt": 0.05
+  },
+  "attempts": [
+    {
+      "revision": 0,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "around": "block",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre"
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 5.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "part": "centre",
+              "up_cm": 5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "part": "centre",
+              "up_cm": 1.5
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "part": "centre",
+              "up_cm": 8.0
+            }
+          }
+        ]
+      },
+      "idea": "I will use a top-down grip to lift the red block and safely move it over to the marker, avoiding the charger on the way.",
+      "diagnosis": null,
+      "success": 0.6666666666666666,
+      "grade": 0.8745134370582551,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "block",
+          "required": true,
+          "passed": 22,
+          "of": 24,
+          "median": 8.91,
+          "unit": "cm lifted",
+          "limit": 3.0
+        },
+        {
+          "check": "at_marker",
+          "object": "block",
+          "required": true,
+          "passed": 16,
+          "of": 24,
+          "median": 1.04,
+          "unit": "cm from the marker",
+          "limit": 2.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "charger",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "16 of 24 practice runs passed every check.\n- check lifted(block): passed in 22 of 24 runs; median measured 8.91 cm lifted; needed: 3.0\n- check at_marker(block): passed in 16 of 24 runs; median measured 1.04 cm from the marker; needed: 2.0\n- check undisturbed(charger): passed in 24 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: moving jaw on block (3 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (22 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 8: fixed jaw on block (17 runs), moving jaw on block (16 runs)\n- step 9: fixed jaw on block (17 runs), moving jaw on block (16 runs)\n- step 10: fixed jaw on block (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 8 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 5.0 cm\n- step 3 (move): grip point at [18.5, 9.7, 1.3] cm (forward, left, up from the base), jaws tilted 85 degrees\n- step 4 (close): the jaws stopped on something 4.0 cm wide\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [18.5, 9.7, 6.3] cm (forward, left, up from the base), jaws tilted 89 degrees | block moved 0.9 cm during this step (+0.6 forward, -0.4 left, -0.5 up)\n- step 7 (move): grip point at [26.0, -8.0, 5.0] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 8 (move): grip point at [26.0, -8.0, 1.5] cm (forward, left, up from the base), jaws tilted 90 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [26.0, -8.0, 8.0] cm (forward, left, up from the base), jaws tilted 87 degrees\n  at the end: lifted(block) FAILED with 0.0 cm lifted; at_marker(block) FAILED with 18.33 cm from the marker; undisturbed(charger) passed with 0.0 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 1,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial"
+          },
+          {
+            "do": "open",
+            "around": "block",
+            "extra_cm": 2.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 5.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 2.5
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 8.0
+            }
+          }
+        ]
+      },
+      "idea": "I will open the gripper slightly wider to ensure a clean approach, move the grip point slightly higher (0.5 cm above center) to avoid scraping the table, and release the block at a safer height (2.5 cm above the marker) to prevent collisions.",
+      "diagnosis": "The previous plan failed because it attempted to grip the block too low, causing the jaws to scrape the table and not close fully in some randomized runs. Additionally, it lowered the block too far (to 1.5 cm) when setting it down on the marker, causing the gripper to get blocked when the block contacted the table prematurely.",
+      "success": 0.75,
+      "grade": 0.9067096448967091,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "block",
+          "required": true,
+          "passed": 22,
+          "of": 24,
+          "median": 8.864999999999998,
+          "unit": "cm lifted",
+          "limit": 3.0
+        },
+        {
+          "check": "at_marker",
+          "object": "block",
+          "required": true,
+          "passed": 18,
+          "of": 24,
+          "median": 0.9,
+          "unit": "cm from the marker",
+          "limit": 2.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "charger",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "18 of 24 practice runs passed every check.\n- check lifted(block): passed in 22 of 24 runs; median measured 8.86 cm lifted; needed: 3.0\n- check at_marker(block): passed in 18 of 24 runs; median measured 0.90 cm from the marker; needed: 2.0\n- check undisturbed(charger): passed in 24 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: moving jaw on block (1 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 8: fixed jaw on block (18 runs), moving jaw on block (17 runs)\n- step 9: fixed jaw on block (17 runs), moving jaw on block (16 runs)\n- step 10: fixed jaw on block (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 8 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 5.5 cm\n- step 3 (move): grip point at [18.5, 9.7, 1.8] cm (forward, left, up from the base), jaws tilted 85 degrees\n- step 4 (close): the jaws stopped on something 4.0 cm wide | block moved 0.9 cm during this step (-0.8 forward, -0.4 left, -0.0 up)\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [18.5, 9.7, 6.3] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 7 (move): grip point at [26.0, -8.0, 5.0] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 8 (move): grip point at [26.0, -8.0, 2.5] cm (forward, left, up from the base), jaws tilted 90 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [26.0, -8.0, 8.0] cm (forward, left, up from the base), jaws tilted 87 degrees\n  at the end: lifted(block) FAILED with 0.21 cm lifted; at_marker(block) FAILED with 19.31 cm from the marker; undisturbed(charger) passed with 0.0 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 2,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "radial",
+            "object": "block",
+            "inset_cm": 1.2
+          },
+          {
+            "do": "open",
+            "around": "block",
+            "extra_cm": 1.2
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 0.6
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 5.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 2.0
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 8.0
+            }
+          }
+        ]
+      },
+      "idea": "I will make the gripper posture have a slightly smaller inset_cm (1.2 cm) and use a smaller extra_cm (1.2 cm) to keep the jaws narrower, avoiding pushing the block. This ensures a more reliable and deeper grasp on the block.",
+      "diagnosis": "The block moved and was not gripped because the jaws were open too wide, causing them to push the block when closing, and the grip was too shallow.",
+      "success": 0.7916666666666666,
+      "grade": 0.9154190890727006,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "block",
+          "required": true,
+          "passed": 22,
+          "of": 24,
+          "median": 8.705,
+          "unit": "cm lifted",
+          "limit": 3.0
+        },
+        {
+          "check": "at_marker",
+          "object": "block",
+          "required": true,
+          "passed": 19,
+          "of": 24,
+          "median": 0.915,
+          "unit": "cm from the marker",
+          "limit": 2.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "charger",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "19 of 24 practice runs passed every check.\n- check lifted(block): passed in 22 of 24 runs; median measured 8.71 cm lifted; needed: 3.0\n- check at_marker(block): passed in 19 of 24 runs; median measured 0.92 cm from the marker; needed: 2.0\n- check undisturbed(charger): passed in 24 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on block (2 runs), moving jaw on block (3 runs)\n- step 4: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 5: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 8: fixed jaw on block (19 runs), moving jaw on block (19 runs)\n- step 9: fixed jaw on block (19 runs), moving jaw on block (17 runs)\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws radial\n- step 2 (open): jaws open 4.7 cm\n- step 3 (move): grip point at [18.5, 9.7, 1.9] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 4 (close): the jaws stopped on something 4.0 cm wide\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [18.5, 9.7, 6.3] cm (forward, left, up from the base), jaws tilted 89 degrees | block moved 2.2 cm during this step (+1.9 forward, +1.0 left, -0.4 up) and is lying on its side\n- step 7 (move): grip point at [26.0, -8.0, 5.0] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 8 (move): grip point at [26.0, -8.0, 2.0] cm (forward, left, up from the base), jaws tilted 90 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [26.0, -8.0, 8.0] cm (forward, left, up from the base), jaws tilted 86 degrees\n  at the end: lifted(block) FAILED with 0.19 cm lifted; at_marker(block) FAILED with 19.19 cm from the marker; undisturbed(charger) passed with 0.0 cm moved; arm-table contacts 0"
+    },
+    {
+      "revision": 3,
+      "plan": {
+        "steps": [
+          {
+            "do": "posture",
+            "tilt_deg": 90,
+            "jaws": "narrow",
+            "object": "block",
+            "inset_cm": 1.5
+          },
+          {
+            "do": "open",
+            "around": "block",
+            "extra_cm": 1.5
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 0.5
+            },
+            "path": "over"
+          },
+          {
+            "do": "close"
+          },
+          {
+            "do": "squeeze",
+            "seconds": 1.0
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "block",
+              "part": "centre",
+              "up_cm": 5.0
+            }
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 5.0
+            },
+            "path": "over"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 1.5
+            }
+          },
+          {
+            "do": "release"
+          },
+          {
+            "do": "move",
+            "to": {
+              "at": "marker",
+              "up_cm": 8.0
+            }
+          }
+        ]
+      },
+      "idea": "Change the posture 'jaws' to 'narrow' to align the gripper jaws with the block's flat faces, ensuring a secure and reliable grip. I will also use an inset of 1.5 cm and an extra clearance of 1.5 cm for a clean approach.",
+      "diagnosis": "In the failed runs, the gripper was set to 'radial' jaws, which doesn't turn the wrist. Since the block's orientation is 0 degrees and it is located to the side of the robot, the jaws closed at an angle (around 27 degrees), causing them to squeeze the corners of the cube rather than its flat faces. This resulted in an insecure corner-grip (stopping at 4.0 cm wide instead of 2.5 cm) and caused the block to slip out during the lift. Using 'narrow' jaws will rotate the wrist to align perfectly with the block's flat faces.",
+      "success": 0.9166666666666666,
+      "grade": 0.9444444444444443,
+      "checks": [
+        {
+          "check": "lifted",
+          "object": "block",
+          "required": true,
+          "passed": 22,
+          "of": 24,
+          "median": 8.71,
+          "unit": "cm lifted",
+          "limit": 3.0
+        },
+        {
+          "check": "at_marker",
+          "object": "block",
+          "required": true,
+          "passed": 22,
+          "of": 24,
+          "median": 0.445,
+          "unit": "cm from the marker",
+          "limit": 2.0
+        },
+        {
+          "check": "undisturbed",
+          "object": "charger",
+          "required": true,
+          "passed": 24,
+          "of": 24,
+          "median": 0.0,
+          "unit": "cm moved",
+          "limit": 1.0
+        }
+      ],
+      "feedback": "22 of 24 practice runs passed every check.\n- check lifted(block): passed in 22 of 24 runs; median measured 8.71 cm lifted; needed: 3.0\n- check at_marker(block): passed in 22 of 24 runs; median measured 0.45 cm from the marker; needed: 2.0\n- check undisturbed(charger): passed in 24 of 24 runs; median measured 0.00 cm moved; needed: 1.0\n- arm never touched the table: 24 of 24 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on block (1 runs), moving jaw on block (1 runs)\n- step 4: fixed jaw on block (24 runs), moving jaw on block (24 runs)\n- step 5: fixed jaw on block (24 runs), moving jaw on block (23 runs)\n- step 6: fixed jaw on block (23 runs), moving jaw on block (23 runs)\n- step 7: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 8: fixed jaw on block (22 runs), moving jaw on block (22 runs)\n- step 9: fixed jaw on block (22 runs), moving jaw on block (22 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 3 in 2 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 90, jaws narrow\n- step 2 (open): jaws open 3.9 cm\n- step 3 (move): grip point at [19.6, 9.8, 1.8] cm (forward, left, up from the base), jaws tilted 87 degrees; BLOCKED: the gripper stopped 1.4 cm short of this, pressing on something\n- step 4 (close): the jaws closed on nothing | block moved 1.0 cm during this step (-0.8 forward, +0.3 left, -0.4 up)\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [19.6, 9.8, 6.3] cm (forward, left, up from the base), jaws tilted 86 degrees\n- step 7 (move): grip point at [26.0, -8.0, 5.0] cm (forward, left, up from the base), jaws tilted 87 degrees\n- step 8 (move): grip point at [26.0, -8.0, 1.5] cm (forward, left, up from the base), jaws tilted 90 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [26.0, -8.0, 8.0] cm (forward, left, up from the base), jaws tilted 87 degrees\n  at the end: lifted(block) FAILED with 0.0 cm lifted; at_marker(block) FAILED with 19.3 cm from the marker; undisturbed(charger) passed with 0.0 cm moved; arm-table contacts 0"
+    }
+  ],
+  "revisions": 3,
+  "gemini_plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 90,
+        "jaws": "narrow",
+        "object": "block",
+        "inset_cm": 1.5
+      },
+      {
+        "do": "open",
+        "around": "block",
+        "extra_cm": 1.5
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "up_cm": 0.5
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "squeeze",
+        "seconds": 1.0
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "up_cm": 5.0
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "marker",
+          "up_cm": 5.0
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "marker",
+          "up_cm": 1.5
+        }
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "marker",
+          "up_cm": 8.0
+        }
+      }
+    ]
+  },
+  "practice_success": 0.9166666666666666,
+  "chosen_revision": 3,
+  "heldout_untuned": {
+    "success": 0.845,
+    "n": 200,
+    "grade": 0.9111579729404917,
+    "checks": [
+      {
+        "check": "lifted",
+        "object": "block",
+        "required": true,
+        "passed": 176,
+        "of": 200,
+        "median": 8.66,
+        "unit": "cm lifted",
+        "limit": 3.0
+      },
+      {
+        "check": "at_marker",
+        "object": "block",
+        "required": true,
+        "passed": 175,
+        "of": 200,
+        "median": 0.52,
+        "unit": "cm from the marker",
+        "limit": 2.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "charger",
+        "required": true,
+        "passed": 181,
+        "of": 200,
+        "median": 0.01,
+        "unit": "cm moved",
+        "limit": 1.0
+      }
+    ],
+    "clean": 198,
+    "completed": 200
+  },
+  "tuned": {
+    "validation_as_written": 0.8666666666666667,
+    "validation_tuned": 0.8833333333333333,
+    "kept": true
+  },
+  "plan": {
+    "steps": [
+      {
+        "do": "posture",
+        "tilt_deg": 88.3,
+        "jaws": "narrow",
+        "object": "block",
+        "inset_cm": 1.55
+      },
+      {
+        "do": "open",
+        "around": "block",
+        "extra_cm": 1.97
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "up_cm": -0.96
+        },
+        "path": "over"
+      },
+      {
+        "do": "close"
+      },
+      {
+        "do": "squeeze",
+        "seconds": 1.0
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "block",
+          "part": "centre",
+          "up_cm": 5.28
+        }
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "marker",
+          "up_cm": 4.46
+        },
+        "path": "over"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "marker",
+          "up_cm": 1.69
+        }
+      },
+      {
+        "do": "release"
+      },
+      {
+        "do": "move",
+        "to": {
+          "at": "marker",
+          "up_cm": 7.93
+        }
+      }
+    ]
+  },
+  "heldout": {
+    "success": 0.865,
+    "n": 200,
+    "grade": 0.9274601812702317,
+    "checks": [
+      {
+        "check": "lifted",
+        "object": "block",
+        "required": true,
+        "passed": 182,
+        "of": 200,
+        "median": 8.835,
+        "unit": "cm lifted",
+        "limit": 3.0
+      },
+      {
+        "check": "at_marker",
+        "object": "block",
+        "required": true,
+        "passed": 180,
+        "of": 200,
+        "median": 0.59,
+        "unit": "cm from the marker",
+        "limit": 2.0
+      },
+      {
+        "check": "undisturbed",
+        "object": "charger",
+        "required": true,
+        "passed": 177,
+        "of": 200,
+        "median": 0.01,
+        "unit": "cm moved",
+        "limit": 1.0
+      }
+    ],
+    "clean": 197,
+    "completed": 200
+  },
+  "heldout_n": 200,
+  "success": 0.865,
+  "passed": true,
+  "min_success": 0.6,
+  "final_feedback": "40 of 48 practice runs passed every check.\n- check lifted(block): passed in 42 of 48 runs; median measured 8.82 cm lifted; needed: 3.0\n- check at_marker(block): passed in 41 of 48 runs; median measured 0.66 cm from the marker; needed: 2.0\n- check undisturbed(charger): passed in 40 of 48 runs; median measured 0.01 cm moved; needed: 1.0\n- arm never touched the table: 48 of 48 runs\nWhat touched what, by step (touching the object you are gripping is expected; anything on the table is a failure):\n- step 3: fixed jaw on block (1 runs), fixed jaw on charger (8 runs), moving jaw on block (3 runs), moving jaw on charger (1 runs)\n- step 4: fixed jaw on block (44 runs), fixed jaw on charger (8 runs), moving jaw on block (43 runs)\n- step 5: fixed jaw on block (43 runs), fixed jaw on charger (8 runs), moving jaw on block (43 runs)\n- step 6: fixed jaw on block (43 runs), fixed jaw on charger (8 runs), moving jaw on block (46 runs)\n- step 7: fixed jaw on block (42 runs), moving jaw on block (42 runs)\n- step 8: fixed jaw on block (41 runs), moving jaw on block (42 runs)\n- step 9: fixed jaw on block (41 runs), moving jaw on block (42 runs)\n- step 10: moving jaw on block (1 runs)\nMoves that were blocked (the gripper pressed on something and stopped short): step 3 in 7 runs, step 8 in 1 runs\nOne failed run, step by step:\n- step 1 (posture): tilt 88, jaws narrow\n- step 2 (open): jaws open 4.4 cm\n- step 3 (move): grip point at [21.2, 6.5, 0.3] cm (forward, left, up from the base), jaws tilted 82 degrees; BLOCKED: the gripper stopped 2.6 cm short of this, pressing on something | charger moved 1.4 cm during this step (+1.4 forward, +0.2 left, -0.0 up)\n- step 4 (close): the jaws closed on nothing | block moved 2.2 cm during this step (-1.0 forward, -2.0 left, -0.0 up)\n- step 5 (squeeze): squeezed\n- step 6 (move): grip point at [21.2, 6.5, 6.5] cm (forward, left, up from the base), jaws tilted 84 degrees\n- step 7 (move): grip point at [26.0, -8.0, 4.5] cm (forward, left, up from the base), jaws tilted 88 degrees\n- step 8 (move): grip point at [26.0, -8.0, 1.7] cm (forward, left, up from the base), jaws tilted 89 degrees\n- step 9 (release): jaws open\n- step 10 (move): grip point at [26.0, -8.0, 7.9] cm (forward, left, up from the base), jaws tilted 85 degrees\n  at the end: lifted(block) FAILED with 0.0 cm lifted; at_marker(block) FAILED with 14.77 cm from the marker; undisturbed(charger) FAILED with 1.54 cm moved; arm-table contacts 0",
+  "calls": [
+    {
+      "stage": "task",
+      "key": "62be1f1a7e349209",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/002655_plan_62be1f1a7e349209",
+      "cost_usd": 0.009152,
+      "replayed": false
+    },
+    {
+      "stage": "plan",
+      "key": "d4eeaf1cec969d2a",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/002703_plan_d4eeaf1cec969d2a",
+      "cost_usd": 0.012754,
+      "replayed": false
+    },
+    {
+      "stage": "revise1",
+      "key": "890dc28b8afb4a08",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/002731_plan_890dc28b8afb4a08",
+      "cost_usd": 0.040273,
+      "replayed": false
+    },
+    {
+      "stage": "revise2",
+      "key": "2140a62e25362b4f",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/002754_plan_2140a62e25362b4f",
+      "cost_usd": 0.035571,
+      "replayed": false
+    },
+    {
+      "stage": "revise3",
+      "key": "0953dfdbaad7b696",
+      "log_dir": "/Users/aravtyagi/Documents/Rocky/.claude/worktrees/learn-on-request/data/gemini_logs/2026-12-08/002828_plan_0953dfdbaad7b696",
+      "cost_usd": 0.048405,
+      "replayed": false
+    }
+  ],
+  "gemini_calls": 5,
+  "gemini_cost_usd": 0.1462,
+  "video": "run.mp4",
+  "frames": "frames.png",
+  "video_shows": "a held-out run that passed",
+  "seconds": 147.2
+}
