@@ -123,6 +123,9 @@ What it shows:
   70%. The method is right but touchy, which usually transfers badly to hardware.
 - **Everything is simulation.** The real arm sags about 1 cm below its commands, sees objects only from the overhead camera,
   and its jaw friction is unknown. Expect lower numbers on hardware, most of all for grasps.
+- **On the real arm an object's height is Gemini's guess from the overhead picture.** Plans aim at an object's top or
+  centre, so a height guess that is 1–2 cm off moves the grip by that much. Practice covers about 6% error in size. Check
+  the heights `rocky --backend real scan` reports before trying a grasp, the can most of all.
 - **`rocky do` has never run on the real arm.** The path is written (scan the mat, rehearse in sim from the arm's current
   joints, run through the shim only if the rehearsal passes), and tested in sim only.
 - **The pen is imagined.** An imagined object never moves the real arm. A real pen has to be on the mat and found by the scan.

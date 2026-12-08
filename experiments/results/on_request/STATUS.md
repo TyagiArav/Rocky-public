@@ -101,7 +101,7 @@ That routine was written by Claude, which is what Arav objected to; the plan des
   the stacking plan passes 37 of 40 setups spread over +-1 cm.
 - Next: add the table to REPORT.md, adopt re-tuned plans where they help, commit. Gemini: at most $0.70 more tonight.
 
-## 03:05 — stress test done
+## 02:40 — stress test done
 - Results in `stress.json` and REPORT.md ("Which plans should survive the real arm"). Six re-tuned plans adopted into the library.
 - `rocky do` on the real arm now practises (learning and recheck) with +-0.5 cm of height error (`REAL_HEIGHT_ERROR_M`).
 - Possible next steps, none started: Gemini revision under height error for the fragile plans (two moves, block to marker);
