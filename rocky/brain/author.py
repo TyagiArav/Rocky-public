@@ -49,6 +49,7 @@ MIN_SUCCESS, HELDOUT_N, PRACTICE_N = 0.6, 200, 24
 PRACTICE_SEED, TUNE_SEED, HELDOUT_SEED = 50_000, 60_000, 70_000
 IMAGINED_SIZE_M = (0.004, 0.08)  # half-extents an imagined object may have
 GOOD_ENOUGH = 0.9  # practice success at which revising stops
+REAL_HEIGHT_ERROR_M = 0.005  # practice for a real arm: its tip hangs low and the table's height is a measurement
 _ENVS: dict = {}
 
 TASK_PROMPT = """\
@@ -523,7 +524,7 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
            out_dir: Path | None = None, name: str | None = None, workers: int | None = None, max_revisions: int = 4,
            practice_n: int = PRACTICE_N, heldout_n: int = HELDOUT_N, min_success: float = MIN_SUCCESS,
            max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, do_tune: bool = True, task: dict | None = None,
-           seed_plans: list[dict] | None = None, experience: str = "", log=print) -> dict:
+           seed_plans: list[dict] | None = None, experience: str = "", height_error_m: float = 0.0, log=print) -> dict:
     """Read the command, have Gemini write and revise a plan in sim, tune it, score it on held-out setups.
 
     `task` (a saved reading of the command) and `seed_plans` (plans Gemini wrote for it earlier, e.g. at another
@@ -538,6 +539,8 @@ def author(command: str, objects: list[dict], table_z: float, client, image_png:
     env_kwargs = dict(objects=[{k: v for k, v in o.items() if k in ("name", "shape", "size", "pos", "yaw", "mass", "friction", "rgba")} for o in scene],
                       table_z=float(table_z), marker=list(marker) if marker is not None else None,
                       max_joint_speed=float(max_joint_speed), control_dt=float(control_dt))
+    if height_error_m:  # practise with the table up to this much higher or lower than the robot is told (a real arm sags)
+        env_kwargs["randomization"] = dict(height_error_m=float(height_error_m))
     base = PLAN_PROMPT.format(command=command, scene=describe_scene(scene, marker),
                               goal="\n".join(f"- {json.dumps(g)}" for g in required), language=P.LANGUAGE,
                               experience=experience,
@@ -771,6 +774,8 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
         scene += [dict(o) for o in entry["objects"] if o.get("imagined")]
         kw = dict(objects=[{k: v for k, v in o.items() if k in ("name", "shape", "size", "pos", "yaw", "mass", "friction")} for o in scene],
                   table_z=float(table_z), marker=marker, max_joint_speed=speed, control_dt=dt)
+        if real:
+            kw["randomization"] = dict(height_error_m=REAL_HEIGHT_ERROR_M)
         with ProcessPoolExecutor(max_workers=author_kwargs.get("workers") or max(1, (os.cpu_count() or 4) - 2)) as pool:
             now = summarize(practise(entry["plan"], (entry["goal"], tuple(entry.get("beyond") or [])), make_configs(recheck_n, PRACTICE_SEED, kw), kw, pool, detail=False))
         log(f"stored plan for this command: {now['success']:.0%} of {recheck_n} practice runs on the table as it is now")
@@ -782,6 +787,7 @@ def do(command: str, robot, client, image_png: bytes | None = None, execute: boo
             before_learning()
         report = author(command, objects, table_z, client, image_png, marker=marker, max_joint_speed=speed, control_dt=dt, log=log,
                         experience=experience(command, objects, library) if library else "",
+                        **({"height_error_m": REAL_HEIGHT_ERROR_M} if real and "height_error_m" not in author_kwargs else {}),
                         out_dir=RESULTS / "do" / re.sub(r"[^a-z0-9]+", "_", command.lower()).strip("_")[:60], **author_kwargs)
         out.update(practice=dict(success=report.get("success"), heldout_n=report.get("heldout_n"), revisions=report.get("revisions"),
                                  gemini_cost_usd=report.get("gemini_cost_usd"), seconds=report.get("seconds")),

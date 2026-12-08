@@ -78,6 +78,42 @@ One example all the way through, **"crush the soda can and move it to the right 
 | Earlier methods help with new commands | Two commands failed from scratch (59%, 51%). With the library's plans for the same objects in the prompt, the double tap's first plan passed 24 of 24 practice runs (88% held-out) and the can lift reached 70% | One trial each: a lead, not a proof |
 | The pen tap was Gemini's idea | Pick from above, turn the wrist so the pen stands on end, tap the end | Observed |
 
+## Which plans should survive the real arm
+
+The real arm hangs about 1 cm below its commands, and the table's height is a measurement. So each stored plan was run
+again with the table a fixed amount higher or lower than the robot is told (100 setups each), and then on 200 held-out
+setups with the error spread anywhere within ±1 cm. No Gemini calls; only the plans' numbers were re-tuned.
+
+| # | Command | Table 1 cm lower | Exact | Table 0.5 cm higher | Table 1 cm higher | Spread ±1 cm, as stored | Spread ±1 cm, re-tuned |
+|---|---|---|---|---|---|---|---|
+| 05 | Knock the can over | 99% | 97% | 96% | 94% | 98% | 98% |
+| 08 | Hold the ball up | 89% | 97% | 93% | 94% | 96% | **99%** |
+| 04 | Block onto the charger | 91% | 96% | 92% | 84% | 90% | 90% |
+| 09 | Touch the cup | 13% | 99% | 97% | 93% | 84% | **96%** |
+| 03 | Can 5 cm right | 55% | 78% | 74% | 60% | 72% | **84%** |
+| 02 | Charger 3 cm right (push) | 98% | 97% | 19% | 21% | 78% | 76% |
+| 10 | Tap block twice on charger | 91% | 95% | 85% | 0% | 70% | **74%** |
+| 06 | Block to the marker | 91% | 90% | 90% | 0% | 68% | 69% |
+| 07 | Box next to the can (push) | 71% | 80% | 38% | 48% | 68% | 66% |
+| 12 | Lift the can, put it back | 30% | 73% | 63% | 40% | 60% | **65%** |
+| 01 | Pen tap (imagined pen) | 0% | 97% | 100% | 1% | 45% | **60%** |
+| 11 | Cup away, block left | 77% | 90% | 1% | 0% | 54% | 55% |
+
+How to read it: "table higher" is the arm hanging low. A plan that stays high in that column should cope with sag.
+Bold means the re-tuned plan gained 3 points or more and replaced the stored one in the library.
+
+What it shows:
+
+- **Knock the can, hold the ball, block onto the charger and touch the cup barely care about height.** These are the best
+  bets for the morning.
+- **The failures with the table higher are mostly the jaw tips grazing the table, not the task failing.** A graze counts as
+  failure here. In the sim, both push plans graze when the arm is 0.5 cm low. The scripted push has worked on the real arm
+  anyway, because straight moves there lean against the sag using the joint readings; the sim stress test has no such help,
+  so it is harsher than the arm for anything built on straight moves. That is an assumption, not a measurement.
+- **Thin objects are the hard case.** The pen is 0.8 cm thick; 1 cm of height error either misses it or hits the table.
+- **From now on `rocky do` on the real arm practises with ±0.5 cm of height error**, so a newly learned plan has to tolerate
+  it before it is stored.
+
 ## What does not work yet
 
 - **Two scores are second attempts.** The double tap (88%) and the can lift (70%) failed from scratch and were learned
@@ -107,8 +143,8 @@ uv run rocky --backend real do "move the charging block to the right 3 centimete
 
 1. **Charger 3 cm right.** One step, and it is the scripted push that already works on the arm. Add `--dry-run` first to
    see the plan without moving.
-2. **Touch the top of the cup**, then **knock the can over.** No grasp needed.
-3. **Red block onto the marker or the charger.** First real grasp from a plan.
+2. **Knock the can over**, then **touch the top of the cup.** No grasp needed, and the least sensitive to height error.
+3. **Red block onto the charger.** First real grasp from a plan; held up at every height error tested.
 4. **Move the can 5 cm right.** Likeliest to fail; worth watching closely.
 
 What would change this order: if the scan gives poor object heights (plans use the object's top), start with the push and

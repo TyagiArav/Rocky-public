@@ -31,6 +31,7 @@ DEFAULT_RANDOMIZATION = dict(
     grip_torque=(1.0, 3.35),  # N m; the real gripper is limited to about half its rating
     seen_xy_m=0.004, seen_size=0.06, seen_yaw=0.08,  # errors in what the skill is told
     home_noise=0.05,
+    height_error_m=0.0,  # the table and what is on it sit up to this much higher or lower than the robot is told
 )
 COLOURS = ((0.85, 0.2, 0.2, 1), (0.2, 0.45, 0.85, 1), (0.2, 0.7, 0.3, 1), (0.9, 0.7, 0.1, 1), (0.6, 0.3, 0.7, 1), (0.9, 0.9, 0.9, 1))
 
@@ -52,13 +53,16 @@ class TaskSim(SimBackend):
     name = "sim"
 
     def __init__(self, objects: list[dict], table_z: float = 0.0, marker=None, randomization: dict | None = None,
-                 max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05):
+                 max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, height_error_m: float = 0.0):
+        """`height_error_m` is a stress test for the real arm: the table and everything on it sit this much higher than the
+        robot is told (as when the arm sags below its commands or the table's height was measured wrong)."""
         self.rand = {**DEFAULT_RANDOMIZATION, **(randomization or {})}
         self.objects = [dict(o) for o in objects]
         specs = [ObjectSpec(name=o["name"], shape=o["shape"], size=tuple(float(v) for v in o["size"]), pos=tuple(o["pos"]),
                             rgba=tuple(o.get("rgba") or COLOURS[i % len(COLOURS)])) for i, o in enumerate(self.objects)]
         scene = SceneSpec(objects=specs, target=tuple(marker) if marker is not None else None, interaction="pick_place", table_z=table_z)
         super().__init__(scene, control_dt=control_dt, max_joint_speed=max_joint_speed)
+        self._fixed_error, self.height_error, self._true_z = float(height_error_m), 0.0, float(table_z)
         m = self.model
         self._names = [o["name"] for o in self.objects]
         self._adr = {n: (m.joint(f"{n}_joint").qposadr[0], m.joint(f"{n}_joint").dofadr[0]) for n in self._names}
@@ -105,7 +109,8 @@ class TaskSim(SimBackend):
                 break
         else:
             raise RuntimeError("could not place the scene's objects apart; they start too close together")
-        return dict(objects=placed, grip_torque=float(rng.uniform(*r["grip_torque"])), home_noise=(rng.uniform(-1, 1, 5) * r["home_noise"]).tolist())
+        return dict(objects=placed, grip_torque=float(rng.uniform(*r["grip_torque"])), home_noise=(rng.uniform(-1, 1, 5) * r["home_noise"]).tolist(),
+                    height_error=float(rng.uniform(-1, 1) * r["height_error_m"]))
 
     def nominal_config(self) -> dict:
         """The scene exactly as described, told to the skill without error."""
@@ -120,6 +125,10 @@ class TaskSim(SimBackend):
         cfg = config or self.sample_config(self._rng)
         self.config = cfg
         mujoco.mj_resetData(self.model, self.data)
+        # the robot and its shim go by the height they were told; the table itself may be a little off that
+        self.height_error = self._fixed_error + float(cfg.get("height_error", 0.0))
+        self._true_z = self.table_z + self.height_error
+        self.model.geom_pos[self._table][2] = self._true_z
         tallest = 0.0
         self._seen = {}
         for o in self.objects:
@@ -127,7 +136,7 @@ class TaskSim(SimBackend):
             half = np.asarray(c["half_size"], dtype=float)
             set_object_properties(self.model, o["name"], o["shape"], shape_size(o["shape"], half), c["mass"], c["friction"])
             q = self._adr[o["name"]][0]
-            self.data.qpos[q: q + 7] = [c["xy"][0], c["xy"][1], self.table_z + half[2], np.cos(c["yaw"] / 2), 0, 0, np.sin(c["yaw"] / 2)]
+            self.data.qpos[q: q + 7] = [c["xy"][0], c["xy"][1], self._true_z + half[2], np.cos(c["yaw"] / 2), 0, 0, np.sin(c["yaw"] / 2)]
             tallest = max(tallest, 2 * half[2])
             self._seen[o["name"]] = dict(xy=np.asarray(c.get("seen_xy", [0, 0]), dtype=float),
                                          size=np.asarray(c.get("seen_size", [1, 1, 1]), dtype=float), yaw=float(c.get("seen_yaw", 0.0)))
@@ -219,6 +228,7 @@ class TaskSim(SimBackend):
         p = super().locate(name)
         if name in self._seen:
             p[:2] += self._seen[name]["xy"]
+        p[2] -= self.height_error
         return p
 
     def object_spec(self, name: str) -> ObjectSpec:

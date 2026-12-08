@@ -212,3 +212,18 @@ def test_experience_offers_stored_plans_for_the_same_objects(tmp_path):
     assert "pick up the block" in text and "90%" in text and '"steps"' in text
     assert A.experience("pick up the block", [dict(BLOCK)], lib) == ""  # the same command is reused, not offered as a hint
     assert A.experience("touch the cup", [dict(BLOCK, name="cup")], lib) == ""  # nothing learned with this object yet
+
+
+def test_height_error_moves_the_table_but_not_what_the_robot_is_told():
+    env = TaskSim([dict(BLOCK)], table_z=-0.04)
+    cfg = env.nominal_config()
+    env.reset(cfg)
+    told = env.locate("block")[2]
+    env.reset(dict(cfg, height_error=0.01))
+    env.settle(0.3)
+    block = env.model.body("block").id
+    assert env.table_z == -0.04 and abs(env.data.geom_xpos[env._table][2] + 0.03) < 1e-9  # the table is 1 cm higher than told
+    assert abs(env.data.xpos[block][2] - (told + 0.01)) < 2e-3 and abs(env.locate("block")[2] - told) < 2e-3  # the block too; the robot is not told
+    assert A.make_configs(3, 1, dict(objects=[dict(BLOCK)], table_z=-0.04))[0]["height_error"] == 0.0  # off unless asked for
+    spread = [c["height_error"] for c in A.make_configs(20, 1, dict(objects=[dict(BLOCK)], table_z=-0.04, randomization=dict(height_error_m=0.01)))]
+    assert max(spread) > 0.003 and min(spread) < -0.003 and all(abs(v) <= 0.01 for v in spread)

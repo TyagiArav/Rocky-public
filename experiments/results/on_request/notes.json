@@ -8,7 +8,8 @@
   "<b>Speed matters more than expected.</b> Methods practised at the simulator's default speed (1.0 rad/s) lost up to 23 points at the real arm's 0.4 rad/s. Everything below was re-practised at 0.4.",
   "<b>Tuning the numbers helps where the method is already right.</b> After Gemini settles on a method, a search adjusts its numbers (heights, insets, clearances). The can rose from 60% to 75%, the box from 76% to 82%; elsewhere it changed little.",
   "<b>The pen tap was invented, not scripted.</b> Gemini picks the pen up from above, then turns the wrist so the pen stands on end, and taps its end on the table. 98.5% of 200.",
-  "<b>What it learned before helps with what it is asked next.</b> Two commands failed when learned from scratch (59% and 51%). Shown the methods already in its library for the same objects, Gemini's first plan for the double tap passed 24 of 24 practice runs (88% held-out), and the can lift reached 70%. One trial each, so this is a lead, not a proof."
+  "<b>What it learned before helps with what it is asked next.</b> Two commands failed when learned from scratch (59% and 51%). Shown the methods already in its library for the same objects, Gemini's first plan for the double tap passed 24 of 24 practice runs (88% held-out), and the can lift reached 70%. One trial each, so this is a lead, not a proof.",
+  "<b>Most plans should tolerate the arm's sag; the stress test says which.</b> With the table up to 1 cm higher or lower than the robot is told, knock-the-can (98%), hold-the-ball (99%), block-onto-charger (90%) and touch-the-cup (96%) hold up. The pushes, the pen and the two-object move are height-sensitive (55&ndash;76%), mostly because the jaw tips graze the table. Full table in REPORT.md."
  ],
  "limits": [
   "<b>All numbers are simulation.</b> The real arm sags about 1 cm, sees objects only from the overhead camera, and its jaw friction is unknown. Expect lower on hardware.",
@@ -19,8 +20,8 @@
  ],
  "morning": [
   "Start with the push: <code>uv run rocky --backend real do \"move the charging block to the right 3 centimeters\" --gemini-mode auto --arm --max-speed 0.4</code>. It uses the scripted push that already works on the arm.",
-  "Then two that need no grasp: touch the top of the cup, and knock the can over.",
-  "Then one grasp: the red block onto the marker, or onto the charger.",
+  "Then two that need no grasp and barely care about height: knock the can over, and touch the top of the cup.",
+  "Then one grasp: the red block onto the charger (held up at every height error tested).",
   "Last, the can: move it 5 cm right. This is the likeliest to fail on hardware.",
   "Gemini budget: about $2.25 of the $5 daily limit is left in this worktree's ledger. The ten-plus stored methods cost nothing to reuse; a new command costs about $0.05 to $0.17."
  ],

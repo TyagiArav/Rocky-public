@@ -80,15 +80,29 @@ That routine was written by Claude, which is what Arav objected to; the plan des
   After pass 2: `uv run python scripts/on_request/make_report.py` (needs `notes.json` written by hand), write REPORT.md, publish the
   page from `experiments/results/on_request/page/` (artifact, publish_files), full tests, commit, push.
 
-## 01:50 — pass 2 done, report written
+## 01:45 — pass 2 done, report written
 - Pass 2 (arm speed 0.4 rad/s) finished for all twelve: ten pass, 10 (59%) and 12 (51%) fall short.
 - The random stall was a MuJoCo renderer freed by the garbage collector from a pool helper thread; fixed with `_sweep()` in
   `rocky/brain/author.py` and an explicit close in `scripts/on_request/run_examples.py`.
 - Report: `REPORT.md`; page published at https://claude.ai/artifact/GADKKRjsoVpgBEQgrryi6H (slug 7ac25d1d-15ed-4ea5-a7d2-5c408e09a2a6).
 - Gemini ledger: about $2.54 spent, keep at least $1.50 for the morning.
 
-## 02:35 — all twelve pass
+## 01:55 — all twelve pass
 - Examples 10 and 12 relearned with `--experience` (library plans for the same objects shown to Gemini): 88% and 70%.
   From-scratch attempts kept in `examples_no_experience/`.
 - All twelve plans are in `data/skills/plans.json` (copy: `plans_library.json`). Report, page and summary rebuilt and republished.
 - Gemini ledger: about $2.75 spent; keep at least $1.50 for the morning, so at most about $0.70 more tonight.
+
+## 02:25 — height-error stress test (in progress)
+- `scripts/on_request/stress.py` scores each stored plan with the table a fixed 0.5 / 1.0 cm higher or lower than the robot
+  is told, then (`--retune`) re-tunes each plan's numbers with +-1 cm of height error in practice (randomization key
+  `height_error_m`, per setup), no Gemini. Results go to `stress.json`; log in the scratchpad (`stress2.log`).
+- An earlier version of this test had a bug and showed most plans collapsing at +0.5 cm. That was wrong: checked directly,
+  the stacking plan passes 37 of 40 setups spread over +-1 cm.
+- Next: add the table to REPORT.md, adopt re-tuned plans where they help, commit. Gemini: at most $0.70 more tonight.
+
+## 03:05 — stress test done
+- Results in `stress.json` and REPORT.md ("Which plans should survive the real arm"). Six re-tuned plans adopted into the library.
+- `rocky do` on the real arm now practises (learning and recheck) with +-0.5 cm of height error (`REAL_HEIGHT_ERROR_M`).
+- Possible next steps, none started: Gemini revision under height error for the fragile plans (two moves, block to marker);
+  more example commands. Gemini: about $2.75 spent; keep $1.50 for the morning.
