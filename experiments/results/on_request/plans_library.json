@@ -1739,5 +1739,109 @@
     "heldout_success": 0.76,
     "heldout_n": 200,
     "added": "2026-12-08 10:33"
+  },
+  {
+    "command": "move the charging block to the left 4 centimeters, then touch its top",
+    "key": "move the charging block to the left 4 centimeters then touch its top",
+    "goal": [
+      {
+        "check": "moved",
+        "object": "white_power_adapter",
+        "forward_cm": 0,
+        "left_cm": 4
+      },
+      {
+        "check": "resting",
+        "object": "white_power_adapter",
+        "upright": true
+      },
+      {
+        "check": "touched",
+        "object": "white_power_adapter"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "do": "push",
+          "object": "white_power_adapter",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "centre",
+            "left_cm": 4.0
+          }
+        },
+        {
+          "do": "look"
+        },
+        {
+          "do": "posture",
+          "tilt_deg": 90,
+          "jaws": "radial"
+        },
+        {
+          "do": "open",
+          "cm": 0.0
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "top",
+            "up_cm": 4.0
+          },
+          "path": "over"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "top",
+            "up_cm": 0.2
+          },
+          "path": "line"
+        },
+        {
+          "do": "move",
+          "to": {
+            "at": "white_power_adapter",
+            "part": "top",
+            "up_cm": 4.0
+          },
+          "path": "line"
+        }
+      ]
+    },
+    "table_z": -0.042,
+    "beyond": [],
+    "marker": null,
+    "objects": [
+      {
+        "name": "white_power_adapter",
+        "shape": "box",
+        "size": [
+          0.03367480517973734,
+          0.026674056691189746,
+          0.015
+        ],
+        "pos": [
+          0.24443320373975083,
+          -0.011474141957852627
+        ],
+        "yaw": 0.05783933150266796,
+        "mass": [
+          0.05,
+          0.1
+        ],
+        "friction": [
+          0.4,
+          0.7
+        ],
+        "imagined": false
+      }
+    ],
+    "heldout_success": 0.975,
+    "heldout_n": 200,
+    "added": "2026-12-08 10:44"
   }
 ]

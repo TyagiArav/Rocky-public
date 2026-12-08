@@ -285,3 +285,17 @@ def test_ready_brings_the_arm_from_rest_to_the_pose_plans_are_practised_from():
     assert np.allclose(env.joints()[:5], practised_from[:5], atol=0.06) and env.ee_pos()[2] - env.table_z > 0.144
     env.settle(0.3)
     assert np.linalg.norm(env.locate("can")[:2] - can["pos"]) < 0.005  # and the can was not touched on the way up
+
+
+def test_touched_measures_from_when_the_last_touch_began():
+    def trace(pos, touch):
+        return dict(objects=dict(block=dict(pos=[[x, 0.0, 0.0] for x in pos], up=[1.0] * len(pos), arm_touch=touch)))
+
+    still = trace([0.20] * 6, [0, 0, 1, 1, 0, 0])
+    assert checks.touched(still, "block")["ok"]
+    shoved = trace([0.20, 0.20, 0.21, 0.23, 0.24, 0.24], [0, 0, 1, 1, 0, 0])  # the touch itself moved it 4 cm
+    assert not checks.touched(shoved, "block")["ok"]
+    moved_then_touched = trace([0.20, 0.22, 0.24, 0.24, 0.24, 0.24, 0.24], [0, 1, 1, 0, 0, 1, 0])  # pushed 4 cm, let go, then touched
+    out = checks.touched(moved_then_touched, "block")
+    assert out["ok"] and out["value"] == 0.0
+    assert not checks.touched(trace([0.20] * 4, [0, 0, 0, 0]), "block")["ok"]  # never touched

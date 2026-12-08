@@ -116,7 +116,7 @@ What it shows:
 
 ## On the real arm (8 December, morning)
 
-Six typed commands went to the real arm at 0.4 rad/s. Three did what was asked, one failed on the arm, one failed
+Seven typed commands went to the real arm at 0.4 rad/s. Four did what was asked, one failed on the arm, one failed
 before the fixes below, and one was refused in sim so the arm never moved.
 
 | # | Command | Plan Gemini chose | What happened on the arm |
@@ -127,8 +127,14 @@ before the fixes below, and one was refused in sim so the arm never moved.
 | 4 | touch the top of the charging block without moving it | closed jaws straight down | **Worked.** Side camera shows the touch; overhead camera measured 0.0 cm of movement. |
 | 5 | pick up the charging block and hold it up | none good enough | **Refused.** Best plan passed 42% of 200 held-out sim runs (needs 60%), so the arm did not move. |
 | 6 | move the charging block to the right 3 centimeters (again) | stored push, reused | **Worked.** 0.75 cm from the asked spot, confirmed by the command's own camera check. |
+| 7 | move the charging block to the left 4 centimeters, then touch its top | push, look, touch (7 steps) | **Worked.** 1.4 cm from the asked spot (limit 1.6 cm, so only just), then the side camera shows the touch. |
+
+A push "away from you 4 centimeters" was planned (76% held-out) but not run: the charger would have stopped about
+1 cm from the pen, which the tracker cannot see and the rehearsal does not know about.
 
 ![The charger push, before and after](real/charger_right.jpg)
+
+![Move left, then touch](real/left_then_touch.jpg)
 
 ![The can: gripped, carried, set down, and falling as the jaws open](real/can_left.jpg)
 
@@ -156,6 +162,10 @@ before the fixes below, and one was refused in sim so the arm never moved.
   The height matters twice for a tall object: for the grip, and because the overhead camera sits only 43.5 cm up, so a
   tall object's top appears far from its base. Four scans gave 15, 14, 12 and 14.5 cm, so it is still a guess, not a
   measurement; the side camera is not calibrated to the table.
+- **The "touched" check was wrong for a command with two parts.** It measured how far the object ended from where the
+  episode began, so "move it 4 cm, then touch it" could never pass: six plans scored 0% and 24 cents were spent
+  before I saw why. It now measures from where the object was when the last touch began; the same command then
+  passed 98% of 200 held-out setups with Gemini's first plan.
 - **A dark can shows the overhead camera only its lid.** Its radius came out 2.0 cm; Gemini's wider box is now used
   for a standing cylinder when larger (2.9 cm).
 
@@ -169,7 +179,7 @@ before the fixes below, and one was refused in sim so the arm never moved.
 - **A missed grasp does not stop a plan** (trial 1). The check-and-retry work is in another branch.
 - **The pen cannot be followed**: it is too thin and too dark for the overhead tracker.
 - **Cost of a new command varies a lot**: 2 cents when the first plan works, 16 to 18 cents when four revisions are
-  needed. The morning used $0.82 of Gemini.
+  needed. The morning used about $1.10 of Gemini.
 
 ## What does not work yet
 

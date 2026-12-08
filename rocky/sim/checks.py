@@ -142,10 +142,18 @@ def undisturbed(trace, object):
 
 
 def touched(trace, object):
-    """The gripper touched the object and left it where it was."""
+    """The gripper touched the object and that touch left it where it was. The distance is measured from where the
+    object was when the last touch began, so "move it, then touch it" can pass: the move is not held against the touch."""
     o = _obj(trace, object)
-    hit = bool(np.any(o["arm_touch"]))
-    err = float(np.linalg.norm(np.asarray(o["pos"][-1]) - np.asarray(o["pos"][0]))) * 100
+    touch = np.asarray(o["arm_touch"], dtype=bool)
+    hit = bool(np.any(touch))
+    began = 0
+    if hit:
+        last = int(np.flatnonzero(touch)[-1])
+        gaps = np.flatnonzero(~touch[:last])
+        began = int(gaps[-1]) + 1 if len(gaps) else 0
+    began = min(began, len(o["pos"]) - 1)
+    err = float(np.linalg.norm(np.asarray(o["pos"][-1]) - np.asarray(o["pos"][began]))) * 100
     ok = hit and err <= 1.5 and o["up"][-1] >= UPRIGHT_COS
     return dict(ok=ok, value=round(err, 2), unit="cm moved (touched: %s)" % ("yes" if hit else "no"), limit=1.5,
                 grade=(0.5 if hit else 0.0) + 0.5 * _grade(err, 1.5, 5.0))
