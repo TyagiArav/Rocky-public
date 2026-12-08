@@ -1,0 +1,1012 @@
+{
+ "n": 200,
+ "speed_rad_s": 0.4,
+ "control_dt": 0.05,
+ "heldout_seed": 70000,
+ "disturb_seed": 80000,
+ "max_retries": 3,
+ "rows": [
+  {
+   "command": "Imagine there's a pen on the desk. Pick up the pen and tap it on the table.",
+   "nudged_object": "pen",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.985,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 29.5,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.985,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 29.5,
+     "checks_fired": {}
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.48,
+     "disturbed": 190,
+     "success_when_disturbed": 0.4526,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 29.22,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.84,
+     "disturbed": 190,
+     "success_when_disturbed": 0.8316,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.845,
+     "runs_with_a_retry": 141,
+     "gave_up": 6,
+     "mean_seconds": 34.45,
+     "checks_fired": {
+      "moved": 104,
+      "empty": 63,
+      "dropped": 8,
+      "loose": 3
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.24,
+     "disturbed": 200,
+     "success_when_disturbed": 0.24,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 29.06,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.405,
+     "disturbed": 200,
+     "success_when_disturbed": 0.405,
+     "runs_with_arm_table_contact": 31,
+     "mean_retries": 1.08,
+     "runs_with_a_retry": 166,
+     "gave_up": 2,
+     "mean_seconds": 43.86,
+     "checks_fired": {
+      "dropped": 171,
+      "loose": 38,
+      "empty": 46,
+      "moved": 1
+     }
+    }
+   }
+  },
+  {
+   "command": "move the charging block to the right 3 centimeters.",
+   "nudged_object": "charger",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.965,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 9.23,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.965,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 9.24,
+     "checks_fired": {}
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.19,
+     "disturbed": 193,
+     "success_when_disturbed": 0.1606,
+     "runs_with_arm_table_contact": 3,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 17.7,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.71,
+     "disturbed": 193,
+     "success_when_disturbed": 0.6995,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.61,
+     "runs_with_a_retry": 122,
+     "gave_up": 0,
+     "mean_seconds": 12.75,
+     "checks_fired": {
+      "moved": 122
+     }
+    }
+   }
+  },
+  {
+   "command": "crush the soda can and move it to the right 5 centimeters.",
+   "nudged_object": "can",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.83,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 26.97,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.835,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.235,
+     "runs_with_a_retry": 28,
+     "gave_up": 6,
+     "mean_seconds": 28.64,
+     "checks_fired": {
+      "dropped": 8,
+      "loose": 11,
+      "misplaced": 12,
+      "empty": 33
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.185,
+     "disturbed": 188,
+     "success_when_disturbed": 0.1383,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 31.66,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.455,
+     "disturbed": 188,
+     "success_when_disturbed": 0.4255,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 1.385,
+     "runs_with_a_retry": 173,
+     "gave_up": 31,
+     "mean_seconds": 39.81,
+     "checks_fired": {
+      "empty": 197,
+      "loose": 9,
+      "misplaced": 19,
+      "moved": 76,
+      "dropped": 16
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.39,
+     "disturbed": 187,
+     "success_when_disturbed": 0.4171,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 26.99,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.44,
+     "disturbed": 187,
+     "success_when_disturbed": 0.4706,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 1.085,
+     "runs_with_a_retry": 116,
+     "gave_up": 47,
+     "mean_seconds": 36.65,
+     "checks_fired": {
+      "dropped": 39,
+      "misplaced": 70,
+      "loose": 49,
+      "empty": 155
+     }
+    }
+   }
+  },
+  {
+   "command": "pick up the red block and put it on top of the charging block.",
+   "nudged_object": "block",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.935,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 16.31,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.985,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.08,
+     "runs_with_a_retry": 14,
+     "gave_up": 0,
+     "mean_seconds": 19.79,
+     "checks_fired": {
+      "dropped": 7,
+      "empty": 8,
+      "loose": 2,
+      "misplaced": 1
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.235,
+     "disturbed": 194,
+     "success_when_disturbed": 0.2113,
+     "runs_with_arm_table_contact": 1,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 17.43,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.96,
+     "disturbed": 194,
+     "success_when_disturbed": 0.9588,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.92,
+     "runs_with_a_retry": 161,
+     "gave_up": 1,
+     "mean_seconds": 26.81,
+     "checks_fired": {
+      "empty": 108,
+      "loose": 4,
+      "misplaced": 4,
+      "moved": 64,
+      "dropped": 9
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.25,
+     "disturbed": 194,
+     "success_when_disturbed": 0.2577,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 16.67,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.765,
+     "disturbed": 193,
+     "success_when_disturbed": 0.7617,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 1.1,
+     "runs_with_a_retry": 179,
+     "gave_up": 8,
+     "mean_seconds": 34.98,
+     "checks_fired": {
+      "dropped": 159,
+      "misplaced": 30,
+      "empty": 39,
+      "loose": 23
+     }
+    }
+   }
+  },
+  {
+   "command": "knock the soda can over.",
+   "nudged_object": "can",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.97,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 8.55,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.97,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 8.55,
+     "checks_fired": {}
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.82,
+     "disturbed": 198,
+     "success_when_disturbed": 0.8182,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 8.92,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.895,
+     "disturbed": 198,
+     "success_when_disturbed": 0.8939,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.55,
+     "runs_with_a_retry": 110,
+     "gave_up": 0,
+     "mean_seconds": 8.82,
+     "checks_fired": {
+      "moved": 110
+     }
+    }
+   }
+  },
+  {
+   "command": "pick up the red block and set it down on the marker.",
+   "nudged_object": "block",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.9,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 24.37,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.895,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.13,
+     "runs_with_a_retry": 15,
+     "gave_up": 5,
+     "mean_seconds": 29.36,
+     "checks_fired": {
+      "empty": 28,
+      "dropped": 2,
+      "misplaced": 1
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.205,
+     "disturbed": 191,
+     "success_when_disturbed": 0.1832,
+     "runs_with_arm_table_contact": 6,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 25.36,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.88,
+     "disturbed": 191,
+     "success_when_disturbed": 0.8901,
+     "runs_with_arm_table_contact": 4,
+     "mean_retries": 0.93,
+     "runs_with_a_retry": 168,
+     "gave_up": 7,
+     "mean_seconds": 34.5,
+     "checks_fired": {
+      "moved": 101,
+      "empty": 84,
+      "misplaced": 5,
+      "dropped": 3
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.02,
+     "disturbed": 188,
+     "success_when_disturbed": 0.0213,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 24.42,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.53,
+     "disturbed": 188,
+     "success_when_disturbed": 0.5638,
+     "runs_with_arm_table_contact": 9,
+     "mean_retries": 1.17,
+     "runs_with_a_retry": 199,
+     "gave_up": 11,
+     "mean_seconds": 46.4,
+     "checks_fired": {
+      "dropped": 185,
+      "empty": 50,
+      "loose": 11,
+      "misplaced": 10
+     }
+    }
+   }
+  },
+  {
+   "command": "slide the cardboard box over next to the soda can without knocking the can over.",
+   "nudged_object": "box",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.815,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 4,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 16.16,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.81,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 6,
+     "mean_retries": 0.065,
+     "runs_with_a_retry": 8,
+     "gave_up": 1,
+     "mean_seconds": 19.5,
+     "checks_fired": {
+      "misplaced": 12,
+      "moved": 2
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.62,
+     "disturbed": 193,
+     "success_when_disturbed": 0.6166,
+     "runs_with_arm_table_contact": 16,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 23.09,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.605,
+     "disturbed": 193,
+     "success_when_disturbed": 0.601,
+     "runs_with_arm_table_contact": 13,
+     "mean_retries": 0.44,
+     "runs_with_a_retry": 80,
+     "gave_up": 0,
+     "mean_seconds": 26.35,
+     "checks_fired": {
+      "misplaced": 18,
+      "moved": 70
+     }
+    }
+   }
+  },
+  {
+   "command": "pick up the ball and hold it up in the air.",
+   "nudged_object": "ball",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.99,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 9.81,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.99,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 9.81,
+     "checks_fired": {}
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.245,
+     "disturbed": 193,
+     "success_when_disturbed": 0.2176,
+     "runs_with_arm_table_contact": 1,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 11.04,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.96,
+     "disturbed": 193,
+     "success_when_disturbed": 0.9585,
+     "runs_with_arm_table_contact": 1,
+     "mean_retries": 0.76,
+     "runs_with_a_retry": 152,
+     "gave_up": 0,
+     "mean_seconds": 17.26,
+     "checks_fired": {
+      "empty": 117,
+      "moved": 23,
+      "dropped": 12
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.0,
+     "disturbed": 200,
+     "success_when_disturbed": 0.0,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 9.81,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.64,
+     "disturbed": 200,
+     "success_when_disturbed": 0.64,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.665,
+     "runs_with_a_retry": 133,
+     "gave_up": 0,
+     "mean_seconds": 15.99,
+     "checks_fired": {
+      "dropped": 133,
+      "loose": 1
+     }
+    }
+   }
+  },
+  {
+   "command": "touch the top of the cup but don't move it.",
+   "nudged_object": "cup",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.98,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 6.86,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.98,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 6.86,
+     "checks_fired": {}
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.74,
+     "disturbed": 200,
+     "success_when_disturbed": 0.74,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 6.37,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.825,
+     "disturbed": 200,
+     "success_when_disturbed": 0.825,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.435,
+     "runs_with_a_retry": 87,
+     "gave_up": 0,
+     "mean_seconds": 7.76,
+     "checks_fired": {
+      "moved": 87
+     }
+    }
+   }
+  },
+  {
+   "command": "move the cup 6 centimeters away from you and the red block 4 centimeters to the left.",
+   "nudged_object": "block",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.84,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 25.45,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.87,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.215,
+     "runs_with_a_retry": 28,
+     "gave_up": 6,
+     "mean_seconds": 29.07,
+     "checks_fired": {
+      "loose": 5,
+      "misplaced": 6,
+      "empty": 32,
+      "dropped": 11
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.225,
+     "disturbed": 196,
+     "success_when_disturbed": 0.2092,
+     "runs_with_arm_table_contact": 3,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 26.41,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.61,
+     "disturbed": 196,
+     "success_when_disturbed": 0.602,
+     "runs_with_arm_table_contact": 4,
+     "mean_retries": 0.905,
+     "runs_with_a_retry": 155,
+     "gave_up": 4,
+     "mean_seconds": 33.52,
+     "checks_fired": {
+      "moved": 64,
+      "empty": 103,
+      "dropped": 14,
+      "loose": 3,
+      "misplaced": 4
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.41,
+     "disturbed": 200,
+     "success_when_disturbed": 0.41,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 26.86,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.65,
+     "disturbed": 200,
+     "success_when_disturbed": 0.65,
+     "runs_with_arm_table_contact": 2,
+     "mean_retries": 1.455,
+     "runs_with_a_retry": 197,
+     "gave_up": 36,
+     "mean_seconds": 37.75,
+     "checks_fired": {
+      "dropped": 203,
+      "loose": 5,
+      "misplaced": 7,
+      "empty": 117
+     }
+    }
+   }
+  },
+  {
+   "command": "pick up the red block and tap it twice on the charging block, then put it back down on the table.",
+   "nudged_object": "block",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.925,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 5,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 31.54,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.96,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 3,
+     "mean_retries": 0.13,
+     "runs_with_a_retry": 16,
+     "gave_up": 3,
+     "mean_seconds": 34.89,
+     "checks_fired": {
+      "empty": 24,
+      "moved": 3,
+      "misplaced": 2
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.23,
+     "disturbed": 191,
+     "success_when_disturbed": 0.1937,
+     "runs_with_arm_table_contact": 13,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 30.47,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.92,
+     "disturbed": 191,
+     "success_when_disturbed": 0.9162,
+     "runs_with_arm_table_contact": 3,
+     "mean_retries": 0.88,
+     "runs_with_a_retry": 167,
+     "gave_up": 2,
+     "mean_seconds": 40.54,
+     "checks_fired": {
+      "moved": 88,
+      "empty": 85,
+      "misplaced": 2,
+      "dropped": 3
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.55,
+     "disturbed": 187,
+     "success_when_disturbed": 0.5882,
+     "runs_with_arm_table_contact": 12,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 31.67,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.69,
+     "disturbed": 187,
+     "success_when_disturbed": 0.7005,
+     "runs_with_arm_table_contact": 9,
+     "mean_retries": 0.735,
+     "runs_with_a_retry": 107,
+     "gave_up": 10,
+     "mean_seconds": 47.11,
+     "checks_fired": {
+      "dropped": 87,
+      "empty": 58,
+      "loose": 9,
+      "misplaced": 11,
+      "moved": 1
+     }
+    }
+   }
+  },
+  {
+   "command": "lift the soda can up and put it back down where it was.",
+   "nudged_object": "can",
+   "calm": {
+    "plain": {
+     "n": 200,
+     "success": 0.69,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 25.38,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.71,
+     "disturbed": 0,
+     "success_when_disturbed": null,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.585,
+     "runs_with_a_retry": 52,
+     "gave_up": 27,
+     "mean_seconds": 32.76,
+     "checks_fired": {
+      "dropped": 116,
+      "empty": 23,
+      "loose": 16,
+      "misplaced": 5
+     }
+    }
+   },
+   "nudge": {
+    "plain": {
+     "n": 200,
+     "success": 0.03,
+     "disturbed": 198,
+     "success_when_disturbed": 0.0253,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 27.42,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.235,
+     "disturbed": 198,
+     "success_when_disturbed": 0.2323,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 1.61,
+     "runs_with_a_retry": 191,
+     "gave_up": 37,
+     "mean_seconds": 42.05,
+     "checks_fired": {
+      "dropped": 121,
+      "empty": 182,
+      "loose": 11,
+      "misplaced": 8,
+      "moved": 48
+     }
+    }
+   },
+   "drop": {
+    "plain": {
+     "n": 200,
+     "success": 0.025,
+     "disturbed": 160,
+     "success_when_disturbed": 0.0312,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 0.0,
+     "runs_with_a_retry": 0,
+     "gave_up": 0,
+     "mean_seconds": 24.6,
+     "checks_fired": {}
+    },
+    "checked": {
+     "n": 200,
+     "success": 0.445,
+     "disturbed": 160,
+     "success_when_disturbed": 0.5312,
+     "runs_with_arm_table_contact": 0,
+     "mean_retries": 1.7,
+     "runs_with_a_retry": 197,
+     "gave_up": 50,
+     "mean_seconds": 44.34,
+     "checks_fired": {
+      "dropped": 287,
+      "empty": 98,
+      "loose": 11,
+      "misplaced": 5
+     }
+    }
+   }
+  }
+ ]
+}

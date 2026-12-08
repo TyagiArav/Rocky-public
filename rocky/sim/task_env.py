@@ -53,9 +53,12 @@ class TaskSim(SimBackend):
     name = "sim"
 
     def __init__(self, objects: list[dict], table_z: float = 0.0, marker=None, randomization: dict | None = None,
-                 max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, height_error_m: float = 0.0):
+                 max_joint_speed: float = START_SPEED_CAP, control_dt: float = 0.05, height_error_m: float = 0.0,
+                 occlusion: bool = False):
         """`height_error_m` is a stress test for the real arm: the table and everything on it sit this much higher than the
-        robot is told (as when the arm sags below its commands or the table's height was measured wrong)."""
+        robot is told (as when the arm sags below its commands or the table's height was measured wrong).
+        `occlusion` makes `can_see` honest about the overhead camera: an object under the arm is not seen."""
+        self.occlusion = bool(occlusion)
         self.rand = {**DEFAULT_RANDOMIZATION, **(randomization or {})}
         self.objects = [dict(o) for o in objects]
         specs = [ObjectSpec(name=o["name"], shape=o["shape"], size=tuple(float(v) for v in o["size"]), pos=tuple(o["pos"]),
@@ -71,6 +74,10 @@ class TaskSim(SimBackend):
         self._geom_jaw = {g: jaw_ids.index(m.geom_bodyid[g]) for g in range(m.ngeom) if m.geom_bodyid[g] in jaw_ids}
         self._table = m.geom("table").id
         self._gripper_act = m.actuator("gripper").id
+        self._gripper_dof = int(self.dadr[5])
+        self._camera = m.camera("overhead").id
+        self._ray_geom = np.zeros(1, dtype=np.int32)
+        self._tick, self._disturb = 0, None
         self._home = home_arm(self.kin, table_z)
         self._rng = np.random.default_rng(0)
         self._f6 = np.zeros(6)
@@ -154,7 +161,11 @@ class TaskSim(SimBackend):
         self.shim.rejections = 0
         self.plan_step = ""
         self.ee_correction = np.zeros(3)
-        self.trace = dict(dt=self.control_dt, marker=list(self.scene.target) if self.scene.target else None, arm_table_contacts=0,
+        self.data.qfrc_applied[self._gripper_dof] = 0.0
+        self._tick = 0
+        d = cfg.get("disturb")  # off unless the setup asks for one
+        self._disturb = dict(d, done=False, count=0, limp=0, torque=torque) if d else None
+        self.trace = dict(dt=self.control_dt, disturbance=None, marker=list(self.scene.target) if self.scene.target else None, arm_table_contacts=0,
                           shim_rejections=0, gripper=[], touches={}, steps={},
                           objects={o["name"]: dict(pos=[], up=[], jaw_force=[], on_table=[], on_object=[], arm_touch=[],
                                                    half_height=float(cfg["objects"][o["name"]]["half_size"][2]),
@@ -205,8 +216,96 @@ class TaskSim(SimBackend):
             span[1], span[2] = o["pos"][-1], o["up"][-1]
         t["gripper"].append(float(d.qpos[self.qadr[5]]))
         t["shim_rejections"] = int(self.shim.rejections)
+        self._tick += 1
+        if self._disturb is not None:
+            self._disturb_step(force, table)
         if self.on_frame:
             self.on_frame()
+
+    # ---- disturbances: the world changing while a plan runs (opt-in, per setup) ---------
+    def sample_disturbance(self, rng: np.random.Generator, kind: str, name: str, window: int, config: dict | None = None) -> dict | None:
+        """A disturbance for one setup, to put in its config under "disturb". It is fixed by the generator, so the same
+        seed gives the same disturbance.
+
+        "nudge": `name` is shifted 1 to 4 cm along the table at a control step drawn from [0, window), where `window` is
+                 the step at which the arm first touches it in the undisturbed run (so the nudge comes before any contact).
+        "drop":  the jaws let go of `name` once, after it has been carried for a number of control steps drawn from the
+                 middle of `window`, the number of steps it is carried in the undisturbed run."""
+        if window is None or window < 2:
+            return None
+        if kind == "drop":
+            return dict(kind="drop", object=name, after_steps=int(max(1, rng.uniform(0.15, 0.85) * window)))
+        if kind != "nudge":
+            raise ValueError(f"unknown disturbance {kind!r}")
+        placed = (config or self.config)["objects"]
+        at_step, angle, dist = int(rng.uniform(0.0, 1.0) * window), float(rng.uniform(-np.pi, np.pi)), float(rng.uniform(0.01, 0.04))
+        here, mine = np.asarray(placed[name]["xy"], dtype=float), float(np.linalg.norm(placed[name]["half_size"][:2]))
+        for turn in np.arange(0.0, 2 * np.pi, np.pi / 6):  # the first direction that keeps it on the table and off the others
+            xy = here + dist * np.array([np.cos(angle + turn), np.sin(angle + turn)])
+            clear = all(np.linalg.norm(xy - np.asarray(o["xy"])) > mine + np.linalg.norm(o["half_size"][:2]) + 0.01 for n, o in placed.items() if n != name)
+            if clear and TABLE_X[0] + 0.02 <= xy[0] <= TABLE_X[1] - 0.02 and TABLE_Y[0] + 0.02 <= xy[1] <= TABLE_Y[1] - 0.02 and np.linalg.norm(xy) > 0.13:
+                return dict(kind="nudge", object=name, at_step=at_step, shift=[float(v) for v in xy - here])
+        return None
+
+    def _disturb_step(self, force: dict, table: dict) -> None:
+        d, t = self._disturb, self.trace
+        name = d["object"]
+        o = t["objects"][name]
+        if d["limp"]:  # a drop under way: the jaws stay slack for a moment, then press again
+            d["limp"] -= 1
+            if not d["limp"]:
+                self.data.qfrc_applied[self._gripper_dof] = 0.0
+                self.model.actuator_forcerange[self._gripper_act] = [-d["torque"], d["torque"]]
+            return
+        if d["done"]:
+            return
+        if d["kind"] == "nudge" and self._tick >= d["at_step"]:
+            d["done"] = True
+            if any(o["arm_touch"]):  # too late: the arm is already on it
+                t["disturbance"] = dict(kind="nudge", object=name, applied=False)
+                return
+            q, v = self._adr[name]
+            self.data.qpos[q: q + 2] += np.asarray(d["shift"], dtype=float)
+            self.data.qvel[v: v + 6] = 0.0
+            mujoco.mj_forward(self.model, self.data)
+            own = self.model.geom(f"{name}_geom").id
+            for i in range(self.data.ncon):  # no room there (the arm or another object is in the way): leave it be
+                c = self.data.contact[i]
+                if own in (c.geom1, c.geom2) and self._table not in (c.geom1, c.geom2) and c.dist < -0.002:
+                    self.data.qpos[q: q + 2] -= np.asarray(d["shift"], dtype=float)
+                    mujoco.mj_forward(self.model, self.data)
+                    t["disturbance"] = dict(kind="nudge", object=name, applied=False)
+                    return
+            # the task is now about the object where the nudge left it: the checks measure from here
+            o["start"] = self.data.qpos[q: q + 3].tolist()
+            t["disturbance"] = dict(kind="nudge", object=name, applied=True, step=self._tick, shift=list(d["shift"]))
+        elif d["kind"] == "drop":
+            held = min(force[name]) >= checks.HELD_FORCE_N and not table[name]
+            d["count"] += int(held)
+            if d["count"] >= d["after_steps"]:
+                d["done"] = True
+                d["limp"] = max(2, int(round(0.3 / self.control_dt)))
+                self.model.actuator_forcerange[self._gripper_act] = [0.0, 0.0]
+                self.data.qfrc_applied[self._gripper_dof] = 0.25  # the jaw swings open
+                t["disturbance"] = dict(kind="drop", object=name, applied=True, step=self._tick)
+
+    def can_see(self, name: str) -> bool:
+        """Whether the overhead camera has a clear line to the object's top (always, unless built with `occlusion`).
+        A check may only use `locate` on what the camera can see; the arm hides whatever is under it."""
+        if not self.occlusion:
+            return True
+        q = self._adr[name][0]
+        top = self.data.qpos[q: q + 3] + [0.0, 0.0, self.trace["objects"][name]["half_height"]]
+        cam = self.data.cam_xpos[self._camera]
+        r = 0.5 * self.trace["objects"][name]["radius"]
+        own = self.model.geom(f"{name}_geom").id
+        for dx, dy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r)):
+            ray = top + [dx, dy, 0.0] - cam
+            dist = float(np.linalg.norm(ray))
+            hit = mujoco.mj_ray(self.model, self.data, cam, ray / dist, None, 1, -1, self._ray_geom)
+            if 0 <= hit < dist - 0.004 and self._ray_geom[0] != own:
+                return False
+        return True
 
     def settle(self, seconds: float = 0.5) -> None:
         """Hold still so things come to rest before the episode is judged."""
