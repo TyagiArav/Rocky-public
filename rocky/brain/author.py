@@ -250,14 +250,17 @@ def make_configs(n: int, seed: int, env_kwargs: dict) -> list[dict]:
     return [env.sample_config(rng) for _ in range(n)]
 
 
-def run_episode(plan: dict, goal, config: dict, env_kwargs: dict, detail: bool = True) -> dict:
+def run_episode(plan: dict, goal, config: dict, env_kwargs: dict, detail: bool = True, check: bool = False) -> dict:
+    """One run of a plan on one setup. `check` runs it with check-and-retry (rocky.skills.plan); a setup's "disturb"
+    entry, if it has one, disturbs the run (rocky.sim.task_env)."""
     goal, extra = goal if isinstance(goal, tuple) else (goal, ())
     env = _env(env_kwargs)
     env.reset(config)
+    retries, events = 0, []
     try:
-        result = P.run_plan(env, plan)
+        result = P.run_plan(env, plan, check=check)
         message, log_ = result.message, result.data.get("log", [])
-        ran = result.success
+        ran, retries, events = result.success, result.data.get("retries", 0), result.data.get("events", [])
     except Exception as exc:  # a physics blow-up or a bug: the run failed, the search goes on
         message, log_, ran = f"{type(exc).__name__}: {exc}", [], False
     try:
@@ -265,15 +268,28 @@ def run_episode(plan: dict, goal, config: dict, env_kwargs: dict, detail: bool =
     except Exception:
         pass
     out = env.judge(goal, extra)
-    out.update(ran=ran, message=message)
+    out.update(ran=ran, message=message, retries=retries, events=events, seconds=round(len(env.trace["gripper"]) * env.trace["dt"], 2),
+               disturbance=env.trace.get("disturbance"), timing=_timing(env.trace))
     if detail:
         out.update(log=log_, touches={k: sorted(v) for k, v in env.trace["touches"].items()}, steps=env.trace["steps"])
     return out
 
 
+def _timing(trace: dict) -> dict:
+    """Per object: the control step at which the arm first touched it (None if never) and how many steps it was carried
+    (held by both jaws, off the table). A disturbance is timed from these numbers of the undisturbed run."""
+    out = {}
+    for name, o in trace["objects"].items():
+        pos = np.asarray(o["pos"], dtype=float)
+        touch = np.flatnonzero(np.asarray(o["arm_touch"], dtype=bool) | (np.linalg.norm(pos - pos[0], axis=1) > 0.002))  # a light object can be knocked away between two samples
+        carried = (np.min(np.asarray(o["jaw_force"], dtype=float), axis=1) >= checks.HELD_FORCE_N) & ~np.asarray(o["on_table"], dtype=bool)
+        out[name] = dict(first_touch=int(touch[0]) if len(touch) else None, carried=int(carried.sum()))
+    return out
+
+
 def _batch(job):
-    plan, goal, configs, env_kwargs, detail = job
-    return [run_episode(plan, goal, c, env_kwargs, detail) for c in configs]
+    plan, goal, configs, env_kwargs, detail, *rest = job
+    return [run_episode(plan, goal, c, env_kwargs, detail, *rest) for c in configs]
 
 
 def _sweep() -> None:
@@ -283,13 +299,13 @@ def _sweep() -> None:
     gc.collect()
 
 
-def practise(plan: dict, goal: list, configs: list[dict], env_kwargs: dict, pool=None, detail: bool = True) -> list[dict]:
+def practise(plan: dict, goal: list, configs: list[dict], env_kwargs: dict, pool=None, detail: bool = True, check: bool = False) -> list[dict]:
     if pool is None:
-        return _batch((plan, goal, configs, env_kwargs, detail))
+        return _batch((plan, goal, configs, env_kwargs, detail, check))
     n = max(1, getattr(pool, "_max_workers", 4))
     chunks = [configs[i::n] for i in range(n) if configs[i::n]]
     _sweep()
-    parts = list(pool.map(_batch, [(plan, goal, c, env_kwargs, detail) for c in chunks]))
+    parts = list(pool.map(_batch, [(plan, goal, c, env_kwargs, detail, check) for c in chunks]))
     out = [None] * len(configs)
     for i, part in enumerate(parts):
         out[i::n] = part

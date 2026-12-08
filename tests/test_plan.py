@@ -227,3 +227,89 @@ def test_height_error_moves_the_table_but_not_what_the_robot_is_told():
     assert A.make_configs(3, 1, dict(objects=[dict(BLOCK)], table_z=-0.04))[0]["height_error"] == 0.0  # off unless asked for
     spread = [c["height_error"] for c in A.make_configs(20, 1, dict(objects=[dict(BLOCK)], table_z=-0.04, randomization=dict(height_error_m=0.01)))]
     assert max(spread) > 0.003 and min(spread) < -0.003 and all(abs(v) <= 0.01 for v in spread)
+
+
+# ---- disturbances, and check-and-retry -------------------------------------------------------------
+def _run(config, check, **env):
+    sim = TaskSim([BLOCK], table_z=TZ, **env)
+    sim.reset(config)
+    result = P.run_plan(sim, PICK, check=check)
+    sim.settle()
+    return sim, result, sim.judge(GOAL)
+
+
+def _calm():
+    sim = TaskSim([BLOCK], table_z=TZ)
+    config = sim.nominal_config()
+    sim, result, out = _run(config, False)
+    return config, A._timing(sim.trace)["block"], out
+
+
+def test_disturbances_are_off_by_default_and_reproducible():
+    config, timing, out = _calm()
+    assert out["success"] and timing["first_touch"] > 20 and timing["carried"] > 20
+    sim, result, _ = _run(config, False)
+    assert sim.trace["disturbance"] is None and result.data["retries"] == 0 and "start" not in sim.trace["objects"]["block"]
+    # the same generator seed gives the same disturbance, and the same disturbed run
+    a = sim.sample_disturbance(np.random.default_rng(5), "nudge", "block", timing["first_touch"], config)
+    b = sim.sample_disturbance(np.random.default_rng(5), "nudge", "block", timing["first_touch"], config)
+    assert a == b and 0 <= a["at_step"] < timing["first_touch"] and 0.01 <= np.linalg.norm(a["shift"]) <= 0.04
+    assert sim.sample_disturbance(np.random.default_rng(6), "nudge", "block", timing["first_touch"], config) != a
+    ends = []
+    for _ in range(2):
+        sim, _, _ = _run(dict(config, disturb=a), False)
+        assert sim.trace["disturbance"]["applied"] and sim.trace["disturbance"]["step"] == max(a["at_step"], 1)
+        ends.append(sim.trace["objects"]["block"]["pos"][-1])
+    assert ends[0] == ends[1]
+    # after a nudge the checks measure from where it left the block
+    assert np.allclose(np.subtract(sim.trace["objects"]["block"]["start"][:2], config["objects"]["block"]["xy"]), a["shift"], atol=1e-6)
+
+
+def test_a_nudged_block_is_missed_as_written_and_fetched_with_checks():
+    config, timing, _ = _calm()
+    nudge = dict(kind="nudge", object="block", at_step=timing["first_touch"] - 8, shift=[0.03, 0.02])  # late: the arm is already over it
+    _, result, out = _run(dict(config, disturb=nudge), False)
+    assert result.success and not out["success"]  # every step ran, on thin air
+    sim, result, out = _run(dict(config, disturb=nudge), True, occlusion=True)
+    assert result.data["retries"] == 1 and result.data["events"][0]["kind"] == "empty"
+    assert out["success"] and out["arm_table_contacts"] == 0, (out, result.message)
+    # an early nudge is seen from afar, before the jaws get there
+    early = dict(nudge, at_step=5)
+    sim, result, out = _run(dict(config, disturb=early), True, occlusion=True)
+    assert [e["kind"] for e in result.data["events"]] == ["moved"] and out["success"], (out, result.data["events"])
+    # with checks on and nothing disturbed, the plan runs as it always did
+    sim, result, out = _run(config, True, occlusion=True)
+    assert result.data["retries"] == 0 and out["success"]
+
+
+def test_a_dropped_block_is_picked_up_again_and_still_taken_to_the_same_place():
+    config, timing, _ = _calm()
+    drop = dict(kind="drop", object="block", after_steps=timing["carried"] // 2)
+    sim, result, out = _run(dict(config, disturb=drop), False)
+    assert sim.trace["disturbance"]["applied"] and not out["success"]
+    sim, result, out = _run(dict(config, disturb=drop), True, occlusion=True)
+    assert "dropped" in [e["kind"] for e in result.data["events"]] and 1 <= result.data["retries"] <= P.MAX_RETRIES
+    assert out["success"], (out, result.message, result.data["events"])  # "6 cm to the right" is still measured from where it first lay
+
+
+def test_the_arm_hides_what_is_under_it_from_the_checks():
+    block = dict(BLOCK, pos=[0.24, -0.08])
+    sim = TaskSim([block], table_z=TZ, occlusion=True)
+    sim.reset(sim.nominal_config())
+    assert sim.can_see("block")
+    P.run_plan(sim, {"steps": PICK["steps"][:4]})  # the gripper is now down over the block
+    assert not sim.can_see("block")
+    plain = TaskSim([block], table_z=TZ)  # without the occlusion model everything is seen
+    plain.reset(plain.nominal_config())
+    P.run_plan(plain, {"steps": PICK["steps"][:4]})
+    assert plain.can_see("block")
+
+
+def test_checks_give_up_cleanly_after_the_retry_limit():
+    sim = TaskSim([BLOCK], table_z=TZ)
+    sim.reset(sim.nominal_config())
+    # the jaws are told to close on the block from 6 cm above it: nothing is ever between them
+    plan = {"steps": [PICK["steps"][0], PICK["steps"][1], {"do": "move", "to": {"at": "block", "part": "top", "up_cm": 6}, "path": "over"}, {"do": "close"}]}
+    result = P.run_plan(sim, plan, check=True)
+    assert not result.success and "gave up after 3 retries" in result.message and result.data["retries"] == P.MAX_RETRIES
+    assert sim.trace["arm_table_contacts"] == 0 and sim.trace["shim_rejections"] == 0

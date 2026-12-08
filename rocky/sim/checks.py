@@ -32,6 +32,12 @@ def _obj(trace, name):
     return trace["objects"][name]
 
 
+def _start(o):
+    """Where the object was when the task began: its first position, or where an outside nudge left it (a nudge that
+    comes before the arm touches the object moves the task with it; see TaskSim's disturbances)."""
+    return o.get("start", o["pos"][0])
+
+
 def _grade(err, tol, span):
     return float(np.clip(1.0 - max(0.0, err - tol) / span, 0.0, 1.0))
 
@@ -50,7 +56,7 @@ def _resting(o, trace) -> bool:
 def moved(trace, object, forward_cm=0.0, left_cm=0.0):
     """The object ends at its start plus this offset on the table, resting."""
     o = _obj(trace, object)
-    want = np.asarray(o["pos"][0][:2]) + np.array([forward_cm, left_cm]) / 100.0
+    want = np.asarray(_start(o)[:2]) + np.array([forward_cm, left_cm]) / 100.0
     err = float(np.linalg.norm(np.asarray(o["pos"][-1][:2]) - want)) * 100
     tol = float(np.clip(0.4 * np.hypot(forward_cm, left_cm), *MOVE_TOL_CM))
     ok = err <= tol and _resting(o, trace)
@@ -94,7 +100,7 @@ def held(trace, object, cm=2.0):
     """The object ends in the jaws at least this far above where it started."""
     o = _obj(trace, object)
     cm = max(1.0, float(cm))
-    rise = float(o["pos"][-1][2] - o["pos"][0][2]) * 100
+    rise = float(o["pos"][-1][2] - _start(o)[2]) * 100
     in_jaws = bool(_held(o)[-3:].all())
     return dict(ok=in_jaws and rise >= cm, value=round(rise, 2), unit="cm above its start at the end", limit=cm,
                 grade=float(np.clip(rise / cm, 0, 1)) * (1.0 if in_jaws else 0.3))
@@ -136,7 +142,7 @@ def squeezed(trace, object, newtons=5.0):
 def undisturbed(trace, object):
     """The object ends where it started, the same way up."""
     o = _obj(trace, object)
-    err = float(np.linalg.norm(np.asarray(o["pos"][-1]) - np.asarray(o["pos"][0]))) * 100
+    err = float(np.linalg.norm(np.asarray(o["pos"][-1]) - np.asarray(_start(o)))) * 100
     ok = err <= STILL_CM and o["up"][-1] >= UPRIGHT_COS
     return dict(ok=ok, value=round(err, 2), unit="cm moved", limit=STILL_CM, grade=_grade(err, STILL_CM, 5.0))
 
@@ -145,7 +151,7 @@ def touched(trace, object):
     """The gripper touched the object and left it where it was."""
     o = _obj(trace, object)
     hit = bool(np.any(o["arm_touch"]))
-    err = float(np.linalg.norm(np.asarray(o["pos"][-1]) - np.asarray(o["pos"][0]))) * 100
+    err = float(np.linalg.norm(np.asarray(o["pos"][-1]) - np.asarray(_start(o)))) * 100
     ok = hit and err <= 1.5 and o["up"][-1] >= UPRIGHT_COS
     return dict(ok=ok, value=round(err, 2), unit="cm moved (touched: %s)" % ("yes" if hit else "no"), limit=1.5,
                 grade=(0.5 if hit else 0.0) + 0.5 * _grade(err, 1.5, 5.0))
@@ -176,7 +182,7 @@ def near(trace, object, of, cm=3.0):
     a, b = _obj(trace, object), _obj(trace, of)
     cm = float(np.clip(cm, 1.0, 10.0))
     gap = (float(np.linalg.norm(np.asarray(a["pos"][-1][:2]) - np.asarray(b["pos"][-1][:2]))) - a["radius"] - b["radius"]) * 100
-    b_moved = float(np.linalg.norm(np.asarray(b["pos"][-1]) - np.asarray(b["pos"][0]))) * 100
+    b_moved = float(np.linalg.norm(np.asarray(b["pos"][-1]) - np.asarray(_start(b)))) * 100
     ok = gap <= cm and _resting(a, trace) and a["up"][-1] >= UPRIGHT_COS and b_moved <= STILL_CM
     return dict(ok=ok, value=round(gap, 2), unit="cm gap between them", limit=cm, grade=_grade(gap, cm, 10.0) * (1.0 if b_moved <= STILL_CM else 0.5))
 
