@@ -1,6 +1,8 @@
 # Overnight work status (handoff notes between sessions)
 
-Last updated: 2026-12-07 23:40 EST by the first session. Update this line whenever you change the file.
+Last updated: 2026-12-08 02:50 EST by the first session. Update this line whenever you change the file.
+
+**State at 02:50: every deliverable is done, committed and pushed.** All twelve examples pass at the real arm's speed; REPORT.md, the page (https://claude.ai/artifact/GADKKRjsoVpgBEQgrryi6H), videos, stress test and plan library exist. A later session should only verify (`uv run pytest -q`, read REPORT.md) and may try further sim improvements. Gemini: about $2.75 of the $5 daily limit is spent in this worktree's ledger; spend at most $0.70 more before Arav wakes (he needs $1.50 for the real-arm trials). Never run the real arm.
 
 ## What Arav asked for (2026-12-07, before going to bed)
 
@@ -52,13 +54,13 @@ That routine was written by Claude, which is what Arav objected to; the plan des
 
 ## Deliverables checklist
 
-- [ ] Plan interpreter, goal checks, multi-object sim task, Gemini plan/revise loop
-- [ ] The three given phrases run in sim, with results
-- [ ] Seven more examples
-- [ ] A video per example (`experiments/results/on_request/videos/`)
-- [ ] Metrics table (success rate on held-out setups, revisions, Gemini cost, time)
-- [ ] Report for Arav (`experiments/results/on_request/REPORT.md`, and published as an artifact page)
-- [ ] Tests pass, CLAUDE.md updated, committed and pushed
+- [x] Plan interpreter, goal checks, multi-object sim task, Gemini plan/revise loop
+- [x] The three given phrases run in sim, with results
+- [x] Seven more examples
+- [x] A video per example (`experiments/results/on_request/videos/`)
+- [x] Metrics table (success rate on held-out setups, revisions, Gemini cost, time)
+- [x] Report for Arav (`experiments/results/on_request/REPORT.md`, and published as an artifact page)
+- [x] Tests pass, CLAUDE.md updated, committed and pushed
 
 - 00:20 (Dec 8) Built and committed: `rocky/skills/plan.py` (step plans + interpreter), `rocky/sim/checks.py` (fixed goal checks),
   `rocky/sim/task_env.py` (multi-object randomized sim with per-step contact record), `rocky/brain/author.py` (Gemini task -> plan ->
@@ -93,7 +95,7 @@ That routine was written by Claude, which is what Arav objected to; the plan des
 - All twelve plans are in `data/skills/plans.json` (copy: `plans_library.json`). Report, page and summary rebuilt and republished.
 - Gemini ledger: about $2.75 spent; keep at least $1.50 for the morning, so at most about $0.70 more tonight.
 
-## 02:25 — height-error stress test (in progress)
+## 02:25 — height-error stress test (done, see next entry)
 - `scripts/on_request/stress.py` scores each stored plan with the table a fixed 0.5 / 1.0 cm higher or lower than the robot
   is told, then (`--retune`) re-tunes each plan's numbers with +-1 cm of height error in practice (randomization key
   `height_error_m`, per setup), no Gemini. Results go to `stress.json`; log in the scratchpad (`stress2.log`).
