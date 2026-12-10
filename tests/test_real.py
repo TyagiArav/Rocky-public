@@ -436,3 +436,108 @@ def test_slow_motion_keeps_the_speed_cap_and_lengthens_the_period():
         with robot.slow_motion(0.05, raise_floor_m=0.012):
             raise RuntimeError("skill failed")
     assert (robot.control_dt, float(robot.shim.limits.workspace_low[2])) == (dt, floor)  # put back even then
+
+
+def _clocked(max_joint_speed=0.4):
+    now, naps = [0.0], []
+
+    def sleep(seconds):
+        naps.append(seconds)
+        now[0] += seconds
+
+    bus = FakeBus()
+    robot = RealBackend(bus=bus, paced=True, clock=lambda: now[0], sleep=sleep, max_joint_speed=max_joint_speed)
+    robot.arm()
+    return robot, bus, naps
+
+
+def _pans(bus, since=0):
+    return np.radians([g["shoulder_pan"] for g in goals(bus)[since:]])
+
+
+def test_a_slow_motion_step_is_sent_as_a_ramp_of_small_commands():
+    """One 0.05 rad step goes out as small commands 1/30 s apart, never faster than the speed cap."""
+    robot, bus, naps = _clocked()
+    start = robot.joints()
+    with robot.slow_motion(0.05):
+        before, naps[:] = len(goals(bus)), []
+        cmd = robot.command(start + np.array([1.0, 0, 0, 0, 0, 0]))  # far away: the step is capped at 0.05 rad
+        assert len(goals(bus)) == before + 1 and cmd[0] == pytest.approx(start[0] + 0.4 / 30)  # the first part only
+        assert robot.command_reference()[0] == pytest.approx(start[0] + 0.05)  # where the ramp will end
+        q_end, speed_end = robot.step_end()  # what a skill deciding its next step now is shown (sends a part too)
+        assert q_end[0] == pytest.approx(start[0] + 0.05, abs=2e-4) and speed_end[0] == pytest.approx(0.4, abs=3e-3)
+        assert (robot.control_dt, robot.shim.dt) == pytest.approx((0.125, 0.125))  # the skill still sees its step
+        robot.finish_ramp()
+        pans = _pans(bus, before)
+        assert len(pans) == 4 and pans[-1] == pytest.approx(start[0] + 0.05, abs=2e-4)
+        assert np.all(np.diff(np.r_[start[0], pans]) <= 0.4 / 30 + 2e-4)  # 0.4 rad/s at most
+        assert naps == pytest.approx([1 / 30] * 3)  # the first part goes at once: nothing was sent before it
+        assert robot.joint_velocities()[0] == pytest.approx(0.05 / 0.125, abs=3e-3)  # over the whole step
+        first = robot.command(robot.command_reference() + np.array([0.02, 0, 0, 0, 0, 0]))
+        second = robot.command(robot.command_reference() + np.array([0.02, 0, 0, 0, 0, 0]))  # finishes the first ramp
+        assert first[0] < start[0] + 0.07 and second[0] > start[0] + 0.07
+    assert goals(bus)[-1]["shoulder_pan"] == pytest.approx(np.degrees(start[0] + 0.09), abs=0.02)  # finished on the way out
+    assert robot.control_dt == pytest.approx(1 / 30) and robot._ramp is None and robot._ramp_dt is None
+    before = len(goals(bus))
+    robot.command(robot.joints())
+    assert len(goals(bus)) == before + 1  # outside slow motion a command is one write again
+
+
+def test_a_ramp_plays_on_while_the_skill_waits_and_lasts_one_camera_frame_gap():
+    robot, bus, naps = _clocked()
+    start = robot.joints()
+    with robot.slow_motion(0.05):
+        robot._frame_gaps.extend([0.30, 0.32, 0.64, 0.33])  # a missed frame does not stretch the ramp
+        robot._looked = True  # the skill looked at the camera since its last command
+        before = len(goals(bus))
+        robot.command(start + np.array([1.0, 0, 0, 0, 0, 0]))
+        assert robot._ramp["length"] == pytest.approx(0.325)
+        assert robot._tick() is None and len(goals(bus)) == before + 1  # not due yet: nothing is sent early
+        robot._sleep(0.05)
+        robot._tick()  # 50 ms late: that much of the ramp, and the shim allows 0.4 rad/s x 50 ms
+        pans = _pans(bus, before)
+        assert pans[1] - pans[0] == pytest.approx(0.05 * 0.05 / 0.325, abs=2e-4)
+        robot._sleep(1.0)
+        robot._tick()  # very late: no more than two commands' worth in one go
+        assert _pans(bus, before)[2] - pans[1] == pytest.approx(0.05 * (2 / 30) / 0.325, abs=2e-4)
+        robot.ee_pos(), robot.joint_velocities()  # looking at the arm does not hold the ramp up
+        robot.finish_ramp()
+        assert _pans(bus, before)[-1] == pytest.approx(start[0] + 0.05, abs=2e-4)
+        robot.command(robot.command_reference() + np.array([0.01, 0, 0, 0, 0, 0]))  # no look since: the plain ramp
+        assert robot._ramp["length"] == pytest.approx(0.125)
+        robot._frame_gaps.extend([5.0] * 9)
+        robot._looked = True
+        robot.command(robot.command_reference() + np.array([0.01, 0, 0, 0, 0, 0]))
+        assert robot._ramp["length"] == pytest.approx(0.5)  # a slow feed does not stretch a step without limit
+
+
+def test_a_ramp_ends_at_a_stop_a_give_up_or_a_held_command():
+    robot, bus, _ = _clocked()
+    start = robot.joints()
+    with robot.slow_motion(0.05):
+        before = len(goals(bus))
+        held = robot.command([np.nan] * 6)
+        assert len(goals(bus)) == before + 1 and held == pytest.approx(start, abs=1e-6)
+        assert robot.shim.last_report.rejected and robot._ramp is None
+    with pytest.raises(RuntimeError):
+        with robot.slow_motion(0.05):
+            before = len(goals(bus))
+            robot.command(start + np.array([1.0, 0, 0, 0, 0, 0]))
+            raise RuntimeError("the skill gave up")
+    assert len(goals(bus)) == before + 1 and robot._ramp is None  # the rest of the step is not sent
+    with robot.slow_motion(0.05):
+        held, before = robot.shim.last_command.copy(), len(goals(bus))
+        whole = type(robot.shim).filter
+        # a shim that would let the whole step through but holds every small part of it back
+        robot.shim.filter = lambda target, measured: whole(robot.shim, target, measured) if robot.shim.dt > 0.1 else held
+        robot.command(start + np.array([0, 0.05, 0, 0, 0, 0]))
+        robot.finish_ramp()  # ends all the same
+        assert len(goals(bus)) == before + 6 and robot.command_reference() == pytest.approx(held)
+        del robot.shim.filter
+    robot.arm()
+    with robot.slow_motion(0.05):
+        robot.command(start + np.array([1.0, 0, 0, 0, 0, 0]))
+        robot.stop()
+        before = len(goals(bus))
+        robot.finish_ramp()
+        assert len(goals(bus)) == before and not bus.torque and robot._ramp is None

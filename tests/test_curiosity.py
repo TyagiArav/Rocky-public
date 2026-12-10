@@ -197,3 +197,38 @@ def test_failed_policy_gets_one_reward_revision_for_tipping(tmp_path, monkeypatc
     assert rev["trained"]["reward_file"].endswith("push_can_rev1_tipping.py") and rev["trained"]["run_dir"].endswith("_rev1_tipping")
     assert rep["trained"]["reward_file"] == curiosity.DEFAULT_REWARD and rep["registered"] is None
     json.dumps(rep)
+
+
+class _Policy:
+    """A policy that always asks for the same joint motion."""
+
+    def __init__(self, *action):
+        self.action = np.array(action or [0.0] * 5)
+
+    def predict(self, obs, deterministic=True):
+        return self.action, None
+
+
+def test_a_watched_push_ends_when_the_object_is_near_or_has_been_pushed_far_without_a_view_of_it():
+    """On a real arm the camera loses the object under the arm, so a push is cut short for a clear look."""
+    robot = SimBackend()
+    robot.camera_sees_objects = True  # as the real backend says of itself
+    name = robot.object_names()[0]
+    half = np.array([0.02, 0.02, 0.05])
+    run = lambda policy=_Policy(), steps=12, target=(0.3, 0.1): learned.run_push_policy(robot, policy, name, target, half, steps)
+    assert run(steps=4) == "steps"  # in view the whole time (the sim always sees it), and far from the target
+    assert run(target=robot.locate(name)[:2]) == "near"  # placed by the camera at the target: stop there
+    robot.object_seen_at = lambda n: 1.0  # the camera never places it again, as when the arm covers it
+    learned._go_home(robot, float(robot.shim.limits.joint_low[-1]))
+    beside = np.array([*robot.ee_pos()[:2], 0.05]) - [0.012, 0.05, 0.0]  # to the side the sweep below goes, a little way back along the jaw
+    locate, robot.locate = robot.locate, lambda n: beside
+    assert run() == "steps"  # unseen and beside the jaw, but the tip is not moving: nothing has been pushed
+    start = robot.ee_pos()
+    assert run(_Policy(1.0, 0, 0, 0, 0), steps=60) == "blind"  # sweeping into it, unseen: it is reckoned pushed along
+    swept = np.linalg.norm(robot.ee_pos()[:2] - start[:2])
+    assert learned.BLIND_TRAVEL_M < swept < learned.BLIND_TRAVEL_M + 0.06  # up to it, then BLIND_TRAVEL_M with it
+    robot.locate = lambda n: beside + [0.0, 0.2, 0.0]  # unseen, and the sweep goes away from it
+    assert run(_Policy(1.0, 0, 0, 0, 0), steps=9) == "steps"
+    robot.locate = locate
+    robot.stop()
+    assert run() == "stopped"

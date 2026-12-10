@@ -180,6 +180,16 @@ class SafetyShim:
         self.last_command = cmd.copy()
         return cmd
 
+    def preview(self, target: Sequence[float], measured: Sequence[float]) -> tuple[np.ndarray, SafetyReport]:
+        """What `filter` would send for this target and its report, without sending it: the shim's state is
+        left as it was. For planning a move in parts; the parts themselves still go through `filter`."""
+        saved = (None if self.last_command is None else self.last_command.copy(), self.last_report, self.rejections)
+        try:
+            cmd = self.filter(target, measured)
+            return cmd, self.last_report
+        finally:
+            self.last_command, self.last_report, self.rejections = saved
+
     # ---- helpers --------------------------------------------------------------
     def _constrain_to_workspace(self, cmd, reference, measured, hold, report) -> np.ndarray | None:
         """Bend a command whose end effector would leave the box so it slides along the wall.

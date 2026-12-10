@@ -160,12 +160,35 @@ def reach(robot, xyz) -> SkillResult:
 
 
 
+def _swing(robot, goal) -> None:
+    """Move in joint space to `goal`; the shim ramps it at the speed cap."""
+    for _ in range(600):
+        cmd = robot.command(goal)
+        if robot.shim.stopped:
+            raise MotionError("stopped")
+        if robot.shim.last_report.rejected:
+            raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
+        if np.allclose(cmd, goal, atol=1e-6) and np.allclose(robot.joints()[:5], goal[:5], atol=0.05):
+            break
+
+
 @skill("rest", "Put the arm down near its base: lift, fold back, lower the tip to just above the table. Run before torque is cut.", {})
 def rest(robot) -> SkillResult:
     """A limp arm falls from wherever it is, onto whatever is under it. From here it has 1.5 cm to fall."""
     tz = _table_z(robot)
     try:
         here = robot.ee_pos()
+        if here[2] < tz + TRAVEL_HEIGHTS[0] - 0.01:
+            # A straight lift can start with the joints swinging round to another pose and the tip dipping to the
+            # table (from where a learned skill leaves the arm, far out, it does). Raising the whole arm about the
+            # shoulder cannot dip.
+            q = robot.joints()
+            way = -1.0 if robot.kin.fk(q - [0, 0.05, 0, 0, 0, 0])[2] > robot.kin.fk(q)[2] else 1.0
+            goal = q.copy()
+            while robot.kin.fk(goal)[2] < tz + TRAVEL_HEIGHTS[0] and abs(goal[1] - q[1]) < 1.0:  # to travel height: no lift after
+                goal[1] += way * 0.05
+            _swing(robot, goal)
+            here = robot.ee_pos()
         up = next((tz + h for h in TRAVEL_HEIGHTS if _reachable(robot, [here[0], here[1], max(tz + h, here[2])])), here[2])
         if here[2] < up - 0.01:
             move_to(robot, [here[0], here[1], up])
@@ -175,14 +198,7 @@ def rest(robot) -> SkillResult:
         # the same tip position was once reached with the upper arm upright, which is no rest.
         goal = np.append(_solve(robot, [REST_XY[0], REST_XY[1], high], REST_SEED), q[5])
         goal[4] = 0.0  # wrist roll back to neutral, whatever the last skill left it at
-        for _ in range(600):  # a joint-space swing at travel height; the shim ramps it at the speed cap
-            cmd = robot.command(goal)
-            if robot.shim.stopped:
-                raise MotionError("stopped")
-            if robot.shim.last_report.rejected:
-                raise MotionError(f"safety shim refused the motion: {robot.shim.last_report.rejected}")
-            if np.allclose(cmd, goal, atol=1e-6) and np.allclose(robot.joints()[:5], goal[:5], atol=0.05):
-                break
+        _swing(robot, goal)  # at travel height
         move_to(robot, [REST_XY[0], REST_XY[1], tz + REST_ABOVE_M])
     except (MotionError, StopIteration) as exc:
         return SkillResult(False, f"could not put the arm down: {exc}")

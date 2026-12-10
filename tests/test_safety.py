@@ -248,3 +248,16 @@ def test_shim_imports_no_hardware_or_simulator():
         elif isinstance(node, ast.ImportFrom):
             imported.add((node.module or "").split(".")[0])
     assert imported <= {"__future__", "dataclasses", "typing", "numpy"}
+
+
+def test_preview_says_what_filter_would_send_and_changes_nothing():
+    from rocky.io.safety import SafetyLimits, SafetyShim
+
+    s = SafetyShim(SafetyLimits([-1, -1, -1], [1, 1, 1], [-9, -9, -9], [9, 9, 9], max_joint_speed=1.0), dt=0.1)
+    s.reset(measured=[0, 0, 0])
+    cmd, report = s.preview([0.5, 0.05, 0], [0, 0, 0])
+    assert cmd == pytest.approx([0.1, 0.05, 0]) and report.clamped_speed
+    assert s.last_command == pytest.approx([0, 0, 0]) and not s.last_report.modified and s.rejections == 0
+    held, report = s.preview([np.nan, 0, 0], [0, 0, 0])
+    assert report.rejected and held == pytest.approx([0, 0, 0]) and s.rejections == 0 and not s.last_report.rejected
+    assert s.filter([0.5, 0.05, 0], [0, 0, 0]) == pytest.approx(cmd)  # and the real call still gives the same

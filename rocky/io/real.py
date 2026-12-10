@@ -36,6 +36,10 @@ FEED_MAX_AGE_S = 2.0
 BUS_READ_TRIES = 6  # joint reads tried, 50 ms apart, before a silent bus is an error
 FEED_CHECK_EVERY = 10  # commands between checks that the camera feeds are still live
 FRAME_LATENCY_S = 0.1  # roughly how long before its file is written a feed frame was taken
+# A learned skill's step is sent as a ramp of small commands, not one jump. A skill that waits for a camera
+# frame between steps takes one frame gap per step, so its ramp lasts that long (the usual gap between the
+# frames it saw, at most RAMP_MAX_S) and plays on while the skill waits, looks and decides.
+RAMP_MAX_S, RAMP_GAPS = 0.5, 9
 FEED_DIR = FEED_FILE.parent
 
 
@@ -455,6 +459,8 @@ class RealBackend:
         self._commands = 0
         self._joint_log = deque(maxlen=120)  # (time, joints) at each command, to draw the arm as it was in a frame
         self._last_q = None
+        # Set inside `slow_motion`: the control period commands are normally sent at. `command` then sends a ramp.
+        self._ramp_dt, self._ramp, self._frame_gaps, self._frame_at, self._looked = None, None, deque(maxlen=RAMP_GAPS), None, False
         if hardware is not None and SCENE_FILE.is_file():
             from rocky.perception.tracker import Tracked
 
@@ -476,6 +482,7 @@ class RealBackend:
         return to_radians(raw, self.gripper_range) + self.offsets
 
     def ee_pos(self) -> np.ndarray:
+        self._tick()
         return self.kin.fk(self.joints())
 
     def look(self, camera: str = "wrist", width: int = 640, height: int = 480) -> np.ndarray:
@@ -484,6 +491,7 @@ class RealBackend:
 
     def joint_velocities(self) -> np.ndarray:
         """Joint speeds as a skill's clock sees them: the change since the last command, over one control period."""
+        self._tick()
         q = self.joints()
         return np.zeros_like(q) if self._last_q is None else (q - self._last_q) / self.control_dt
 
@@ -511,7 +519,12 @@ class RealBackend:
                     break
             if time.time() > deadline:
                 raise HardwareError("no fresh overhead camera frame; is `rocky camera-feed` running?")
-            self._sleep(0.02)
+            self._tick()  # a ramp in progress keeps moving while this waits
+            self._sleep(0.02 if self._ramp is None else 0.005)
+        if self._frame_at is not None and at > self._frame_at:
+            self._frame_gaps.append(at - self._frame_at)
+        self._frame_at, self._looked = at, True
+        self._tick()
         cam, outline = self._camera()
         # the frame was taken a little before it was written; draw the arm as it was then
         then = at - FRAME_LATENCY_S
@@ -554,6 +567,11 @@ class RealBackend:
 
     def object_spec(self, name: str):
         return self._object(name).spec
+
+    def object_seen_at(self, name: str) -> float:
+        """When the camera last placed the object (the time of that frame). It does not change while the arm
+        hides the object, and `locate` then gives the old position."""
+        return float(self._object(name).seen_at)
 
     def object_quat(self, name: str) -> np.ndarray:
         """Orientation (w, x, y, z): upright, turned by the yaw the camera sees."""
@@ -605,9 +623,92 @@ class RealBackend:
         self.armed = True
 
     def command(self, target) -> np.ndarray:
-        """Send one joint target through the shim. The only place a goal position is written."""
+        """Send one joint target through the shim; returns the command that went to the motors.
+
+        Inside `slow_motion` the move is a ramp: this sends its first small command and returns, and the rest
+        go out (each through the shim, at the same speed cap) while the skill waits for the camera, and before
+        the next ramp starts. So the arm glides through each step instead of jumping to its end and waiting."""
         if not self.armed and not self.shim.stopped:
             raise HardwareError("the follower is not armed; call arm() first")
+        if self._ramp_dt is None or self.shim.stopped:
+            return self._send(target)
+        self.finish_ramp()
+        start = self.joints() if self.shim.last_command is None else self.shim.last_command
+        # The whole step as the shim would send it in one command: capped, and slid along the workspace's
+        # walls. The ramp heads there, because a small command leaves the shim too little room to slide.
+        goal, report = self.shim.preview(target, self.joints())
+        if report.rejected:
+            return self._send(target)  # the shim holds, and says why
+        # A skill that looked at the camera since its last command takes one frame gap for each step.
+        gated, self._looked = self._looked and len(self._frame_gaps) >= 3, False
+        length = min(max(self.control_dt, float(np.median(self._frame_gaps))), RAMP_MAX_S) if gated else self.control_dt
+        self._ramp = dict(left=goal - start, length=length, done=0.0,
+                          at=self._clock() - self._ramp_dt if self._last_command_at is None else self._last_command_at,
+                          q0=None, wall0=None, extra=0)
+        return self._tick(wait=True)
+
+    def command_reference(self) -> np.ndarray:
+        """Where the last command will leave the arm: the end of a ramp in progress, else the last command sent."""
+        last = self.joints() if self.shim.last_command is None else self.shim.last_command.copy()
+        return last if self._ramp is None else last + self._ramp["left"]
+
+    def step_end(self) -> tuple[np.ndarray, np.ndarray]:
+        """(joint angles, joint speeds) as they will be when the ramp in progress ends: what is measured now
+        plus what the ramp has still to move. A skill that decides its next step while the arm is still
+        gliding through this one should see the arm where its last command leaves it, as it did when a step
+        was a single command. With no ramp in progress these are the measured angles and speeds."""
+        self._tick()
+        q = self.joints()
+        if self._ramp is not None:
+            q = q + self._ramp["left"]
+        return q, np.zeros_like(q) if self._last_q is None else (q - self._last_q) / self.control_dt
+
+    def finish_ramp(self) -> None:
+        """Send what is left of a ramp in progress, at its own pace."""
+        while self._ramp is not None:
+            self._tick(wait=True)
+
+    def _tick(self, wait: bool = False) -> np.ndarray | None:
+        """Send the next small command of a ramp in progress if one is due (`wait`: sleep until it is)."""
+        ramp = self._ramp
+        if ramp is None:
+            return None
+        if self.shim.stopped:
+            self._ramp = None
+            return None
+        due = ramp["at"] + self._ramp_dt
+        if self.paced and self._clock() < due:  # unpaced (a fake bus in tests): every call sends
+            if not wait:
+                return None
+            self._sleep(due - self._clock())
+        # How far along the ramp should be by now. A late command moves further, but never more than two
+        # commands' worth, and the shim is told the time that really passed, so the speed cap still holds.
+        passed = min(max(self._clock() - ramp["at"], self._ramp_dt), 2 * self._ramp_dt) if self.paced else self._ramp_dt
+        done = min(1.0, ramp["done"] + passed / ramp["length"])
+        part = ramp["left"] * ((done - ramp["done"]) / (1.0 - ramp["done"])) if ramp["done"] < 1.0 else ramp["left"]
+        shim_dt, paced = self.shim.dt, self.paced
+        self.shim.dt, self.paced = passed, False  # the wait is done here
+        try:
+            before = self.shim.last_command if self.shim.last_command is not None else self.joints()
+            cmd = self._send(before + part)
+        finally:
+            self.shim.dt, self.paced = shim_dt, paced
+        if ramp["q0"] is None:
+            ramp["q0"], ramp["wall0"] = self._last_q, self._last_command_wall
+        # Joint speeds are measured over the whole step, and a camera frame is new enough for the skill if it
+        # came after the step began (as when a step was one command), not after its latest small command.
+        self._last_q, self._last_command_wall = ramp["q0"], ramp["wall0"]
+        ramp["at"] = self._last_command_at
+        ramp["left"] = ramp["left"] - (cmd - before)
+        ramp["extra"] += done >= 1.0
+        ramp["done"] = done
+        # Over when the last part went out whole, or the shim keeps holding the rest back.
+        if self.shim.stopped or np.abs(ramp["left"]).max() < 1e-6 or (done >= 1.0 and (np.abs(ramp["left"]).max() < 1e-4 or ramp["extra"] >= 3)):
+            self._ramp = None
+        return cmd
+
+    def _send(self, target) -> np.ndarray:
+        """One joint target through the shim to the motors. The only place a goal position is written."""
         if self.paced and self._last_command_at is not None:
             self._sleep(max(0.0, self.control_dt - (self._clock() - self._last_command_at)))
         self._last_command_at = self._clock()
@@ -630,15 +731,21 @@ class RealBackend:
         """For a learned skill: make one command move a joint by at most `step_rad`, the step it trained with.
 
         The speed cap is untouched; the control period grows to step / speed cap, so the skill plays in slow
-        motion. The workspace floor is raised by `raise_floor_m` meanwhile (the arm hangs below its commands,
+        motion. Each command is sent as a ramp of small commands at the usual rate (see `command`), so the
+        motors glide through the step instead of jumping to its end and waiting. A skill should build its
+        next target on `command_reference()`, the end of the ramp, not on the last small command. The workspace floor is raised by `raise_floor_m` meanwhile (the arm hangs below its commands,
         and a policy that rides the floor would touch the table). Both go back when the block ends."""
         speed = float(np.max(np.broadcast_to(self.shim.limits.max_joint_speed, (self.shim.limits.n_joints,))[:5]))
         before = self.control_dt, self.shim.dt, float(self.shim.limits.workspace_low[2])
         self.control_dt = self.shim.dt = max(step_rad / speed, before[0])
         self.shim.limits.workspace_low[2] = before[2] + max(0.0, raise_floor_m)
+        self._ramp_dt, self._ramp, self._frame_at, self._looked = before[0], None, None, False
+        self._frame_gaps.clear()
         try:
             yield
+            self.finish_ramp()
         finally:
+            self._ramp_dt = self._ramp = None  # a skill that gave up leaves the arm where it is
             self.control_dt, self.shim.dt = before[:2]
             self.shim.limits.workspace_low[2] = before[2]
 
