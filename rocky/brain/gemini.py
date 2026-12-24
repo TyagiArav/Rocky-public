@@ -82,6 +82,9 @@ def _load_env_key() -> str:
 NETWORK_RETRY_WAITS_S = (5, 30, 120, 300, 600)
 # A request left open across a laptop sleep never returns on its own; time it out so it is retried.
 REQUEST_TIMEOUT_MS = 600_000
+# While the real arm is powered it holds its pose in the air until Gemini answers, so give up within minutes.
+ARMED_RETRY_WAITS_S = (2, 5)
+ARMED_TIMEOUT_MS = 60_000
 
 
 def _is_network_error(exc: BaseException) -> bool:
@@ -141,7 +144,7 @@ def google_transport(model: str, system: str | None, prompt: str, media: list[Me
     # Preview models (Robotics-ER among them) are served only on v1beta; the SDK's default is v1.
     client = genai.Client(api_key=_load_env_key(),
                           http_options=types.HttpOptions(api_version=options.get("api_version") or "v1beta",
-                                                         timeout=REQUEST_TIMEOUT_MS))
+                                                         timeout=options.get("timeout_ms") or REQUEST_TIMEOUT_MS))
     if options.get("api") == "interactions":
         return _interactions_call(client, model, system, prompt, media, options)
     parts = [types.Part.from_bytes(data=m.data, mime_type=m.mime_type) for m in media]
@@ -188,6 +191,12 @@ class GeminiClient:
         self.transport = transport or google_transport
         self.clock = clock
         self.sleep = time.sleep  # replaced in tests
+        self.retry_waits, self.timeout_ms = NETWORK_RETRY_WAITS_S, REQUEST_TIMEOUT_MS
+
+    def for_powered_arm(self) -> "GeminiClient":
+        """Short waits, for calls made while the arm is powered. An error then rests the arm (see the CLI)."""
+        self.retry_waits, self.timeout_ms = ARMED_RETRY_WAITS_S, ARMED_TIMEOUT_MS
+        return self
 
     @classmethod
     def from_config(cls, path: Path = CONFIG_PATH, mode: str | None = None, **kw) -> "GeminiClient":
@@ -248,7 +257,7 @@ class GeminiClient:
             media.append(Media(audio, "audio/wav"))
         key = self.key(model, system, prompt, media, options, nonce)
 
-        transport_options = dict(options, api_version=self.api_version)  # not part of the replay key
+        transport_options = dict(options, api_version=self.api_version, timeout_ms=self.timeout_ms)  # not part of the replay key
         mode = "live" if live else self.mode
         logged = self.find_logged(key) if mode in ("replay", "auto") else None
         if logged is not None:
@@ -267,7 +276,7 @@ class GeminiClient:
                                  f"${self.daily_limit_usd:.2f}; raise daily_limit_usd in the config to continue")
 
         t0 = time.time()
-        for wait in (*NETWORK_RETRY_WAITS_S, None):  # a dropped connection should not end an hours-long run
+        for wait in (*self.retry_waits, None):  # a dropped connection should not end an hours-long run
             try:
                 out = self.transport(model, system, prompt, media, transport_options)
                 break

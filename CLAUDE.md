@@ -13,7 +13,8 @@ curiosity loop (sim lab trains new skills) share one skill library. Full plan: `
    Claude has looked at every camera and found the workspace clear of pets, cables and anything the task
    does not use. People may be in view while the arm moves (Arav, 2026-12-05: it is too slow and weak to hurt anyone). Between skill calls and after the run, look again. On anything
    unexpected (a contact that was not planned, a joint far from its goal, a feed going
-   stale) run `rocky --backend real stop` and tell Arav. Unattended runs never loosen the safety shim's limits.
+   stale) run `rocky --backend real stop` and tell Arav. It reaches a command that is
+   still moving the arm; if it answers "STOP NOT CONFIRMED", the arm's power must be switched off. Unattended runs never loosen the safety shim's limits.
 4. Generated reward code runs in the sandbox and in sim. It never runs against the arm.
 5. Every Gemini call is logged with its prompt, image, and reply (`data/gemini_logs/`), so experiments can be replayed.
 6. The Gemini key lives in `.env` and is a restricted key (unrestricted keys get a 403).
@@ -43,6 +44,8 @@ Success is always measured by the fixed success check, never by the reward.
 - Before any real push, rehearse it in sim from the arm's current joints and read the rejected-command and arm–table contact counts (contacts must be 0; rejected must be 0 for a scripted skill, while a learned push may have a few commands held at its raised floor) before starting the real run; never chain the two in one command
 - The arm's outline in the overhead picture includes a box for the wrist camera and its bracket (`WRIST_CAMERA_BOX` in `rocky/perception/tracker.py`, fitted with `scripts/real/fit_wrist_camera_box.py`); refit it if the camera mount changes
 - The overhead camera's position (`data/calibration/overhead_camera.json`) comes from the jaw tip held at known points in the air; redo it with the table calibration. During motion the backend stops the arm if any camera feed goes stale
+- `uv run rocky curious --table-z -0.042` — the curiosity loop, training for the real table's height (minus `base_height_m` in `data/hardware.json`). Without `--table-z` it trains for the sim scene's table, normally 0, and the real arm will not use that skill
+- A finished training run is reused only for the same reward code and settings (`rocky/learn/fingerprint.py`); otherwise its folder is renamed `.old1` and it trains again
 - `uv run rocky camera-feed` — Arav runs this in his terminal; it publishes the follower's camera to `runs/cameras/feed.jpg` so `look` works for Claude, whose own commands have no macOS camera permission
   It publishes every camera in `data/hardware.json` `cameras` (name -> the unique id `rocky cameras` prints, which names the USB port, or a bare index; default: just the wrist one at `camera_index`); the wrist one stays `feed.jpg`, others are `feed_<name>.jpg`
   A camera mounted turned gets `camera_rotation` in `data/hardware.json` (name -> 90, 180 or 270 degrees clockwise); its feed and `look` are then upright

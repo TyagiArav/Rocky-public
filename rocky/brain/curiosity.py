@@ -36,9 +36,10 @@ import numpy as np
 import yaml
 
 from rocky.io.backends import START_SPEED_CAP
+from rocky.learn import fingerprint as fp
 from rocky.learn.evaluate import HELDOUT_SEED, VALIDATION_SEED, evaluate, make_configs, sb3_policy
 from rocky.sim.scene import SIZE_RANGE_M
-from rocky.skills.library import SkillLibrary
+from rocky.skills.library import TABLE_SLACK_M, SkillLibrary
 
 REPO = Path(__file__).resolve().parents[2]
 BASE_CONFIG = "experiments/configs/push_manual.yaml"
@@ -67,13 +68,14 @@ def size_ranges(half_extents, spread: float = SIZE_SPREAD) -> list[list[float]]:
     return [[round(float(a), 4), round(float(b), 4)] for a, b in zip(lo, hi)]
 
 
-def task_for(obj) -> dict:
-    """gym.make keyword arguments for a push task built around one observed object.
+def task_for(obj, table_z: float = 0.0) -> dict:
+    """gym.make keyword arguments for a push task built around one observed object, on a table at `table_z`.
 
     The speed cap is the robot backend's, so the policy learns under the limit it will run with.
     """
-    return dict(object_shape=obj.shape, randomization=dict(block_half_size=size_ranges(obj.aabb)),
+    task = dict(object_shape=obj.shape, randomization=dict(block_half_size=size_ranges(obj.aabb)),
                 max_joint_speed=START_SPEED_CAP, max_episode_steps=EPISODE_STEPS)
+    return dict(task, table_z=float(table_z)) if table_z else task  # 0 is the default, left out as in earlier skills
 
 
 def _score(policy_zip: Path, configs: list[dict], env_kwargs: dict) -> dict:
@@ -84,11 +86,12 @@ def _score(policy_zip: Path, configs: list[dict], env_kwargs: dict) -> dict:
 
 
 def closest_skill(library: SkillLibrary, shape: str, half_extents, env_kwargs: dict, interaction: str = "push") -> dict | None:
-    """The library skill to start fine-tuning from: same speed cap and episode length, same shape if
+    """The library skill to start fine-tuning from: same speed cap, episode length and table height, same shape if
     there is one, then the nearest trained size. None if no skill qualifies."""
     h = np.asarray(half_extents, dtype=float)
     same_task = [e for e in library.entries() if e["interaction"] == interaction
-                 and all(e["env_kwargs"].get(k) == env_kwargs.get(k) for k in ("max_joint_speed", "max_episode_steps"))]
+                 and all(e["env_kwargs"].get(k) == env_kwargs.get(k) for k in ("max_joint_speed", "max_episode_steps"))
+                 and abs(e["env_kwargs"].get("table_z", 0.0) - env_kwargs.get("table_z", 0.0)) <= TABLE_SLACK_M]
 
     def distance(e):
         centre = (np.asarray(e["half_size_low"]) + np.asarray(e["half_size_high"])) / 2
@@ -107,25 +110,28 @@ def trained_steps(run_dir: Path, steps: int) -> tuple[int, bool]:
 def train(run_dir: Path, env_kwargs: dict, reward_file: str, steps: int, seed: int, init_policy: Path | None = None,
           checkpoint_every: int | None = None, stop_at_success: float | None = None, stop_trigger: float | None = None,
           stop_confirm_episodes: int | None = None, n_envs: int = 1, update_ratio: float = 1.0) -> Path:
-    """One SAC run on the task. Returns the policy path; a finished run is not repeated.
+    """One SAC run on the task. Returns the policy path; a finished run of the same job is not repeated.
 
     `n_envs` simulation copies are stepped together and `update_ratio` scales the gradient updates per
-    transition (rocky.learn.train.sac_settings); a finished run is returned whatever settings it used.
+    transition (rocky.learn.train.sac_settings). The same job means the same reward code, task, settings,
+    seed, steps and starting policy (rocky.learn.fingerprint); any other finished run is moved aside.
 
     With `stop_at_success` the run ends before `steps` once the policy is confirmed at that success rate
     on validation setups; `trained_steps` then says how far it got.
     """
     policy = run_dir / "policy.zip"
-    if policy.exists():
+    cfg = yaml.safe_load((REPO / BASE_CONFIG).read_text())
+    cfg.update(reward_file=reward_file, total_steps=steps, env_kwargs={k: v for k, v in env_kwargs.items() if k != "max_episode_steps"},
+               max_episode_steps=env_kwargs["max_episode_steps"])
+    wanted = fp.fingerprint((REPO / reward_file).read_text(), cfg, steps, seed, init_policy, n_envs=n_envs, update_ratio=update_ratio)
+    if fp.finished(run_dir, wanted, cfg):
         if stop_at_success is None and trained_steps(run_dir, steps)[1]:
             raise RuntimeError(f"{run_dir} holds a run that stopped early, and a full {steps:,}-step run was asked for; "
                                "move it away to train again")
         return policy
     run_dir.mkdir(parents=True, exist_ok=True)
-    cfg = yaml.safe_load((REPO / BASE_CONFIG).read_text())
-    cfg.update(reward_file=reward_file, total_steps=steps, env_kwargs={k: v for k, v in env_kwargs.items() if k != "max_episode_steps"},
-               max_episode_steps=env_kwargs["max_episode_steps"])
     (run_dir / "train_config.yaml").write_text(yaml.safe_dump(cfg))
+    fp.write(run_dir, wanted)
     with (run_dir / "train.log").open("w") as log:
         proc = subprocess.run([sys.executable, "-m", "rocky.learn.train", "--config", str(run_dir / "train_config.yaml"),
                                "--seed", str(seed), "--run-dir", str(run_dir), "--skip-benchmark"]
@@ -178,11 +184,11 @@ def revise_reward(client, policy_zip: Path, reward_file: str, env_kwargs: dict, 
     return out
 
 
-def familiarity(spec, library: SkillLibrary) -> list[dict]:
-    """For each object in a scene spec: the learned skill that covers it, or None."""
+def familiarity(spec, library: SkillLibrary, table_z: float = 0.0) -> list[dict]:
+    """For each object in a scene spec: the learned skill that covers it on a table at `table_z`, or None."""
     out = []
     for o in spec.objects:
-        hit = library.find(o.shape, o.aabb)
+        hit = library.find(o.shape, o.aabb, table_z=table_z)
         out.append(dict(name=o.name, shape=o.shape, half_extents=[round(v, 4) for v in o.aabb],
                         skill=hit["name"] if hit else None))
     return out
@@ -193,7 +199,7 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
                  heldout_n: int = HELDOUT_N, fine_tune: bool = True, checkpoint_every: int | None = None,
                  client=None, rewards_dir: Path | None = None, max_revisions: int = 1, early_stop: bool = True,
                  stop_margin: float = STOP_MARGIN, stop_confirm_episodes: int | None = None, n_envs: int = N_ENVS,
-                 update_ratio: float = UPDATE_RATIO, log=print) -> dict:
+                 update_ratio: float = UPDATE_RATIO, table_z: float = 0.0, log=print) -> dict:
     """Get a push skill for one object: reuse a library skill that already works on it, or train one.
 
     With `fine_tune`, training starts from the closest library skill instead of from random weights.
@@ -205,7 +211,7 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
     """
     from rocky.learn.sandbox import validate_reward
 
-    env_kwargs = task_for(obj)
+    env_kwargs = task_for(obj, table_z)
     ranges = env_kwargs["randomization"]["block_half_size"]
     configs = make_configs(heldout_n, HELDOUT_SEED, env_kwargs=env_kwargs)
     name = library.unique_name(f"push_{obj.name}")
@@ -273,8 +279,9 @@ def learn_object(obj, library: SkillLibrary, steps: int, seed: int = 0, reward_f
 
 
 def explore(rocky, client, library: SkillLibrary | None = None, steps: int = 1_000_000, width: int = 640,
-            height: int = 480, revise: bool = True, log=print, **learn_kwargs) -> dict:
-    """One pass of the loop on whatever the overhead camera shows. `revise` allows one reward revision."""
+            height: int = 480, revise: bool = True, table_z: float | None = None, log=print, **learn_kwargs) -> dict:
+    """One pass of the loop on whatever the overhead camera shows. `revise` allows one reward revision.
+    Skills are looked up and trained for a table at `table_z` (default: the table the robot is looking at)."""
     from rocky.perception.pointing import png_bytes
     from rocky.perception.scene_spec import scene_from_image
 
@@ -291,14 +298,15 @@ def explore(rocky, client, library: SkillLibrary | None = None, steps: int = 1_0
             est.spec.objects[:] = keep
     except KeyError:
         pass
-    objects = familiarity(est.spec, library)
+    table_z = float(getattr(rocky.robot, "table_z", 0.0)) if table_z is None else float(table_z)
+    objects = familiarity(est.spec, library, table_z)
     for o in objects:
         log(f"  sees {o['name']} ({o['shape']}, half-extents {o['half_extents']} m): "
             + (f"covered by {o['skill']}" if o["skill"] else "unfamiliar"))
     new = next((o for o, f in zip(est.spec.objects, objects) if f["skill"] is None), None)
     if new is None:
         return dict(success=True, problems=est.problems, objects=objects, learned=None)
-    learned = learn_object(new, library, steps, client=client if revise else None, log=log, **learn_kwargs)
+    learned = learn_object(new, library, steps, client=client if revise else None, table_z=table_z, log=log, **learn_kwargs)
     return dict(success=learned["registered"] is not None, problems=est.problems, objects=objects, learned=learned,
                 scene=est.spec.to_dict())
 
@@ -321,6 +329,8 @@ def main(argv=None):
     p.add_argument("--n-envs", type=int, default=N_ENVS, help="simulation copies stepped together in one training run")
     p.add_argument("--update-ratio", type=float, default=UPDATE_RATIO, help="gradient updates per transition relative to the "
                    "base config; 1 with --n-envs 1 is the earlier, slower setting")
+    p.add_argument("--table-z", type=float, help="table height in the arm's base frame, in metres, to train for "
+                   "(default: the sim scene's; the real table is minus base_height_m in data/hardware.json)")
     p.add_argument("--out", type=Path, help="write the report JSON here")
     a = p.parse_args(argv)
 
@@ -335,7 +345,7 @@ def main(argv=None):
                      reward_file=a.reward_file, min_success=a.min_success, force_train=a.force_train,
                      fine_tune=not a.from_scratch, checkpoint_every=a.checkpoint_every,
                      revise=not a.no_revision, early_stop=not a.no_early_stop, stop_margin=a.stop_margin,
-                     n_envs=a.n_envs, update_ratio=a.update_ratio)
+                     n_envs=a.n_envs, update_ratio=a.update_ratio, table_z=a.table_z)
     out = a.out or RESULTS / f"{(report.get('learned') or {}).get('object', 'nothing_new')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1))
