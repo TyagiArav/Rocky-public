@@ -1,6 +1,6 @@
 # EC518 report notes (bullets, not prose)
 
-Written 2026-11-23 from the repo at commit 0f9ee41. Every number has its source file next to it.
+Written 2026-11-23 from the repo at commit dd05f44. Every number has its source file next to it.
 "stats" = `experiments/results/push_rewards_stats/summary.json|md`.
 "rescore" = `experiments/results/push_rewards_rescore/summary.json|md`.
 "DERIVED" = computed for these notes from committed files; not yet in a committed results file (see Open items).
@@ -71,7 +71,7 @@ Report due Dec 10.
 - System prompt: "RL engineer... one fenced python block, then at most three sentences." (`reward_loop.py` SYSTEM)
 - Every call logged with prompt, media, model ID, reply, tokens and cost under `data/gemini_logs/<date>/<time>_<job>_<key>/`; spend ledger `data/gemini_logs/ledger.jsonl`. (`rocky/brain/gemini.py`)
 - Replay: key = sha256 of model, system, prompt, media, options and nonce. Replay mode answers from logs with no network call; repeat 2 uses nonce "r2/" so its revisions are new calls. (`rocky/brain/gemini.py`; `experiments/configs/experiment_3seed_r2.yaml`)
-- Daily spend cap $5; 10-minute request timeout with retry on network errors. (`gemini.yaml`; commit b8a408e)
+- Daily spend cap $5; 10-minute request timeout with retry on network errors. (`gemini.yaml`; commit 7e4efc2)
 
 ### Judging procedure (C and D)
 - Each reward (the starting one and each revision) is judged on short 300k-step SAC runs. (`experiments/configs/experiment_3seed.yaml`)
@@ -266,11 +266,11 @@ Report due Dec 10.
 - Box skill (`push_block`): 86% on 200 held-out setups, 1M steps, seed 0; registered until Nov 27. (`curiosity/block.json`)
 - Box skill replaced Nov 27: 96% on 200 held-out setups, 1.2M steps, seed 0, 8 simulation copies at update ratio 0.25, same reward. Seeds 1 and 2 of that setting: 94%, 93.5%. (`curiosity/parallel_envs.json`)
 - Can (`blue_cylinder`, upright cylinder):
-  - No rolling resistance: 2% on 50 at 1M; the tipped cylinder rolled off and SAC learned not to touch it. Fixed by rolling resistance (condim 6). (`curiosity/blue_cylinder_no_rolling_resistance.json`; commit c215364; `rocky/sim/scene.py`)
+  - No rolling resistance: 2% on 50 at 1M; the tipped cylinder rolled off and SAC learned not to touch it. Fixed by rolling resistance (condim 6). (`curiosity/blue_cylinder_no_rolling_resistance.json`; commit 9f9ed47; `rocky/sim/scene.py`)
   - 1M steps from scratch: 48% on 50, below gate. (`curiosity/blue_cylinder_1M.json`)
   - 2M steps from scratch, seed 0: 64% on 50, registered under the old 50-setup gate. (`curiosity/blue_cylinder.json`)
   - Same policy on 200 setups: 56%. Seeds 1 and 2 (trained on SCC): 41% and 44% on 200 (54% and 56% on first 50). (`curiosity/blue_cylinder_seeds.json`)
-  - Gate moved to 200 setups because of this 64% -> 56% drop. (`rocky/brain/curiosity.py` `HELDOUT_N` comment; commit 844d08b)
+  - Gate moved to 200 setups because of this 64% -> 56% drop. (`rocky/brain/curiosity.py` `HELDOUT_N` comment; commit 3b89cf5)
   - Box skill used on the can untrained: 59% on 200, 1 point under the gate; tips the can in about half the episodes. (`curiosity/blue_cylinder_finetune.json` `box_skill_zero_shot`; `evidence/README.md`)
 - Fine-tuning from the box skill did not help:
   - Run 1 (SB3 random warm-up): 16.5% on 200 at 50k, 53% at 1M, best checkpoint 54.5%; final scored 48.5%. Below the untrained box skill (59%). (`curiosity/blue_cylinder_finetune.json`)
@@ -278,9 +278,9 @@ Report due Dec 10.
   - Weak evidence: one seed per fine-tune setting.
 - Tipping revision 1 (one Gemini call, $0.0639): diagnosis on 200 validation setups of a failed can policy: 54% success; tipped = 49 of 92 failures; tilted in 35.5% of episodes; success 25% when tilted vs 70% upright; tilt starts a median 6 steps after first contact. (`curiosity/blue_cylinder_tipping_revision.json`)
   - The diagnosed policy was the 2M from-scratch seed-0 can policy (`runs/curiosity/push_blue_cylinder_seed0_2000000/policy.zip`); the JSON does not record this.
-  - Revised reward: push low on the can, upright bonus 1.5 per step, push/progress/success gated by an upright factor. (`experiments/rewards/curiosity/push_blue_cylinder_rev1_tipping.py`, renamed from `push_blue_cylinder_tipping.py` in commit 0f9ee41)
-  - Result: failed. From scratch, the arm learned to leave the can alone: 0% at 250k (never_moved 174 of 200); three from-scratch seeds stopped near 325k at 0% validation. Fine-tune from box skill, 400k: 21% on 200. (`curiosity/blue_cylinder_rev1_tipping_training.json`; commit 0f9ee41)
-  - Cause given: the per-step upright payment made not touching the can the safe choice. (commit 0f9ee41 message)
+  - Revised reward: push low on the can, upright bonus 1.5 per step, push/progress/success gated by an upright factor. (`experiments/rewards/curiosity/push_blue_cylinder_rev1_tipping.py`, renamed from `push_blue_cylinder_tipping.py` in commit dd05f44)
+  - Result: failed. From scratch, the arm learned to leave the can alone: 0% at 250k (never_moved 174 of 200); three from-scratch seeds stopped near 325k at 0% validation. Fine-tune from box skill, 400k: 21% on 200. (`curiosity/blue_cylinder_rev1_tipping_training.json`; commit dd05f44)
+  - Cause given: the per-step upright payment made not touching the can the safe choice. (commit dd05f44 message)
 - Revision 2 ("not_pushing" problem, $0.0654): written from the rev1 policy's 250k checkpoint diagnosis (0% success, never_moved 166 of 200). Removes the unconditional upright reward; keeps upright gating only on near-goal and success terms. (`curiosity/blue_cylinder_revision2.json`; `experiments/rewards/curiosity/push_blue_cylinder_rev2_not_pushing.py`)
 - Can runs with revision 2 (all on the Mac, early stopping off, scored on 200 held-out setups):
   - From scratch, 2M steps, final policy: seed 0 67%, seed 1 61%, seed 2 52.5% (mean 60.2%). Same seeds with the earlier reward: 56%, 41%, 44% (mean 47%); every seed is higher, by 8.5 to 20 points. (`curiosity/blue_cylinder_rev2_scratch.json`; `curiosity/blue_cylinder_seeds.json`)
@@ -297,7 +297,7 @@ Report due Dec 10.
 - Cross-platform seeds. Manual seeds 5-9 were trained on the SCC (Linux); oneshot_0 seeds 5-9 on the Mac. The resampled one-shots and the discarded revisions were all trained on the SCC; oneshot_0 and video_r1_rev4 all on the Mac. Training is deterministic per machine (repro check 78% = 78%, `push_rewards_repro/summary.md`) but MuJoCo differs slightly between macOS and Linux (`rocky/learn/rescore.py` docstring; `tests/test_evaluate.py` held-out regeneration differs in the last bit). So a Linux run of seed k is effectively a different seed, not a replicate. Every comparison against oneshot_0 except video_r1_rev4 is Mac-vs-SCC.
   - Evidence gap: no push policy was trained on both machines with the same seed, so the size of the platform effect is not measured.
 - Noisy judge. Revisions were chosen from 300k-step runs on 20 setups, 3 seeds. The same reward ranged 20% to 65% across judging seeds (`push_rewards_3seed/*/iteration.json`). The one revision kept (video repeat 1 rev4) won by 1 episode in 60.
-- The earlier "iteration helps" claim (commit a0a6a02, D 86% vs B 74%) was about this judge's pick. Fully trained, the discarded rev4s are not distinguishable from oneshot_0 (p 0.315 to 0.543), and the kept one does not beat the best fresh one-shot (oneshot_3, p=0.456). (stats)
+- The earlier "iteration helps" claim (commit 6911dfa, D 86% vs B 74%) was about this judge's pick. Fully trained, the discarded rev4s are not distinguishable from oneshot_0 (p 0.315 to 0.543), and the kept one does not beat the best fresh one-shot (oneshot_3, p=0.456). (stats)
 - Only revision 4 of the discarded loops was fully trained, not each loop's other revisions. (`experiments/scc/firmup_tasks.txt`)
 - One-shot rewards vary by sample (70.8% to 82.8%, p=0.054). A single one-shot sample is a weak baseline. (stats)
 - Selection after the fact: video_r1_rev4 was confirmed on fresh seeds 5-9 because it won. The confirm seeds are fresh, but the reward was picked from four loop endpoints.
@@ -330,8 +330,8 @@ Report due Dec 10.
 - Wall time, Mac (M5 MacBook Pro CPU, 5 runs in parallel, 1 thread each): 1M-step final run 1.0 to 1.5 h; measured 384 SAC steps/s single run. (`curve[-1].wall_s` in `push_rewards*/**/seed*.json`; `runs/logs/manual_seed0.log`)
 - DERIVED sum of training-process hours on the Mac (from `runs/**/progress.csv`, excluding copied runs): push_rewards 23.5 h final + 3.0 h judging; 3seed 14.5 h + 8.5 h; 3seed_r2 6.8 h judging; confirm 10.3 h; repro 0.7 h. Runs overlapped 5 at a time, so elapsed time was lower. `runs/` is not committed; recheck if cited.
 - SCC (BU Shared Computing Cluster): 40-task array job, one core each, 1M steps; 3.5 to 7.1 h per run, 200.5 process-hours total. (`experiments/scc/firmup.sh`, `run.sh`; `curve[-1].wall_s` in `push_rewards_firmup_*/*/seed*.json`)
-  - Six runs landed on slow nodes and were resubmitted. (commit 492c28b)
-  - Offscreen rendering on SCC via EGL. (commit 8e9855d; `experiments/scc/run.sh`)
+  - Six runs landed on slow nodes and were resubmitted. (commit 83139cb)
+  - Offscreen rendering on SCC via EGL. (commit 28a7b61; `experiments/scc/run.sh`)
 
 ## 9. Figures: what exists, what is needed
 
@@ -367,7 +367,7 @@ Needed:
 ## 11. Inconsistencies found in the sources
 
 - `push_rewards_firmup_*/summary.md|json` each list one seed only (e.g. `push_rewards_firmup_oneshot_3/summary.md` shows 76%, seed 4; the five seeds average 82.8%). Each SCC array task overwrote the summary. Use the per-seed files or stats.
-- SCC firm-up runs took up to 7.1 h of training wall time (`push_rewards_firmup_oneshot_4/oneshot_4/seed1.json`), more than the `h_rt=06:00:00` in `experiments/scc/firmup.sh`. Likely the resubmitted runs used a longer limit (commit 492c28b); not recorded.
+- SCC firm-up runs took up to 7.1 h of training wall time (`push_rewards_firmup_oneshot_4/oneshot_4/seed1.json`), more than the `h_rt=06:00:00` in `experiments/scc/firmup.sh`. Likely the resubmitted runs used a longer limit (commit 83139cb); not recorded.
 - B one-shot Gemini cost shows $0.000 in every summary because the call was replayed from the pilot log; the real call cost $0.0087 (`push_rewards_3seed/B_oneshot/rewards/reward_0.meta.json`).
 - Rescore category "tipped" counts (162/197/140) are below "failures tipped" in the Tipping table (163/200/146) because left_workspace is checked first. Not an error; say so if both are shown.
 - `curiosity/blue_cylinder.json` shows the can skill registered at 64% (n=50); `evidence/README.md` says 56% on 200, "not registered". The gate changed to 200 setups after the first file.
