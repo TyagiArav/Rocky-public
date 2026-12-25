@@ -17,7 +17,9 @@ from contextlib import contextmanager
 import json
 import subprocess
 import sys
+import threading
 import time
+import uuid
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,6 +43,12 @@ FRAME_LATENCY_S = 0.1  # roughly how long before its file is written a feed fram
 # frames it saw, at most RAMP_MAX_S) and plays on while the skill waits, looks and decides.
 RAMP_MAX_S, RAMP_GAPS = 0.5, 9
 FEED_DIR = FEED_FILE.parent
+# `rocky --backend real stop` runs in its own process, and the serial port admits one process at a time. So it
+# leaves a request here, and the process that is moving the arm cuts torque itself and writes the request's id
+# to STOP_FILE + ".done". In the home folder, so a stop works from any checkout or worktree.
+STOP_FILE = Path.home() / ".rocky" / "stop_request"
+STOP_POLL_S = 0.05
+STOP_WAIT_S = 8.0  # how long `stop` keeps trying before it says the arm may still be powered
 
 
 def feed_path(name: str) -> Path:
@@ -381,6 +389,53 @@ def cut_torque(port: str | None = None) -> None:
     bus.disconnect(disable_torque=True)  # retries, and closes the port even if a motor is silent
 
 
+def _write_whole(path: Path, text: str) -> None:
+    """Write a small file in one go, so a reader never sees half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def _read(path: Path | None) -> str | None:
+    try:
+        return path.read_text() if path is not None else None
+    except OSError:
+        return None
+
+
+def _done_file(stop_file: Path) -> Path:
+    return stop_file.with_name(stop_file.name + ".done")
+
+
+def request_stop(port: str | None = None, stop_file: Path | None = None, wait_s: float = STOP_WAIT_S,
+                 sleep=time.sleep, clock=time.monotonic) -> str:
+    """Stop the follower from any process; returns who cut the torque.
+
+    A command that is moving the arm holds the serial port, so it is asked to stop (it looks for the request
+    every STOP_POLL_S). With no such command the port is free and torque is cut here. Raises if neither worked.
+    """
+    stop_file = STOP_FILE if stop_file is None else stop_file
+    token, problem = uuid.uuid4().hex, None
+    try:
+        _write_whole(stop_file, token)
+    except OSError as exc:  # still try the port
+        problem = exc
+    deadline = clock() + wait_s
+    while True:
+        if _read(_done_file(stop_file)) == token:
+            return "the running command"
+        try:
+            cut_torque(port)
+            return "this command"
+        except ConnectionError as exc:  # the port is held by the running command, or the motors are silent
+            problem = problem or exc
+        if clock() >= deadline:
+            raise HardwareError("STOP NOT CONFIRMED: the arm may still be powered. Switch off its power supply. "
+                                f"({' '.join(str(problem).split())})")
+        sleep(STOP_POLL_S)
+
+
 def _gripper_range_and_limits():
     """Joint limits and kinematics from the same MuJoCo model the sim backend uses."""
     from rocky.sim.ik import Kinematics
@@ -418,7 +473,8 @@ class RealBackend:
 
     def __init__(self, port: str | None = None, bus=None, control_dt: float = 1.0 / CONTROL_HZ,
                  max_joint_speed: float | None = None, camera_index: int | None = None,
-                 base_height_m: float | None = None, paced: bool | None = None, clock=time.perf_counter, sleep=time.sleep):
+                 base_height_m: float | None = None, paced: bool | None = None, clock=time.perf_counter, sleep=time.sleep,
+                 stop_file: Path | None = None):
         from rocky.io.backends import START_SPEED_CAP, WORKSPACE_HIGH, WORKSPACE_LOW
 
         hardware = None if (bus is not None or port is not None) else Hardware.load()
@@ -434,6 +490,13 @@ class RealBackend:
         else:
             self.cameras = {} if camera_index is None else {"wrist": camera_index}
         self.port_for_stop = None if bus is not None else (port or hardware.follower_port)
+        # A stop asked for by another process (see request_stop). A thread watches for it from `arm` to `close`,
+        # because the arm is also powered while nothing is being sent (waiting for Gemini, say). The bus is
+        # used under a lock, so the stop never lands between the shim's check and the goal write.
+        self.stop_file = stop_file if stop_file is not None else (STOP_FILE if bus is None else None)
+        self._stop_before = _read(self.stop_file)  # an old request; only a newer one counts
+        self._bus_lock, self._closed, self._stop_watch = threading.RLock(), threading.Event(), None
+        self.stopped_from_outside = False
         self.bus = bus if bus is not None else _open_bus(port or hardware.follower_port, "follower")
         # measured joint angle = reading + offset; only the arm described by data/hardware.json has measured offsets
         self.offsets = joint_offsets() if hardware is not None else np.zeros(len(ALL_JOINTS))
@@ -472,7 +535,8 @@ class RealBackend:
         servos hold their last goal meanwhile); `bus_retries` counts how often that was needed."""
         for attempt in range(BUS_READ_TRIES):
             try:
-                raw = self.bus.sync_read("Present_Position", num_retry=2)
+                with self._bus_lock:
+                    raw = self.bus.sync_read("Present_Position", num_retry=2)
                 break
             except ConnectionError:
                 if attempt == BUS_READ_TRIES - 1:
@@ -603,6 +667,15 @@ class RealBackend:
         """Turn torque on, holding the arm where it is. Nothing moves until `command`."""
         if self.shim.stopped:
             raise HardwareError("the stop is latched; build a new backend to clear it")
+        if self._stop_requested():
+            raise HardwareError("a stop was asked for since this command started; torque stays off")
+        with self._bus_lock:
+            self._arm()
+        if self.stop_file is not None and self._stop_watch is None:
+            self._stop_watch = threading.Thread(target=self._watch_for_stop, daemon=True)
+            self._stop_watch.start()
+
+    def _arm(self) -> None:
         bus = self.bus
         bus.disable_torque(num_retry=2)
         bus.configure_motors()
@@ -633,7 +706,7 @@ class RealBackend:
         if self._ramp_dt is None or self.shim.stopped:
             return self._send(target)
         self.finish_ramp()
-        start = self.joints() if self.shim.last_command is None else self.shim.last_command
+        start = self._last_sent()
         # The whole step as the shim would send it in one command: capped, and slid along the workspace's
         # walls. The ramp heads there, because a small command leaves the shim too little room to slide.
         goal, report = self.shim.preview(target, self.joints())
@@ -647,9 +720,14 @@ class RealBackend:
                           q0=None, wall0=None, extra=0)
         return self._tick(wait=True)
 
+    def _last_sent(self) -> np.ndarray:
+        """The last command, or the measured joints when there is none. Read once: a stop clears it."""
+        last = self.shim.last_command
+        return self.joints() if last is None else last.copy()
+
     def command_reference(self) -> np.ndarray:
         """Where the last command will leave the arm: the end of a ramp in progress, else the last command sent."""
-        last = self.joints() if self.shim.last_command is None else self.shim.last_command.copy()
+        last = self._last_sent()
         return last if self._ramp is None else last + self._ramp["left"]
 
     def step_end(self) -> tuple[np.ndarray, np.ndarray]:
@@ -689,7 +767,7 @@ class RealBackend:
         shim_dt, paced = self.shim.dt, self.paced
         self.shim.dt, self.paced = passed, False  # the wait is done here
         try:
-            before = self.shim.last_command if self.shim.last_command is not None else self.joints()
+            before = self._last_sent()
             cmd = self._send(before + part)
         finally:
             self.shim.dt, self.paced = shim_dt, paced
@@ -718,13 +796,45 @@ class RealBackend:
             if stale:  # the arm may only move while every camera can see it
                 self.shim.stop()
                 raise HardwareError(f"camera feed went stale during motion ({', '.join(stale)}); torque is off")
-        q = self.joints()
-        self._last_q, self._last_command_wall = q, time.time()
-        self._joint_log.append((self._last_command_wall, q))
-        cmd = self.shim.filter(target, q)
-        if not self.shim.stopped:
-            self.bus.sync_write("Goal_Position", from_radians(cmd - self.offsets, self.gripper_range))
+        with self._bus_lock:
+            if self._stop_requested():
+                self._stop_from_outside()
+            if self.stopped_from_outside:
+                raise HardwareError("stopped by `rocky stop`; torque is off")
+            q = self.joints()
+            self._last_q, self._last_command_wall = q, time.time()
+            self._joint_log.append((self._last_command_wall, q))
+            cmd = self.shim.filter(target, q)
+            if not self.shim.stopped:
+                self.bus.sync_write("Goal_Position", from_radians(cmd - self.offsets, self.gripper_range))
         return cmd
+
+    # ---- a stop from another process -------------------------------------------
+    def _stop_requested(self) -> bool:
+        now = _read(self.stop_file)
+        return now is not None and now != self._stop_before
+
+    def _stop_from_outside(self) -> None:
+        """Latch the stop, cut torque, then tell the process that asked. Raises if the motors do not answer."""
+        with self._bus_lock:
+            if self.stopped_from_outside and not self.armed:
+                return
+            self.stopped_from_outside = True
+            token = _read(self.stop_file)
+            if self.shim.stopped:  # latched before, or an earlier try failed part-way
+                self._torque_off()
+            else:
+                self.shim.stop()
+            _write_whole(_done_file(self.stop_file), token or "")
+
+    def _watch_for_stop(self) -> None:
+        while not self._closed.wait(STOP_POLL_S):
+            if self._stop_requested():
+                try:
+                    self._stop_from_outside()
+                    return
+                except Exception as exc:  # a silent motor: keep trying until it answers or the arm is closed
+                    print(f"stop: torque is not off yet ({exc}); trying again", file=sys.stderr, flush=True)
 
     @contextmanager
     def slow_motion(self, step_rad: float, raise_floor_m: float = 0.0):
@@ -753,13 +863,16 @@ class RealBackend:
         self.shim.stop()
 
     def _torque_off(self) -> None:
-        self.armed = False
-        self.bus.disable_torque(num_retry=5)
+        with self._bus_lock:
+            self.bus.disable_torque(num_retry=5)
+            self.armed = False
 
     def close(self) -> None:
+        self._closed.set()
         self.armed = False
         try:
-            self.bus.disconnect(disable_torque=True)
+            with self._bus_lock:
+                self.bus.disconnect(disable_torque=True)
         except ConnectionError:
             # This connection has gone quiet (it has happened mid-run). The arm must not be left holding,
             # so torque is cut over a new connection; if that fails too, the error says so.

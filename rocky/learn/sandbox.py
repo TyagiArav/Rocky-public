@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import subprocess
 import sys
 import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 
@@ -39,8 +41,18 @@ BANNED_NAMES = {
 BANNED_ATTRS = {  # numpy's file, process, and loader surface
     "load", "save", "savez", "savez_compressed", "loadtxt", "savetxt", "genfromtxt", "fromfile", "tofile",
     "memmap", "lib", "ctypeslib", "testing", "f2py", "distutils", "DataSource", "show_config", "dump", "dumps",
-    "os", "sys", "system", "popen",
+    "os", "sys", "system", "popen", "fromregex", "open_memmap", "open", "eval", "exec", "getattr", "setattr", "delattr",
 }
+ALLOWED_SUBMODULES = {"linalg", "random"}  # the parts of numpy that are modules of their own and that rewards may use
+
+
+def _is_banned_member(name: str) -> bool:
+    """Whether reward code may not reach this name in numpy or math, as an attribute or by importing it.
+    Any module inside numpy other than ALLOWED_SUBMODULES counts: modules lead on to files and to builtins."""
+    if name in BANNED_ATTRS or name == "*":
+        return True
+    inside = any(isinstance(getattr(m, name, None), ModuleType) for m in (np, np.linalg, np.random, math))
+    return inside and name not in ALLOWED_SUBMODULES
 
 
 @dataclass
@@ -71,10 +83,13 @@ def static_check(source: str) -> list[str]:
         elif isinstance(node, ast.ImportFrom):
             if node.level or (node.module or "") not in ALLOWED_IMPORTS:
                 errors.append(f"line {line}: import from {node.module!r} is not allowed (only {', '.join(ALLOWED_IMPORTS)})")
+            for alias in node.names:
+                if alias.name.startswith("_") or _is_banned_member(alias.name):
+                    errors.append(f"line {line}: import of {alias.name!r} from {node.module!r} is not allowed")
         elif isinstance(node, ast.Attribute):
             if node.attr.startswith("_"):
                 errors.append(f"line {line}: access to private attribute {node.attr!r} is not allowed")
-            elif node.attr in BANNED_ATTRS:
+            elif _is_banned_member(node.attr):
                 errors.append(f"line {line}: attribute {node.attr!r} is not allowed")
         elif isinstance(node, ast.Name):
             if node.id in BANNED_NAMES or node.id.startswith("__"):

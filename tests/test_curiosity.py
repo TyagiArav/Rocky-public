@@ -232,3 +232,46 @@ def test_a_watched_push_ends_when_the_object_is_near_or_has_been_pushed_far_with
     robot.locate = locate
     robot.stop()
     assert run() == "stopped"
+
+
+def test_the_loop_learns_and_looks_up_skills_for_the_height_of_the_table(tmp_path):
+    from types import SimpleNamespace
+
+    real_table = -0.042
+    lib = SkillLibrary(tmp_path / "lib")
+    policy = tmp_path / "p.zip"
+    policy.write_bytes(b"x")
+    flat, low = curiosity.task_for(CAN), curiosity.task_for(CAN, real_table)
+    assert "table_z" not in flat and low["table_z"] == real_table
+    ranges = flat["randomization"]["block_half_size"]
+    cover = dict(shape="cylinder", half_size_low=[r[0] for r in ranges], half_size_high=[r[1] for r in ranges])
+    spec = SimpleNamespace(objects=[CAN])
+    lib.add("push_can", policy, env_kwargs=flat, heldout_success=0.9, **cover)
+    assert curiosity.familiarity(spec, lib)[0]["skill"] == "push_can"
+    assert curiosity.familiarity(spec, lib, real_table)[0]["skill"] is None  # so the loop learns it for this table
+    assert curiosity.closest_skill(lib, "cylinder", CAN.aabb, low) is None
+    lib.add("push_can_low", policy, env_kwargs=low, heldout_success=0.8, **cover)
+    assert curiosity.familiarity(spec, lib, real_table)[0]["skill"] == "push_can_low"
+    assert lib.find("cylinder", CAN.aabb, table_z=real_table)["name"] == "push_can_low"  # how the real arm looks it up
+    assert curiosity.closest_skill(lib, "cylinder", CAN.aabb, low)["name"] == "push_can_low"
+
+
+def test_learn_object_registers_the_skill_for_the_table_it_was_given(tmp_path, monkeypatch):
+    lib = SkillLibrary(tmp_path / "lib")
+    seen = []
+
+    def train(run_dir, env_kwargs, *a, **k):
+        seen.append(env_kwargs)
+        run_dir.mkdir(parents=True)
+        (run_dir / "policy.zip").write_bytes(b"x")
+        return run_dir / "policy.zip"
+
+    def score(policy, configs, env_kwargs):
+        seen.append(env_kwargs)
+        return dict(success_rate=0.9, mean_final_dist_cm=1.0, n=3)
+
+    monkeypatch.setattr(curiosity, "train", train)
+    monkeypatch.setattr(curiosity, "_score", score)
+    curiosity.learn_object(CAN, lib, steps=1500, runs_root=tmp_path / "runs", heldout_n=3, table_z=-0.042, log=lambda m: None)
+    assert [k["table_z"] for k in seen] == [-0.042, -0.042]
+    assert lib.find("cylinder", CAN.aabb, table_z=-0.042) and lib.find("cylinder", CAN.aabb) is None

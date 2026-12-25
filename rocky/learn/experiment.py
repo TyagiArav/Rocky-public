@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from rocky.learn import fingerprint as fp
 from rocky.learn.evaluate import VALIDATION_SEED, evaluate, load_heldout, make_configs, sb3_policy
 from rocky.learn.reward_io import load_reward
 from rocky.learn.reward_loop import (failure_clips, feedback, format_feedback, oneshot_prompt, read_curve,
@@ -68,9 +69,10 @@ class Experiment:
         return dict(name=name, reward_file=reward_file, steps=steps, seed=seed, run_dir=self.runs / name)
 
     def train(self, jobs: list[dict]) -> None:
-        """Run training jobs, `parallel` at a time. Jobs whose policy already exists are skipped."""
+        """Run training jobs, `parallel` at a time. A job already finished with this reward and these settings is skipped."""
         for j in jobs:
-            self._reuse(j)
+            if not fp.finished(j["run_dir"], self._fingerprint(j), self.base):
+                self._reuse(j)
         todo = [j for j in jobs if not (j["run_dir"] / "policy.zip").exists()]
         running: list[tuple[dict, subprocess.Popen]] = []
         while todo or running:
@@ -79,6 +81,7 @@ class Experiment:
                 j["run_dir"].mkdir(parents=True, exist_ok=True)
                 cfg_path = j["run_dir"] / "train_config.yaml"
                 cfg_path.write_text(yaml.safe_dump(dict(self.base, reward_file=j["reward_file"], total_steps=j["steps"])))
+                fp.write(j["run_dir"], self._fingerprint(j))
                 log = (j["run_dir"] / "train.log").open("w")
                 proc = subprocess.Popen(
                     [sys.executable, "-m", "rocky.learn.train", "--config", str(cfg_path), "--seed", str(j["seed"]),
@@ -94,6 +97,9 @@ class Experiment:
                         raise RuntimeError(f"training job {j['name']} failed; see {j['run_dir'] / 'train.log'}")
                     print(f"  finished {j['name']}", flush=True)
 
+    def _fingerprint(self, job: dict) -> str:
+        return fp.fingerprint((REPO / job["reward_file"]).read_text(), self.base, job["steps"], job["seed"])
+
     def _reuse(self, job: dict) -> None:
         """Copy a finished run with the same reward source, settings, budget and seed instead of retraining.
 
@@ -103,6 +109,7 @@ class Experiment:
         """
         if (job["run_dir"] / "policy.zip").exists():
             return
+        wanted = self._fingerprint(job)
         source = (REPO / job["reward_file"]).read_text()
         want = {k: v for k, v in self.base.items() if k not in ("reward_file", "total_steps")}
         roots = [self.runs] + [REPO / "runs" / name for name in self.cfg.get("reuse_runs_from", [])]
@@ -112,7 +119,8 @@ class Experiment:
                 train_cfg = yaml.safe_load((done / "train_config.yaml").read_text())
                 same = (have["seed"] == job["seed"] and have["total_steps"] == job["steps"]
                         and {k: v for k, v in train_cfg.items() if k not in ("reward_file", "total_steps")} == want
-                        and (REPO / have["reward_file"]).read_text() == source)
+                        and (REPO / have["reward_file"]).read_text() == source
+                        and fp.read(done) in (None, wanted))  # the file may have been edited since that run
             except (OSError, KeyError, ValueError, TypeError, AttributeError):
                 continue
             if same:
@@ -128,16 +136,19 @@ class Experiment:
 
     # ---- scoring --------------------------------------------------------------------
     def score(self, job: dict) -> dict:
-        """Held-out score of a finished final run (cached)."""
+        """Held-out score of a finished final run (cached for as long as the run is the same one)."""
         path = self.out / job["condition"] / f"seed{job['seed']}.json"
-        if path.exists():
-            return json.loads(path.read_text())
+        run_id = fp.read(job["run_dir"])
+        if path.exists() and (cached := json.loads(path.read_text())).get("fingerprint") == run_id:
+            return cached
         result = evaluate(self._policy(job["run_dir"]), load_heldout(), env_kwargs=env_kwargs(self.base))
         curve = read_curve(job["run_dir"])
         hit = [int(r["steps"]) for r in curve if r["success_rate"] >= self.cfg["success_threshold"]]
         out = dict(condition=job["condition"], seed=job["seed"], reward_file=job["reward_file"], steps=job["steps"],
                    heldout_success=result["success_rate"], heldout_mean_final_dist_m=result["mean_final_dist"],
                    steps_to_threshold=hit[0] if hit else None, curve=curve)
+        if run_id:
+            out["fingerprint"] = run_id
         _write_json(path, out)
         return out
 

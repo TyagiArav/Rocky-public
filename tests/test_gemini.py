@@ -145,3 +145,17 @@ def test_network_retries_give_up(tmp_path):
         c.call("reward", "hello")
     assert waits == [5, 30, 120, 300, 600]
     assert not list(tmp_path.glob("*/*_reward_*"))  # nothing logged or charged for a call that never returned
+
+
+def test_a_powered_arm_does_not_wait_long_for_the_network(tmp_path):
+    c, t = make(tmp_path)
+    waits, timeouts = [], []
+
+    def down(model, system, prompt, media, options):
+        timeouts.append(options["timeout_ms"])
+        raise ConnectionError("no network")
+
+    c.transport, c.sleep = down, waits.append
+    with pytest.raises(ConnectionError):
+        c.for_powered_arm().call("reward", "p")
+    assert waits == [2, 5] and sum(waits) + sum(timeouts) / 1000 < 200

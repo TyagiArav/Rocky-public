@@ -1,9 +1,13 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from rocky.learn.reward_io import compile_reward, load_reward
 from rocky.learn.sandbox import sample_states, static_check, validate_reward
 from rocky.sim.rewards import MANUAL_REWARD_PATH, STATE_SHAPES, STATE_SPEC, manual_push_reward
+
+REPO = Path(__file__).resolve().parents[1]
 
 GOOD = """
 import numpy as np
@@ -53,6 +57,13 @@ def test_manual_reward_is_a_reward_file_that_passes(states):
     ("import numpy as np\ndef reward(state):\n    np.save('x', state['ee_pos'])\n    return 0.0", "'save'"),
     ("def reward(state):\n    while True:\n        pass", "While"),
     ("def reward(state):\n    return __builtins__", "__builtins__"),
+    ("from numpy import savetxt as s\ndef reward(state):\n    s('x', [1.0])\n    return 0.0", "import of 'savetxt'"),
+    ("from numpy import load\ndef reward(state):\n    return 0.0", "import of 'load'"),
+    ("from numpy import ma\ndef reward(state):\n    return 0.0", "import of 'ma'"),
+    ("from numpy import _core\ndef reward(state):\n    return 0.0", "import of '_core'"),
+    ("from numpy import *\ndef reward(state):\n    return 0.0", "import of '*'"),
+    ("import numpy as np\ndef reward(state):\n    np.ma.core.builtins.open('x', 'w')\n    return 0.0", "'ma'"),
+    ("import numpy as np\ndef reward(state):\n    np.fromregex('x', 'y', float)\n    return 0.0", "'fromregex'"),
 ])
 def test_static_rules_reject(src, why):
     errors = static_check(src)
@@ -95,3 +106,11 @@ def test_loader_blocks_imports_even_without_the_static_check():
     with pytest.raises(ValueError):
         compile_reward("x = 1")
     assert compile_reward(GOOD).components is not None
+
+
+def test_ordinary_numpy_imports_and_every_reward_in_the_repo_still_pass():
+    ok = "from numpy import exp, clip, linalg\n"
+    assert static_check(ok + "import numpy as np\ndef reward(state):\n    return float(np.linalg.norm(state['ee_pos']) + exp(0.0))") == []
+    files = [p for d in ("experiments/rewards", "experiments/results") for p in (REPO / d).rglob("*.py")]
+    assert len(files) > 10
+    assert {str(p): e for p in files if (e := static_check(p.read_text()))} == {}

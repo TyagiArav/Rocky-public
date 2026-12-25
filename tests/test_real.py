@@ -541,3 +541,191 @@ def test_a_ramp_ends_at_a_stop_a_give_up_or_a_held_command():
         before = len(goals(bus))
         robot.finish_ramp()
         assert len(goals(bus)) == before and not bus.torque and robot._ramp is None
+
+
+# ---- a stop from another process ---------------------------------------------------------------
+def _wait_until(true, seconds=3.0):
+    import time
+
+    end = time.monotonic() + seconds
+    while not true() and time.monotonic() < end:
+        time.sleep(0.01)
+    return true()
+
+
+@pytest.fixture
+def busy_port(monkeypatch):
+    """A second process cannot open the serial port while the first holds it."""
+    from rocky.io import real
+
+    def refuse(port=None):
+        raise ConnectionError("Could not connect on port")
+
+    monkeypatch.setattr(real, "cut_torque", refuse)
+
+
+def test_a_stop_from_another_process_reaches_a_running_command(tmp_path, busy_port):
+    from rocky.io.real import request_stop
+
+    bus = FakeBus()
+    robot = RealBackend(bus=bus, stop_file=tmp_path / "stop")
+    robot.arm()
+    target = robot.joints() + 0.2
+    robot.command(target)
+    assert request_stop(stop_file=tmp_path / "stop") == "the running command"  # nothing was being sent: the watch did it
+    assert robot.shim.stopped and not bus.torque and not robot.armed
+    sent = len(goals(bus))
+    with pytest.raises(HardwareError, match="stopped by"):
+        robot.command(target)
+    assert len(goals(bus)) == sent
+    with pytest.raises(HardwareError, match="latched"):
+        robot.arm()
+    robot.close()
+
+
+def test_a_stop_request_ends_the_very_next_command_even_without_the_watch(tmp_path):
+    bus = FakeBus()
+    robot = RealBackend(bus=bus, stop_file=tmp_path / "stop")
+    robot._watch_for_stop = lambda: None
+    robot.arm()
+    (tmp_path / "stop").write_text("now")
+    with pytest.raises(HardwareError, match="stopped by"):
+        robot.command(robot.joints() + 0.2)
+    assert goals(bus) == [] and not bus.torque and (tmp_path / "stop.done").read_text() == "now"
+
+
+def test_an_old_stop_request_does_not_block_a_new_run_but_one_since_it_started_does(tmp_path):
+    (tmp_path / "stop").write_text("last week")
+    robot = RealBackend(bus=FakeBus(), stop_file=tmp_path / "stop")
+    robot.arm()
+    robot.command(robot.joints())
+    robot.close()
+    bus = FakeBus()
+    robot = RealBackend(bus=bus, stop_file=tmp_path / "stop")
+    (tmp_path / "stop").write_text("just now")
+    with pytest.raises(HardwareError, match="since this command started"):
+        robot.arm()
+    assert bus.log == []
+
+
+def test_a_stop_keeps_trying_when_a_motor_is_silent_at_first(tmp_path, busy_port):
+    from rocky.io.real import request_stop
+
+    class Flaky(FakeBus):
+        silent = 0
+
+        def disable_torque(self, num_retry=0):
+            if self.torque and self.silent > 0:
+                self.silent -= 1
+                raise ConnectionError("no answer")
+            super().disable_torque(num_retry)
+
+    bus = Flaky()
+    robot = RealBackend(bus=bus, stop_file=tmp_path / "stop")
+    robot.arm()
+    bus.silent = 3
+    assert request_stop(stop_file=tmp_path / "stop") == "the running command"
+    assert bus.silent == 0 and not bus.torque
+    robot.close()
+
+
+def test_stop_with_no_running_command_cuts_torque_itself_and_an_unconfirmed_stop_says_so(tmp_path, monkeypatch, capsys):
+    from rocky.io import real
+    from rocky.tools import cli
+
+    cut = []
+    monkeypatch.setattr(real, "STOP_FILE", tmp_path / "stop")
+    monkeypatch.setattr(real, "cut_torque", lambda port=None: cut.append(port))
+    assert cli.main(["--backend", "real", "stop"]) == 0 and len(cut) == 1
+    assert json.loads(capsys.readouterr().out)["stopped"] is True
+
+    def refuse(port=None):
+        raise ConnectionError("Could not connect on port")
+
+    monkeypatch.setattr(real, "cut_torque", refuse)
+    with pytest.raises(HardwareError, match="NOT CONFIRMED.*power"):
+        real.request_stop(stop_file=tmp_path / "stop", wait_s=0.1)
+
+
+# ---- an error in the middle of a real command ---------------------------------------------------
+@pytest.fixture
+def real_cli(tmp_path, monkeypatch):
+    """`rocky --backend real say ... --arm` on a fake bus. Returns (run, log, robot holder)."""
+    from rocky.brain import command, gemini
+    from rocky.tools import api, cli
+
+    log, held = [], []
+
+    class Bus(FakeBus):
+        def disconnect(self, disable_torque=True):
+            log.append("torque off")
+            super().disconnect(disable_torque)
+
+    class Client:
+        mode = None
+
+        @classmethod
+        def from_config(cls, **kw):
+            return cls()
+
+        def for_powered_arm(self):
+            log.append("short waits")
+            return self
+
+    def load(*a):
+        robot = RealBackend(bus=Bus())
+        robot.scan = lambda client: None
+        held.append(robot)
+        return robot
+
+    monkeypatch.setattr(cli, "_load", load)
+    monkeypatch.setattr(cli, "_save", lambda *a: None)
+    monkeypatch.setattr(gemini, "GeminiClient", Client)
+    monkeypatch.setattr(api.Rocky, "run_skill", lambda self, name, args=None: log.append(name) or dict(success=True))
+
+    def run(fail):
+        def broken(*a, **k):
+            log.append("push")
+            fail(held[-1])
+
+        monkeypatch.setattr(command, "run_command", broken)
+        return cli.main(["--backend", "real", "say", "push it", "--arm"])
+
+    return run, log
+
+
+def _raiser(exc):
+    def fail(robot):
+        raise exc
+    return fail
+
+
+def test_an_error_in_the_middle_of_a_command_rests_the_arm_before_torque_goes_off(real_cli, capsys):
+    from google.genai import errors
+
+    from rocky.brain.gemini import BudgetExceeded
+
+    run, log = real_cli
+    for exc in (BudgetExceeded("daily limit"), errors.ServerError(503, {"error": {"message": "overloaded"}})):
+        log.clear()
+        assert run(_raiser(exc)) == 1
+        assert log == ["short waits", "push", "rest", "torque off"]
+        assert "error" in json.loads(capsys.readouterr().out)
+    log.clear()
+    with pytest.raises(TypeError):  # a bug still shows its traceback, after the arm is down
+        run(_raiser(TypeError("bug")))
+    assert log == ["short waits", "push", "rest", "torque off"]
+
+
+def test_a_stopped_or_interrupted_arm_does_not_move_to_rest(real_cli):
+    run, log = real_cli
+
+    def stopped(robot):
+        robot.stop()
+        raise HardwareError("stopped")
+
+    assert run(stopped) == 1 and "rest" not in log
+    log.clear()
+    with pytest.raises(KeyboardInterrupt):  # Ctrl-C cuts torque at once
+        run(_raiser(KeyboardInterrupt()))
+    assert "rest" not in log and log[-1] == "torque off"

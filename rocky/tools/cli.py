@@ -53,6 +53,17 @@ def _save(robot, state_path: Path) -> None:
         state_path.write_text(json.dumps(robot.save_state()))
 
 
+def _rest_if_powered(robot) -> dict | None:
+    """Put the real arm down before the command ends: torque goes off then, and a limp arm falls onto whatever
+    is under it. Also after an error. Not after a stop, which has cut torque already."""
+    if not isinstance(robot, RealBackend) or not robot.armed or robot.shim.stopped:
+        return None
+    try:
+        return Rocky(robot).run_skill("rest", {})
+    except Exception as exc:  # the motors or a camera are gone, so torque goes off where the arm is
+        return dict(success=False, message=f"could not rest: {exc}")
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="rocky", description="Rocky tool layer")
     p.add_argument("--backend", choices=["sim", "real"], default="sim")
@@ -97,6 +108,8 @@ def main(argv=None) -> int:
     s.add_argument("--gemini-mode", choices=["replay", "live", "auto"])
     s.add_argument("--steps", type=int, default=1_000_000)
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--table-z", type=float, help="table height to train for, in metres (default: the sim scene's; the real "
+                   "table is minus base_height_m in data/hardware.json)")
     s = sub.add_parser("train-skill", help="train a policy in sim and score it on the held-out set")
     s.add_argument("--spec", required=True, help='JSON: {"reward_file": ..., "steps": ..., "seed": ...}')
     s = sub.add_parser("calibrate", help="calibrate one real arm by hand, or the table against the overhead camera (torque stays off)")
@@ -118,10 +131,9 @@ def main(argv=None) -> int:
     robot = None
     try:
         if a.cmd == "stop" and a.backend == "real":
-            from rocky.io.real import cut_torque
+            from rocky.io.real import request_stop
 
-            cut_torque()
-            print(json.dumps(dict(stopped=True)))
+            print(json.dumps(dict(stopped=True, torque_cut_by=request_stop())))
             return 0
         if a.cmd == "look" and a.backend == "real":
             from PIL import Image
@@ -207,6 +219,7 @@ def main(argv=None) -> int:
 
             client = GeminiClient.from_config(mode=a.gemini_mode)
             if a.backend == "real":
+                client.for_powered_arm()
                 robot.scan(client)  # what is on the table now, named by Gemini
             out = run_command(a.text, rocky, client, execute=not a.dry_run)
         elif a.cmd == "listen":
@@ -215,6 +228,7 @@ def main(argv=None) -> int:
 
             client = GeminiClient.from_config(mode=a.gemini_mode)
             if a.backend == "real":
+                client.for_powered_arm()
                 robot.scan(client)
             out = listen_and_run(rocky, client, seconds=a.seconds, wav_path=a.wav, execute=not a.dry_run)
         elif a.cmd == "scan":
@@ -238,16 +252,19 @@ def main(argv=None) -> int:
             from rocky.brain.curiosity import explore
             from rocky.brain.gemini import GeminiClient
 
-            out = explore(rocky, GeminiClient.from_config(mode=a.gemini_mode), steps=a.steps, seed=a.seed,
+            out = explore(rocky, GeminiClient.from_config(mode=a.gemini_mode), steps=a.steps, seed=a.seed, table_z=a.table_z,
                           log=lambda m: print(m, file=sys.stderr, flush=True))
         elif a.cmd == "train-skill":
             out = rocky.train_skill(json.loads(a.spec))
-        if a.backend == "real" and robot.armed and not robot.shim.stopped and not (a.cmd == "run-skill" and a.name == "rest"):
-            # torque goes off when this command ends, and a limp arm falls onto whatever is under it
-            out["rest"] = rocky.run_skill("rest", {})
+        if not (a.cmd == "run-skill" and a.name == "rest") and (rested := _rest_if_powered(robot)):
+            out["rest"] = rested
         _save(robot, a.state)
-    except (NotImplementedError, KeyError, ValueError, LookupError, RuntimeError, ConnectionError) as exc:
-        print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc))))
+    except Exception as exc:  # not Ctrl-C: that cuts torque at once
+        rested = _rest_if_powered(robot)
+        expected = isinstance(exc, (NotImplementedError, KeyError, ValueError, LookupError, RuntimeError, ConnectionError))
+        if not expected and not type(exc).__module__.startswith("google.genai"):
+            raise  # a bug: show where it is
+        print(json.dumps(dict(error=str(exc.args[0] if exc.args else exc), **({"rest": rested} if rested else {}))))
         return 1
     finally:
         if isinstance(robot, RealBackend):
